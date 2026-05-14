@@ -1,90 +1,33 @@
-'use client'
+import Link from 'next/link'
 
-import { useState, useEffect } from 'react';
-import LoadingScreen from '../components/LoadingScreen';
-import MusicToggle from '../components/MusicToggle';
-import FloatingHearts from '../components/FloatingHearts';
-import WelcomePage from '../components/pages/WelcomePage';
-import WishPage from '../components/pages/WishPage';
-import GamePage from '../components/pages/GamePage';
-import GiftsPage from '../components/pages/GiftsPage';
-import PhotoGalleryPage from '../components/pages/PhotoGalleryPage';
-import VideoGalleryPage from '../components/pages/VideoGalleryPage';
-import VideoGallery2Page from '../components/pages/VideoGallery2Page';
-import LoveLetterPage from '../components/pages/LoveLetterPage';
-import FinalPage from '../components/pages/FinalPage';
-
-export default function Home() {
-  const [showLoading, setShowLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [musicPlaying, setMusicPlaying] = useState(false);
-  const [score, setScore] = useState(0);
-  const [giftsOpened, setGiftsOpened] = useState<Set<string>>(new Set());
-  const [audioRef, setAudioRef] = useState<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    // Initialize audio
-    const audio = new Audio('/song.mp3');
-    audio.loop = true;
-    setAudioRef(audio);
-  }, []);
-
-  useEffect(() => {
-    if (audioRef) {
-      if (musicPlaying) {
-        audioRef.play().catch(console.error);
-      } else {
-        audioRef.pause();
-      }
-    }
-  }, [musicPlaying, audioRef]);
-
-  const goToPage = (pageNum: number) => {
-    setCurrentPage(pageNum);
-  };
-
-  const startMusic = () => {
-    setMusicPlaying(true);
-  };
-
-  const toggleMusic = () => {
-    setMusicPlaying(!musicPlaying);
-  };
-
-  const openGift = (giftNum: string) => {
-    setGiftsOpened(new Set([...giftsOpened, giftNum]));
-  };
-
+export default function HomePage() {
   return (
-    <>
-      {showLoading && <LoadingScreen onComplete={() => setShowLoading(false)} />}
-      <FloatingHearts />
-      <MusicToggle isPlaying={musicPlaying} onToggle={toggleMusic} />
+    <main className="min-h-screen flex flex-col items-center justify-center text-center px-6">
+      <div className="flex flex-col items-center gap-6 max-w-lg">
+        <div className="text-7xl animate-pulse">💌</div>
 
-      {currentPage === 1 && (
-        <WelcomePage onNext={() => goToPage(2)} onStartMusic={startMusic} />
-      )}
-      {currentPage === 2 && <WishPage onNext={() => goToPage(3)} />}
-      {currentPage === 3 && (
-        <GamePage
-          score={score}
-          setScore={setScore}
-          onNext={() => goToPage(4)}
-        />
-      )}
-      {currentPage === 4 && (
-        <GiftsPage
-          giftsOpened={giftsOpened}
-          onOpenGift={openGift}
-          onNext={() => goToPage(8)}
-          onGiftPageNavigate={goToPage}
-        />
-      )}
-      {currentPage === 5 && <PhotoGalleryPage onBack={() => goToPage(4)} />}
-      {currentPage === 6 && <VideoGalleryPage onBack={() => goToPage(4)} />}
-      {currentPage === 7 && <VideoGallery2Page onBack={() => goToPage(4)} />}
-      {currentPage === 8 && <LoveLetterPage onNext={() => goToPage(9)} />}
-      {currentPage === 9 && <FinalPage />}
-    </>
-  );
+        <h1 className="text-4xl md:text-5xl font-bold text-white leading-tight">
+          Crie uma página de amor
+          <br />
+          <span className="text-pink-400">inesquecível</span>
+        </h1>
+
+        <p className="text-white/70 text-lg">
+          Personalize uma experiência única com fotos, músicas, mensagens e mini-games.
+          Gere um link e envie pelo WhatsApp. 💕
+        </p>
+
+        <Link
+          href="/create"
+          className="bg-pink-500 hover:bg-pink-600 text-white px-8 py-4 rounded-full text-lg font-bold transition shadow-lg shadow-pink-500/30"
+        >
+          ✨ Criar minha página
+        </Link>
+
+        <p className="text-white/40 text-sm">
+          Gratuito para começar · Pronto em 2 minutos
+        </p>
+      </div>
+    </main>
+  )
 }

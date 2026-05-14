@@ -1,136 +1,88 @@
-/* Additional CSS animations for React version */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@keyframes explode {
-  0% {
-    transform: translate(0, 0) scale(0);
-    opacity: 1;
-  }
+/* ─── CSS Variables por Tema ──────────────────────────────────────────────── */
 
-  100% {
-    transform: translate(calc(cos(var(--angle)) * var(--distance)),
-        calc(sin(var(--angle)) * var(--distance))) scale(1);
-    opacity: 0;
-  }
+[data-theme='rose'] {
+  --color-primary: #fb7185;
+  --color-secondary: #fda4af;
+  --color-bg: #1a0a0f;
+  --color-surface: rgba(251, 113, 133, 0.1);
+  --color-text: #fff1f2;
 }
 
-@keyframes fadeInScale {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-
-  50% {
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
+[data-theme='purple'] {
+  --color-primary: #a855f7;
+  --color-secondary: #c084fc;
+  --color-bg: #0f0a1a;
+  --color-surface: rgba(168, 85, 247, 0.1);
+  --color-text: #faf5ff;
 }
 
-.explosion-heart {
-  z-index: 9999;
+[data-theme='sepia'] {
+  --color-primary: #b5835a;
+  --color-secondary: #d4a27f;
+  --color-bg: #1c140d;
+  --color-surface: rgba(181, 131, 90, 0.1);
+  --color-text: #fdf8f0;
 }
 
-.final-heart {
-  z-index: 9999;
+[data-theme='dark'] {
+  --color-primary: #64748b;
+  --color-secondary: #94a3b8;
+  --color-bg: #0f172a;
+  --color-surface: rgba(100, 116, 139, 0.1);
+  --color-text: #f1f5f9;
 }
 
-.heart-screen-fill {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: radial-gradient(circle, rgba(255, 79, 129, 0.8) 0%, rgba(194, 24, 7, 0.9) 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  animation: fadeIn 1s ease-in-out;
+[data-theme='garden'] {
+  --color-primary: #4ade80;
+  --color-secondary: #86efac;
+  --color-bg: #0a1a0f;
+  --color-surface: rgba(74, 222, 128, 0.1);
+  --color-text: #f0fdf4;
 }
 
-.heart-message {
-  text-align: center;
-  color: white;
-  font-size: 2rem;
-  text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+/* ─── Reset ───────────────────────────────────────────────────────────────── */
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
 }
 
-.heart-message h2 {
-  font-size: 3rem;
-  margin-bottom: 1rem;
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
-.nice-try {
-  position: fixed;
-  top: 20%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(255, 79, 129, 0.9);
-  color: white;
-  padding: 1rem 2rem;
-  border-radius: 15px;
-  font-size: 1.2rem;
-  animation: fadeInOut 2s ease-in-out;
-  z-index: 1000;
+/* ─── Animações ───────────────────────────────────────────────────────────── */
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
 }
 
-@keyframes fadeInOut {
-
-  0%,
-  100% {
-    opacity: 0;
-  }
-
-  10%,
-  90% {
-    opacity: 1;
-  }
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
 }
 
-.game-area {
-  position: relative;
-  width: 100%;
-  min-height: 400px;
-  background-image: url('/rose.jpg');
-  background-size: cover;
-  background-position: center;
-  border-radius: 15px;
-  margin: 20px 0;
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.bonus-popup {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
+.animate-float { animation: float 4s ease-in-out infinite; }
+.animate-heartbeat { animation: heartbeat 1.2s ease-in-out infinite; }
+.animate-fade-in { animation: fadeIn 0.6s ease forwards; }
 
-.popup-content {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 228, 233, 0.9));
-  padding: 3rem;
-  border-radius: 25px;
-  text-align: center;
-  box-shadow: 0 15px 60px rgba(194, 24, 7, 0.4);
-  border: 3px solid var(--rose-pink);
-}
+/* ─── Glassmorphism ───────────────────────────────────────────────────────── */
 
-.popup-content h3 {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  color: var(--romantic-red);
-}
-
-.popup-content p {
-  font-size: 1.3rem;
-  margin-bottom: 2rem;
-  color: var(--romantic-red);
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
