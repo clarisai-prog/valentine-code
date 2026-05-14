@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next'
 
+const isDev = process.env.NODE_ENV !== 'production'
+
 const securityHeaders = [
   {
     key: 'X-DNS-Prefetch-Control',
@@ -29,12 +31,17 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // unsafe-eval necessário para Next.js dev
+      // unsafe-eval apenas em dev (necessário para HMR do Next.js)
+      isDev
+        ? "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
+        : "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://res.cloudinary.com",
+      // Cloudinary para fotos/áudio + qrserver.com para QR codes
+      "img-src 'self' data: blob: https://res.cloudinary.com https://api.qrserver.com",
       "media-src 'self' blob: https://res.cloudinary.com",
-      "font-src 'self'",
-      "connect-src 'self'",
+      "font-src 'self' https://fonts.gstatic.com",
+      // api.emailjs.com para envio de e-mail server-side via fetch
+      "connect-src 'self' https://api.emailjs.com",
       "frame-ancestors 'none'",
     ].join('; '),
   },
@@ -52,6 +59,10 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'res.cloudinary.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'api.qrserver.com',
       },
     ],
   },

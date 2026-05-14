@@ -1,17 +1,21 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 
-export default function AuthPage() {
+function AuthForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { login, register } = useAuth()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Redireciona de volta à rota protegida após login
+  const next = searchParams.get('next') ?? '/dashboard'
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -21,7 +25,7 @@ export default function AuthPage() {
     const result = await fn(email, password)
     setLoading(false)
     if (result.success) {
-      router.push('/dashboard')
+      router.push(next)
     } else {
       setError(result.error ?? 'Erro desconhecido')
     }
@@ -85,5 +89,13 @@ export default function AuthPage() {
         </p>
       </div>
     </main>
+  )
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><p className="text-white/40">Carregando...</p></div>}>
+      <AuthForm />
+    </Suspense>
   )
 }

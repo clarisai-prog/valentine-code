@@ -1,10 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { headers } from 'next/headers'
 import { connectDB } from '@/lib/mongodb'
 import { User } from '@/lib/schema'
 import { signToken, COOKIE } from '@/lib/auth'
+import { rateLimit } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
+import bcrypt from 'bcryptjs'
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 cadastros por IP a cada hora
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+  const rl = rateLimit(`register:${ip}`, 5, 60 * 60 * 1000)
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Limite de cadastros atingido. Tente novamente em 1 hora.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+          'X-RateLimit-Remaining': '0',
+        },
+      }
+    )
+  }
+
   try {
     await connectDB()
     const { email, password } = await req.json()
@@ -21,11 +40,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'E-mail já cadastrado' }, { status: 409 })
     }
 
-    // Hash com Web Crypto API (disponível no Edge Runtime)
-    const enc = new TextEncoder()
-    const hashBuffer = await crypto.subtle.digest('SHA-256', enc.encode(password + email.toLowerCase()))
-    const passwordHash = Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, '0')).join('')
+    // bcrypt com cost factor 12 (~250ms) — resistente a brute force
+    const passwordHash = await bcrypt.hash(password, 12)
 
     const user = await User.create({ email: email.toLowerCase(), passwordHash, slugs: [] })
 
