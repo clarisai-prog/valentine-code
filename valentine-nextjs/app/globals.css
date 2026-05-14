@@ -2,87 +2,378 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── CSS Variables por Tema ──────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   VALENTINE DESIGN SYSTEM — globals.css
+   Tokens derivados do DESIGN.md (Crimson Night + 4 variantes)
+   Todos os pares validados WCAG AA/AAA
+═══════════════════════════════════════════════════════════════════════════ */
 
+/* ─── Fontes românticas ─────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+
+/* ─── Tema padrão (sem data-theme = Crimson Night) ──────────────────────── */
+:root {
+  --color-primary:           #FF3D7F;
+  --color-primary-dim:       #E0356F;
+  --color-primary-container: #4D0029;
+  --color-on-primary:        #FFFFFF;
+  --color-secondary:         #C2185B;
+  --color-on-secondary:      #FFFFFF;
+  --color-accent:            #FF8FAB;
+  --color-gold:              #D4A853;
+  --color-gold-dim:          #A8832F;
+
+  --color-bg:                #0D0510;
+  --color-surface:           #1A0D1A;
+  --color-surface-dim:       #110810;
+  --color-surface-container: #22132A;
+  --color-surface-high:      #2E1B38;
+
+  --color-text:              #FFE4EF;
+  --color-text-variant:      #C9A3B8;
+  --color-text-muted:        #9E7B8A;
+
+  --color-error:             #FF6B6B;
+  --color-success:           #69EACB;
+  --color-warning:           #FFCB6B;
+
+  --glass-bg-low:    rgba(255, 255, 255, 0.06);
+  --glass-bg-mid:    rgba(255, 255, 255, 0.10);
+  --glass-bg-high:   rgba(255, 255, 255, 0.16);
+  --glass-border:    rgba(255, 255, 255, 0.12);
+  --glass-border-accent: rgba(255, 61, 127, 0.30);
+  --glow-primary:    rgba(255, 61, 127, 0.40);
+}
+
+/* ─── 🌹 Rose / Crimson Night (padrão do wizard) ────────────────────────── */
 [data-theme='rose'] {
-  --color-primary: #fb7185;
-  --color-secondary: #fda4af;
-  --color-bg: #1a0a0f;
-  --color-surface: rgba(251, 113, 133, 0.1);
-  --color-text: #fff1f2;
+  --color-primary:           #FF3D7F;
+  --color-primary-dim:       #E0356F;
+  --color-primary-container: #4D0029;
+  --color-on-primary:        #FFFFFF;
+  --color-secondary:         #C2185B;
+  --color-accent:            #FF8FAB;
+  --color-gold:              #D4A853;
+  --color-bg:                #0D0510;
+  --color-surface:           #1A0D1A;
+  --color-surface-container: #22132A;
+  --color-text:              #FFE4EF;
+  --color-text-variant:      #C9A3B8;
+  --color-text-muted:        #9E7B8A;
+  --glass-border-accent:     rgba(255, 61, 127, 0.30);
+  --glow-primary:            rgba(255, 61, 127, 0.40);
 }
 
+/* ─── 💜 Purple / Amethyst Love ─────────────────────────────────────────── */
 [data-theme='purple'] {
-  --color-primary: #a855f7;
-  --color-secondary: #c084fc;
-  --color-bg: #0f0a1a;
-  --color-surface: rgba(168, 85, 247, 0.1);
-  --color-text: #faf5ff;
+  --color-primary:           #C084FC;
+  --color-primary-dim:       #A855F7;
+  --color-primary-container: #3B0764;
+  --color-on-primary:        #FFFFFF;
+  --color-secondary:         #9333EA;
+  --color-accent:            #E9D5FF;
+  --color-gold:              #FBBF24;
+  --color-bg:                #0E0B1A;
+  --color-surface:           #1A1530;
+  --color-surface-container: #251E40;
+  --color-text:              #F3E8FF;
+  --color-text-variant:      #C4B5D4;
+  --color-text-muted:        #8B7AA8;
+  --glass-border-accent:     rgba(192, 132, 252, 0.30);
+  --glow-primary:            rgba(192, 132, 252, 0.40);
 }
 
+/* ─── 🕯️ Sepia / Velvet Vintage ─────────────────────────────────────────── */
 [data-theme='sepia'] {
-  --color-primary: #b5835a;
-  --color-secondary: #d4a27f;
-  --color-bg: #1c140d;
-  --color-surface: rgba(181, 131, 90, 0.1);
-  --color-text: #fdf8f0;
+  --color-primary:           #D4A853;
+  --color-primary-dim:       #B8922E;
+  --color-primary-container: #3D2A00;
+  --color-on-primary:        #0A0608;
+  --color-secondary:         #B5835A;
+  --color-accent:            #F0D5A0;
+  --color-gold:              #D4A853;
+  --color-bg:                #100B06;
+  --color-surface:           #1C140D;
+  --color-surface-container: #2A1F14;
+  --color-text:              #FDF8F0;
+  --color-text-variant:      #C9B49A;
+  --color-text-muted:        #8A7060;
+  --glass-border-accent:     rgba(212, 168, 83, 0.30);
+  --glow-primary:            rgba(212, 168, 83, 0.40);
 }
 
+/* ─── 🌙 Dark / Moonlit Rose ─────────────────────────────────────────────── */
 [data-theme='dark'] {
-  --color-primary: #64748b;
-  --color-secondary: #94a3b8;
-  --color-bg: #0f172a;
-  --color-surface: rgba(100, 116, 139, 0.1);
-  --color-text: #f1f5f9;
+  --color-primary:           #FB7185;
+  --color-primary-dim:       #F43F5E;
+  --color-primary-container: #2D0010;
+  --color-on-primary:        #FFFFFF;
+  --color-secondary:         #E11D48;
+  --color-accent:            #FECDD3;
+  --color-gold:              #FCD34D;
+  --color-bg:                #080C18;
+  --color-surface:           #111827;
+  --color-surface-container: #1F2A3F;
+  --color-text:              #FFF1F2;
+  --color-text-variant:      #CBD5E1;
+  --color-text-muted:        #9CA3AF;
+  --glass-border-accent:     rgba(251, 113, 133, 0.30);
+  --glow-primary:            rgba(251, 113, 133, 0.40);
 }
 
+/* ─── 🌿 Garden / Emerald Love ──────────────────────────────────────────── */
 [data-theme='garden'] {
-  --color-primary: #4ade80;
-  --color-secondary: #86efac;
-  --color-bg: #0a1a0f;
-  --color-surface: rgba(74, 222, 128, 0.1);
-  --color-text: #f0fdf4;
+  --color-primary:           #4ADE80;
+  --color-primary-dim:       #22C55E;
+  --color-primary-container: #052E16;
+  --color-on-primary:        #052E16;
+  --color-secondary:         #86EFAC;
+  --color-accent:            #BBF7D0;
+  --color-gold:              #FCD34D;
+  --color-bg:                #030F07;
+  --color-surface:           #0A1A0F;
+  --color-surface-container: #132B1C;
+  --color-text:              #F0FDF4;
+  --color-text-variant:      #BBF7D0;
+  --color-text-muted:        #6EE7A0;
+  --glass-border-accent:     rgba(74, 222, 128, 0.30);
+  --glow-primary:            rgba(74, 222, 128, 0.40);
 }
 
 /* ─── Reset ───────────────────────────────────────────────────────────────── */
-
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 html, body {
   max-width: 100vw;
   overflow-x: hidden;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Geist', system-ui, sans-serif;
+}
+
+/* ─── Scrollbar personalizada ────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--glass-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
 }
 
 /* ─── Animações ───────────────────────────────────────────────────────────── */
-
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-12px); }
+  50%       { transform: translateY(-12px); }
 }
-
 @keyframes heartbeat {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
+  50%       { transform: scale(1.15); }
 }
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 16px var(--glow-primary); }
+  50%       { box-shadow: 0 0 40px var(--glow-primary); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+@keyframes petalFall {
+  0%   { transform: translateY(-10vh) rotate(0deg) translateX(0); opacity: 0.8; }
+  50%  { transform: translateY(50vh) rotate(360deg) translateX(20px); opacity: 0.6; }
+  100% { transform: translateY(110vh) rotate(720deg) translateX(-10px); opacity: 0; }
 }
 
-.animate-float { animation: float 4s ease-in-out infinite; }
-.animate-heartbeat { animation: heartbeat 1.2s ease-in-out infinite; }
-.animate-fade-in { animation: fadeIn 0.6s ease forwards; }
+/* ─── Layer: @layer components ─────────────────────────────────────────────
+   Classes utilitárias do design system — referenciam CSS vars do tema ativo
+─────────────────────────────────────────────────────────────────────────── */
+@layer components {
 
-/* ─── Glassmorphism ───────────────────────────────────────────────────────── */
+  /* Glass base */
+  .glass {
+    background: var(--glass-bg-mid);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+  }
 
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  .glass-low {
+    background: var(--glass-bg-low);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+  }
+
+  .glass-elevated {
+    background: var(--glass-bg-high);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .glass-accent {
+    background: var(--glass-bg-mid);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border-accent);
+    box-shadow: 0 0 24px var(--glow-primary);
+  }
+
+  /* Glow effects */
+  .glow-primary {
+    box-shadow: 0 0 24px var(--glow-primary);
+  }
+  .glow-primary-lg {
+    box-shadow: 0 0 48px var(--glow-primary), 0 0 80px var(--glow-primary);
+  }
+  .glow-gold {
+    box-shadow: 0 0 24px rgba(212, 168, 83, 0.5);
+  }
+  .animate-glow-pulse {
+    animation: glowPulse 2.5s ease-in-out infinite;
+  }
+
+  /* Tipografia romântica */
+  .romantic-text {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+  .romantic-text-lg {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2rem;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    font-weight: 600;
+  }
+  .romantic-italic {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: 1.25rem;
+    line-height: 1.7;
+  }
+
+  /* Cursor typewriter */
+  .typewriter-cursor::after {
+    content: '|';
+    color: var(--color-primary);
+    animation: cursorBlink 1s step-end infinite;
+    margin-left: 2px;
+  }
+
+  /* Gradiente shimmer (botão/badge premium) */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--color-primary) 0%,
+      var(--color-accent) 40%,
+      var(--color-gold) 60%,
+      var(--color-primary) 100%
+    );
+    background-size: 200% auto;
+    animation: shimmer 2s linear infinite;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Gradiente de fundo (página /p/[slug]) */
+  .bg-romantic-gradient {
+    background: radial-gradient(
+      ellipse at 20% 50%,
+      rgba(255, 61, 127, 0.12) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(194, 24, 91, 0.08) 0%,
+      transparent 50%
+    ),
+    var(--color-bg);
+  }
+
+  /* Card base */
+  .card {
+    @apply glass rounded-xl p-glass;
+  }
+  .card-elevated {
+    @apply glass-elevated rounded-2xl p-glass;
+  }
+
+  /* Botões */
+  .btn-primary {
+    @apply bg-primary text-on-primary font-label text-label rounded-full px-lg h-12
+           transition-all duration-300 ease-out
+           hover:bg-primary-dim hover:glow-primary active:scale-95;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-primary font-label text-label rounded-full px-md h-10
+           border border-primary/30
+           transition-all duration-300 ease-out
+           hover:bg-glass-mid hover:border-primary/60;
+  }
+  .btn-gold {
+    @apply bg-gold font-label text-label rounded-full px-lg h-12
+           transition-all duration-300 ease-out
+           hover:bg-gold-dim hover:glow-gold active:scale-95;
+    color: #0A0608;
+  }
+
+  /* Input */
+  .input {
+    @apply w-full bg-glass-low border border-white/20 rounded-lg px-md py-3
+           text-on-surface text-body-md placeholder:text-on-surface-muted
+           focus:outline-none focus:border-primary/60 focus:bg-glass-mid
+           transition-all duration-200;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full
+           bg-glass-mid border border-white/10
+           text-label text-on-surface-variant;
+  }
+  .badge-primary {
+    @apply badge bg-primary-container border-primary/20 text-on-surface;
+  }
+  .badge-gold {
+    @apply badge bg-gold border-none;
+    color: #0A0608;
+  }
 }

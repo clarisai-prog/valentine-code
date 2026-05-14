@@ -9,15 +9,165 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // ── CORES — espelham os tokens do DESIGN.md via CSS vars ────────────
       colors: {
-        primary: 'var(--color-primary)',
-        secondary: 'var(--color-secondary)',
-        surface: 'var(--color-surface)',
+        // Brand
+        primary:              'var(--color-primary)',
+        'primary-dim':        'var(--color-primary-dim)',
+        'primary-container':  'var(--color-primary-container)',
+        'on-primary':         'var(--color-on-primary)',
+        secondary:            'var(--color-secondary)',
+        'on-secondary':       'var(--color-on-secondary)',
+        accent:               'var(--color-accent)',
+        gold:                 'var(--color-gold)',
+        'gold-dim':           'var(--color-gold-dim)',
+
+        // Superfícies
+        background:           'var(--color-bg)',
+        surface:              'var(--color-surface)',
+        'surface-dim':        'var(--color-surface-dim)',
+        'surface-container':  'var(--color-surface-container)',
+        'surface-high':       'var(--color-surface-high)',
+
+        // Texto
+        'on-surface':         'var(--color-text)',
+        'on-surface-variant': 'var(--color-text-variant)',
+        'on-surface-muted':   'var(--color-text-muted)',
+
+        // Glass (usa alpha — não são CSS vars, são valores fixos)
+        'glass-low':          'rgba(255, 255, 255, 0.06)',
+        'glass-mid':          'rgba(255, 255, 255, 0.10)',
+        'glass-high':         'rgba(255, 255, 255, 0.16)',
+
+        // Semânticas
+        error:                'var(--color-error)',
+        success:              'var(--color-success)',
+        warning:              'var(--color-warning)',
       },
+
+      // ── TIPOGRAFIA — espelha typography.* do DESIGN.md ─────────────
+      fontFamily: {
+        sans:    ['Geist', 'system-ui', 'sans-serif'],
+        romantic: ['Playfair Display', 'Georgia', 'serif'],
+      },
+      fontSize: {
+        'display': ['3.5rem',  { lineHeight: '1.1',  letterSpacing: '-0.04em', fontWeight: '800' }],
+        'h1':      ['2.25rem', { lineHeight: '1.2',  letterSpacing: '-0.03em', fontWeight: '700' }],
+        'h2':      ['1.75rem', { lineHeight: '1.3',  letterSpacing: '-0.02em', fontWeight: '600' }],
+        'h3':      ['1.25rem', { lineHeight: '1.4',  fontWeight: '600' }],
+        'body-lg': ['1.125rem',{ lineHeight: '1.75', fontWeight: '400' }],
+        'body-md': ['1rem',    { lineHeight: '1.6',  fontWeight: '400' }],
+        'body-sm': ['0.875rem',{ lineHeight: '1.5',  fontWeight: '400' }],
+        'label':   ['0.75rem', { lineHeight: '1.2',  letterSpacing: '0.06em', fontWeight: '600' }],
+      },
+
+      // ── ESPAÇAMENTO — espelha spacing.* do DESIGN.md ────────────
+      spacing: {
+        'xs':      '4px',
+        'sm':      '8px',
+        'md':      '16px',
+        'lg':      '24px',
+        'xl':      '32px',
+        '2xl':     '48px',
+        '3xl':     '64px',
+        'section': '80px',
+        'card-gap':'16px',
+        'glass':   '24px',
+      },
+
+      // ── BORDER RADIUS — espelha rounded.* do DESIGN.md ─────────
+      borderRadius: {
+        'xs':   '4px',
+        'sm':   '8px',
+        DEFAULT:'12px',
+        'md':   '12px',
+        'lg':   '16px',
+        'xl':   '24px',
+        '2xl':  '32px',
+        'full': '9999px',
+      },
+
+      // ── ANIMAÇÕES — existentes + novas románticas ─────────────
       animation: {
-        float: 'float 4s ease-in-out infinite',
-        heartbeat: 'heartbeat 1.2s ease-in-out infinite',
-        'fade-in': 'fadeIn 0.6s ease forwards',
+        'float':        'float 4s ease-in-out infinite',
+        'heartbeat':    'heartbeat 1.2s ease-in-out infinite',
+        'fade-in':      'fadeIn 0.6s ease-out forwards',
+        'fade-up':      'fadeUp 0.5s ease-out forwards',
+        'glow-pulse':   'glowPulse 2.5s ease-in-out infinite',
+        'shimmer':      'shimmer 2s linear infinite',
+        'scale-in':     'scaleIn 0.3s ease-out forwards',
+        'slide-up':     'slideUp 0.4s ease-out forwards',
+        'typewriter':   'typewriter 0.05s steps(1) forwards',
+        'cursor-blink': 'cursorBlink 1s step-end infinite',
+        'petal-fall':   'petalFall 8s linear infinite',
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%':       { transform: 'translateY(-12px)' },
+        },
+        heartbeat: {
+          '0%, 100%': { transform: 'scale(1)' },
+          '50%':       { transform: 'scale(1.15)' },
+        },
+        fadeIn: {
+          from: { opacity: '0', transform: 'translateY(20px)' },
+          to:   { opacity: '1', transform: 'translateY(0)' },
+        },
+        fadeUp: {
+          from: { opacity: '0', transform: 'translateY(32px)' },
+          to:   { opacity: '1', transform: 'translateY(0)' },
+        },
+        glowPulse: {
+          '0%, 100%': { boxShadow: '0 0 16px rgba(255, 61, 127, 0.3)' },
+          '50%':       { boxShadow: '0 0 40px rgba(255, 61, 127, 0.7)' },
+        },
+        shimmer: {
+          '0%':   { backgroundPosition: '-200% center' },
+          '100%': { backgroundPosition: '200% center' },
+        },
+        scaleIn: {
+          from: { opacity: '0', transform: 'scale(0.92)' },
+          to:   { opacity: '1', transform: 'scale(1)' },
+        },
+        slideUp: {
+          from: { opacity: '0', transform: 'translateY(16px)' },
+          to:   { opacity: '1', transform: 'translateY(0)' },
+        },
+        typewriter: {
+          to: { visibility: 'visible' },
+        },
+        cursorBlink: {
+          '0%, 100%': { opacity: '1' },
+          '50%':       { opacity: '0' },
+        },
+        petalFall: {
+          '0%':   { transform: 'translateY(-10vh) rotate(0deg)', opacity: '0.8' },
+          '100%': { transform: 'translateY(110vh) rotate(720deg)', opacity: '0' },
+        },
+      },
+
+      // ── BACKDROP BLUR ─────────────────────────────────
+      backdropBlur: {
+        'glass':  '20px',
+        'glass-heavy': '40px',
+      },
+
+      // ── BOX SHADOW ──────────────────────────────────
+      boxShadow: {
+        'glass':       '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)',
+        'glass-hover': '0 12px 48px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
+        'glow-sm':     '0 0 12px rgba(255, 61, 127, 0.4)',
+        'glow-md':     '0 0 24px rgba(255, 61, 127, 0.5)',
+        'glow-lg':     '0 0 48px rgba(255, 61, 127, 0.6)',
+        'glow-gold':   '0 0 24px rgba(212, 168, 83, 0.5)',
+        'card':        '0 4px 24px rgba(0, 0, 0, 0.4)',
+        'modal':       '0 24px 80px rgba(0, 0, 0, 0.6)',
+      },
+
+      // ── MAX WIDTH ──────────────────────────────────────
+      maxWidth: {
+        'container': '1200px',
       },
     },
   },
