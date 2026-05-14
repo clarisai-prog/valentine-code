@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { connectDB } from '@/lib/mongodb'
 import { Project } from '@/lib/schema'
-import { generateSlug } from '@/lib/slug'
+import { generateSlug, generateFreshSlug } from '@/lib/slug'
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,23 +9,46 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const { senderName, recipientName, theme, sections, media } = body
 
-    if (!senderName || !recipientName) {
+    if (!senderName?.trim() || !recipientName?.trim()) {
       return NextResponse.json(
         { error: 'senderName e recipientName são obrigatórios' },
         { status: 400 }
       )
     }
 
-    const slug = generateSlug(senderName, recipientName)
+    // Tenta criar com slug único; em caso de colissão, tenta novamente
+    let project
+    let attempts = 0
+    while (attempts < 3) {
+      try {
+        const slug = attempts === 0
+          ? generateSlug(senderName, recipientName)
+          : generateFreshSlug(senderName, recipientName)
 
-    const project = await Project.create({
-      slug,
-      senderName,
-      recipientName,
-      theme: theme || 'rose',
-      sections: sections || [],
-      media: media || { photos: [], songs: [] },
-    })
+        project = await Project.create({
+          slug,
+          senderName: senderName.trim(),
+          recipientName: recipientName.trim(),
+          theme: theme || 'rose',
+          sections: sections || [],
+          media: media || { photos: [], songs: [] },
+        })
+        break
+      } catch (err: any) {
+        if (err.code === 11000) {
+          attempts++
+          continue
+        }
+        throw err
+      }
+    }
+
+    if (!project) {
+      return NextResponse.json(
+        { error: 'Não foi possível gerar um slug único. Tente novamente.' },
+        { status: 409 }
+      )
+    }
 
     return NextResponse.json(
       { success: true, slug: project.slug, project },

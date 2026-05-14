@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Model } from 'mongoose'
+import mongoose, { Schema, Model } from 'mongoose'
 
 // ─── Tipos TypeScript ────────────────────────────────────────────────────────
 
@@ -79,8 +79,8 @@ export interface IQuizResponse {
 const ProjectSchema = new Schema<IProject>(
   {
     slug: { type: String, required: true, unique: true, index: true },
-    senderName: { type: String, required: true },
-    recipientName: { type: String, required: true },
+    senderName: { type: String, required: true, trim: true, maxlength: 80 },
+    recipientName: { type: String, required: true, trim: true, maxlength: 80 },
     theme: {
       type: String,
       enum: ['rose', 'purple', 'sepia', 'dark', 'garden'],
@@ -97,9 +97,9 @@ const ProjectSchema = new Schema<IProject>(
       photos: [{ type: String }],
       songs: [
         {
-          title: String,
+          title: { type: String, required: true },
           artist: String,
-          url: String,
+          url: { type: String, required: true },
         },
       ],
     },
@@ -109,12 +109,12 @@ const ProjectSchema = new Schema<IProject>(
 
 const AnalyticsSchema = new Schema<IAnalytics>(
   {
-    slug: { type: String, required: true, index: true },
+    slug: { type: String, required: true, unique: true, index: true },
     openedAt: Date,
-    timeSpentSeconds: Number,
+    timeSpentSeconds: { type: Number, min: 0 },
     currentStep: String,
     completedAt: Date,
-    harmonyPercent: Number,
+    harmonyPercent: { type: Number, min: 0, max: 100 },
   },
   { timestamps: true }
 )
@@ -123,7 +123,7 @@ const AcceptanceSchema = new Schema<IAcceptance>(
   {
     slug: { type: String, required: true, index: true },
     answer: { type: String, enum: ['yes', 'no'], required: true },
-    message: String,
+    message: { type: String, maxlength: 500 },
     answeredAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
@@ -150,7 +150,7 @@ const QuizResponseSchema = new Schema<IQuizResponse>(
   { timestamps: true }
 )
 
-// ─── Modelos ─────────────────────────────────────────────────────────────────
+// ─── Modelos (safe para hot reload) ────────────────────────────────────────────
 
 export const Project: Model<IProject> =
   mongoose.models.Project ||

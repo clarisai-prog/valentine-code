@@ -15,20 +15,31 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    let update: Record<string, any> = {}
+    const validEvents = ['opened', 'progress', 'completed']
+    if (!validEvents.includes(event)) {
+      return NextResponse.json(
+        { error: `Evento inválido. Use: ${validEvents.join(', ')}` },
+        { status: 400 }
+      )
+    }
 
+    let update: Record<string, any> = {}
     switch (event) {
       case 'opened':
         update = { openedAt: new Date() }
         break
       case 'progress':
-        update = { currentStep: data?.step, harmonyPercent: data?.percent }
+        update = {
+          currentStep: data?.step ?? null,
+          harmonyPercent: typeof data?.percent === 'number' ? data.percent : undefined,
+        }
         break
       case 'completed':
-        update = { completedAt: new Date(), timeSpentSeconds: data?.timeSpent }
+        update = {
+          completedAt: new Date(),
+          timeSpentSeconds: typeof data?.timeSpent === 'number' ? data.timeSpent : undefined,
+        }
         break
-      default:
-        return NextResponse.json({ error: 'Evento inválido' }, { status: 400 })
     }
 
     await Analytics.findOneAndUpdate(
