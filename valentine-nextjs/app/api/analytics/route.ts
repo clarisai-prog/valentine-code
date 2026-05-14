@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { connectDB } from '@/lib/mongodb'
 import { Analytics } from '@/lib/schema'
+import { logger } from '@/lib/logger'
 
+// POST /api/analytics — registra evento de visualização / interação
 export async function POST(req: NextRequest) {
   try {
     await connectDB()
@@ -9,38 +11,19 @@ export async function POST(req: NextRequest) {
     const { slug, event, data } = body
 
     if (!slug || !event) {
-      return NextResponse.json(
-        { error: 'slug e event são obrigatórios' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'slug e event são obrigatórios' }, { status: 400 })
     }
 
-    const validEvents = ['opened', 'progress', 'completed']
-    if (!validEvents.includes(event)) {
-      return NextResponse.json(
-        { error: `Evento inválido. Use: ${validEvents.join(', ')}` },
-        { status: 400 }
-      )
+    const VALID_EVENTS = ['open', 'complete', 'time_spent', 'step_reached']
+    if (!VALID_EVENTS.includes(event)) {
+      return NextResponse.json({ error: 'Evento inválido' }, { status: 400 })
     }
 
-    let update: Record<string, any> = {}
-    switch (event) {
-      case 'opened':
-        update = { openedAt: new Date() }
-        break
-      case 'progress':
-        update = {
-          currentStep: data?.step ?? null,
-          harmonyPercent: typeof data?.percent === 'number' ? data.percent : undefined,
-        }
-        break
-      case 'completed':
-        update = {
-          completedAt: new Date(),
-          timeSpentSeconds: typeof data?.timeSpent === 'number' ? data.timeSpent : undefined,
-        }
-        break
-    }
+    const update: Record<string, any> = {}
+    if (event === 'open')        update.openedAt = new Date()
+    if (event === 'complete')    update.completedAt = new Date()
+    if (event === 'time_spent')  update.timeSpentSeconds = Number(data?.seconds ?? 0)
+    if (event === 'step_reached') update.currentStep = String(data?.step ?? '')
 
     await Analytics.findOneAndUpdate(
       { slug },
@@ -48,35 +31,37 @@ export async function POST(req: NextRequest) {
       { upsert: true, new: true }
     )
 
+    logger.info('analytics', `[${event}] ${slug}`)
     return NextResponse.json({ success: true })
-  } catch (error: any) {
-    console.error('[POST /api/analytics]', error)
-    return NextResponse.json(
-      { error: 'Erro ao registrar analytics', details: error.message },
-      { status: 500 }
-    )
+  } catch (err: any) {
+    logger.error('analytics', 'Erro ao registrar', err.message)
+    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
   }
 }
 
+// GET /api/analytics?slug=xxx — busca dados de um projeto
 export async function GET(req: NextRequest) {
   try {
     await connectDB()
     const slug = req.nextUrl.searchParams.get('slug')
+    if (!slug) return NextResponse.json({ error: 'slug obrigatório' }, { status: 400 })
 
-    if (!slug) {
-      return NextResponse.json(
-        { error: 'Parâmetro slug é obrigatório' },
-        { status: 400 }
-      )
-    }
+    const [analytics, acceptance, lovedSongs, quizResponses] = await Promise.all([
+      Analytics.findOne({ slug }).lean(),
+      (await import('@/lib/schema')).Acceptance.findOne({ slug, answer: 'yes' }).lean(),
+      (await import('@/lib/schema')).LovedSong.find({ slug }).lean(),
+      (await import('@/lib/schema')).QuizResponse.find({ slug }).lean(),
+    ])
 
-    const analytics = await Analytics.findOne({ slug }).lean()
-    return NextResponse.json({ success: true, analytics: analytics || null })
-  } catch (error: any) {
-    console.error('[GET /api/analytics]', error)
-    return NextResponse.json(
-      { error: 'Erro ao buscar analytics', details: error.message },
-      { status: 500 }
-    )
+    return NextResponse.json({
+      success: true,
+      analytics,
+      accepted: !!acceptance,
+      lovedSongs,
+      quizResponses,
+    })
+  } catch (err: any) {
+    logger.error('analytics', 'Erro ao buscar', err.message)
+    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
   }
 }
