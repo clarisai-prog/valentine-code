@@ -1,12 +1,22 @@
 import { notFound } from 'next/navigation'
 import { getProject } from '@/lib/getProject'
 import { Metadata } from 'next'
+import dynamic from 'next/dynamic'
+
+// Lazy loading dos componentes pesados (Framer Motion)
+const TypewriterSection = dynamic(() => import('@/components/TypewriterText'), { ssr: false })
+const SealedLetterSection = dynamic(() => import('@/components/SealedLetter'), { ssr: false })
+const FlipCardsSection = dynamic(() => import('@/components/FlipCards'), { ssr: false })
+const PlaylistSection = dynamic(() => import('@/components/Playlist'), { ssr: false })
+const PhotoGallerySection = dynamic(() => import('@/components/PhotoGallery'), { ssr: false })
+const HarmonyMeterSection = dynamic(() => import('@/components/HarmonyMeter'), { ssr: false })
+const YesNoSection = dynamic(() => import('@/components/YesNoProposal'), { ssr: false })
+const LoveQuizSection = dynamic(() => import('@/components/LoveQuiz'), { ssr: false })
 
 interface Props {
   params: Promise<{ slug: string }>
 }
 
-// ─ Uma única chamada ao banco compartilhada entre metadata e page ─
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const project = await getProject(slug)
@@ -22,102 +32,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-// ─ Renderização das seções por tipo ─
-function renderSection(section: any, i: number) {
+function renderSection(section: any, slug: string, project: any) {
   switch (section.type) {
     case 'typewriter_letter':
       return (
-        <div key={i} className="glass rounded-2xl p-8">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-4">💌 Carta</p>
-          <p className="text-white/90 text-lg leading-relaxed whitespace-pre-line">
-            {section.config?.text || ''}
-          </p>
+        <div className="glass rounded-2xl p-8">
+          <p className="text-pink-300 text-sm uppercase tracking-widest mb-5">💌 Carta</p>
+          <TypewriterSection text={section.config?.text ?? ''} />
         </div>
       )
     case 'sealed_letter':
       return (
-        <div key={i} className="glass rounded-2xl p-8 text-center">
-          <div className="text-6xl mb-4">💌</div>
-          <p className="text-white/90">{section.config?.text || ''}</p>
-        </div>
+        <SealedLetterSection
+          text={section.config?.text ?? ''}
+          senderName={project.senderName}
+        />
       )
     case 'flip_cards':
-      return (
-        <div key={i} className="glass rounded-2xl p-6">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-4">📸 Memórias</p>
-          <div className="grid grid-cols-2 gap-4">
-            {(section.config?.cards || []).map((card: any, j: number) => (
-              <div key={j} className="bg-white/10 rounded-xl p-4 text-center">
-                {card.photoUrl && (
-                  <img src={card.photoUrl} alt="" className="w-full h-32 object-cover rounded-lg mb-2" />
-                )}
-                <p className="text-white/80 text-sm">{card.message}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )
+      return <FlipCardsSection cards={section.config?.cards ?? []} />
     case 'playlist':
-      return (
-        <div key={i} className="glass rounded-2xl p-6">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-4">🎵 Nossa Playlist</p>
-          <div className="flex flex-col gap-3">
-            {(section.config?.songs || []).map((song: any, j: number) => (
-              <div key={j} className="flex items-center gap-3 bg-white/5 rounded-xl p-3">
-                <span className="text-2xl">🎶</span>
-                <div>
-                  <p className="text-white font-medium">{song.title}</p>
-                  {song.artist && <p className="text-white/50 text-sm">{song.artist}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )
+      return <PlaylistSection songs={section.config?.songs ?? []} slug={slug} />
     case 'photo_gallery':
+      return <PhotoGallerySection photos={section.config?.photos ?? []} />
+    case 'harmony_meter':
       return (
-        <div key={i} className="glass rounded-2xl p-6">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-4">🖼️ Galeria</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(section.config?.photos || []).map((url: string, j: number) => (
-              <img key={j} src={url} alt="" className="w-full h-24 object-cover rounded-lg" />
-            ))}
-          </div>
-        </div>
+        <HarmonyMeterSection
+          percent={section.config?.percent ?? 98}
+          senderName={project.senderName}
+          recipientName={project.recipientName}
+        />
       )
     case 'yes_no_proposal':
       return (
-        <div key={i} className="glass rounded-2xl p-8 text-center">
-          <p className="text-3xl font-bold text-white mb-2">
-            {section.config?.question || 'Quer ser meu(minha) namorado(a)?'}
-          </p>
-          <p className="text-pink-200 mb-6">{section.config?.subtitle || ''}</p>
-          <div className="flex gap-4 justify-center">
-            <button className="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-full font-bold text-lg transition">
-              {section.config?.yesLabel || '❤️ Sim!'}
-            </button>
-            <button className="bg-white/10 hover:bg-white/20 text-white/60 px-8 py-3 rounded-full font-bold text-lg transition">
-              {section.config?.noLabel || 'Não'}
-            </button>
-          </div>
-        </div>
-      )
-    case 'harmony_meter':
-      return (
-        <div key={i} className="glass rounded-2xl p-6 text-center">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-2">💞 Compatibilidade</p>
-          <div className="text-6xl font-bold text-white">
-            {section.config?.percent ?? 98}%
-          </div>
-        </div>
+        <YesNoSection
+          question={section.config?.question ?? 'Quer ser meu(minha) namorado(a)?'}
+          subtitle={section.config?.subtitle}
+          yesLabel={section.config?.yesLabel}
+          noLabel={section.config?.noLabel}
+          slug={slug}
+        />
       )
     case 'love_quiz':
-      return (
-        <div key={i} className="glass rounded-2xl p-6">
-          <p className="text-pink-300 text-sm uppercase tracking-widest mb-4">❓ Quiz do Amor</p>
-          <p className="text-white">{section.config?.question || ''}</p>
-        </div>
-      )
+      return <LoveQuizSection questions={section.config?.questions ?? []} slug={slug} />
     default:
       return null
   }
@@ -132,10 +88,9 @@ export default async function ExperiencePage({ params }: Props) {
     <main
       className="min-h-screen flex flex-col items-center"
       data-theme={project.theme}
-      data-slug={slug}
     >
       {/* Hero */}
-      <section className="text-center pt-20 pb-12 px-6">
+      <section className="text-center pt-20 pb-12 px-6 w-full">
         <p className="text-sm uppercase tracking-widest text-pink-400 mb-2">
           Uma mensagem especial para
         </p>
@@ -151,7 +106,11 @@ export default async function ExperiencePage({ params }: Props) {
       <div className="w-full max-w-2xl flex flex-col gap-8 pb-32 px-4">
         {[...project.sections]
           .sort((a: any, b: any) => a.order - b.order)
-          .map((section: any, i: number) => renderSection(section, i))}
+          .map((section: any, i: number) => (
+            <div key={i}>
+              {renderSection(section, slug, project)}
+            </div>
+          ))}
       </div>
     </main>
   )

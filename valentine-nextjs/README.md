@@ -4,74 +4,77 @@ Plataforma para criar experiências românticas personalizadas e compartilhávei
 
 ## Stack
 
-- **Frontend:** Next.js 16 + TypeScript + Tailwind CSS + Framer Motion
+- **Frontend:** Next.js 15 + TypeScript + Tailwind CSS + Framer Motion
 - **Backend:** Next.js API Routes
 - **Banco de dados:** MongoDB Atlas + Mongoose
+- **Validação de env:** Zod
 - **Deploy:** Vercel
 - **Upload de mídia:** Cloudinary (Sprint 2)
 
 ## Início Rápido
 
-### 1. Instalar dependências
-
 ```bash
 cd valentine-nextjs
 npm install
-```
-
-### 2. Configurar variáveis de ambiente
-
-```bash
 cp .env.example .env.local
-# Preencha MONGODB_URI com sua string do MongoDB Atlas
-```
-
-### 3. Rodar em desenvolvimento
-
-```bash
+# Preencher MONGODB_URI
 npm run dev
-# Acesse http://localhost:3000
 ```
 
-### 4. Testar API
+## Comandos
 
-```bash
-# Criar projeto
-curl -X POST http://localhost:3000/api/projects \
-  -H "Content-Type: application/json" \
-  -d '{"senderName":"Carol","recipientName":"João","theme":"rose","sections":[],"media":{"photos":[],"songs":[]}}'
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run typecheck` | Verifica tipos TypeScript |
+| `npm run lint` | ESLint |
+| `npm run validate` | typecheck + lint |
 
-# Buscar projeto por slug
-curl http://localhost:3000/api/projects?slug=SEU_SLUG
-```
-
-## Estrutura do Projeto
+## Estrutura
 
 ```
 valentine-nextjs/
 ├── app/
-│   ├── page.tsx                 # Landing page
-│   ├── layout.tsx               # Layout global
-│   ├── globals.css              # Tailwind + CSS variables por tema
-│   ├── create/page.tsx          # Wizard de criação (3 passos)
-│   ├── p/[slug]/page.tsx        # Página da experiência
+│   ├── page.tsx                    # Landing page
+│   ├── layout.tsx                  # Layout global
+│   ├── globals.css                 # Tailwind + CSS vars por tema
+│   ├── not-found.tsx               # Página 404
+│   ├── error.tsx                   # Error boundary
+│   ├── loading.tsx                 # Loading state
+│   ├── create/page.tsx             # Wizard de criação
+│   ├── p/[slug]/page.tsx           # Página da experiência
 │   └── api/
-│       ├── projects/route.ts    # POST + GET /api/projects
-│       ├── analytics/route.ts   # POST + GET /api/analytics
-│       └── acceptance/route.ts  # POST /api/acceptance
-├── lib/
-│   ├── mongodb.ts               # Conexão MongoDB com cache
-│   ├── schema.ts                # Modelos Mongoose + tipos TypeScript
-│   ├── slug.ts                  # Gerador de slugs únicos
-│   └── utils.ts                 # Helpers (cn, formatTime, projectUrl)
-└── components/                  # Sprint 1 — componentes de experiência
+│       ├── projects/route.ts       # POST + GET /api/projects
+│       ├── projects/[slug]/route.ts # PATCH + DELETE /api/projects/:slug
+│       ├── analytics/route.ts      # POST + GET /api/analytics
+│       ├── acceptance/route.ts     # POST + GET /api/acceptance
+│       ├── loved-songs/route.ts    # POST + GET /api/loved-songs
+│       └── quiz-responses/route.ts # POST + GET /api/quiz-responses
+├── components/
+│   ├── TypewriterText.tsx          # Carta com efeito máquina de escrever
+│   ├── SealedLetter.tsx            # Carta lacrada com animação de abertura
+│   ├── FlipCards.tsx               # Cards viráveis com foto + mensagem
+│   ├── Playlist.tsx                # Player com botão de love por música
+│   ├── PhotoGallery.tsx            # Galeria com lightbox
+│   ├── HarmonyMeter.tsx            # Medidor de compatibilidade animado
+│   ├── YesNoProposal.tsx           # Proposta com botão "Não" que foge
+│   └── LoveQuiz.tsx                # Quiz com progresso e registro de respostas
+└── lib/
+    ├── env.ts                      # Validação de variáveis de ambiente (Zod)
+    ├── mongodb.ts                  # Conexão MongoDB com cache
+    ├── schema.ts                   # Modelos Mongoose + tipos TypeScript
+    ├── slug.ts                     # Gerador de slugs únicos
+    ├── getProject.ts               # Fetch com cache Next.js (1h)
+    ├── sanitize.ts                 # Sanitização de inputs
+    ├── logger.ts                   # Logger condicional por NODE_ENV
+    └── utils.ts                    # Helpers (cn, formatTime, projectUrl)
 ```
 
 ## Roadmap
 
 - [x] **Sprint 0** — Base: schema, MongoDB, API CRUD, wizard básico, landing
-- [ ] **Sprint 1** — Componentes: TypewriterText, SealedLetter, FlipCards, Playlist
-- [ ] **Sprint 2** — Creator: wizard completo com upload de fotos e músicas
+- [x] **Sprint 1** — Componentes: TypewriterText, SealedLetter, FlipCards, Playlist, PhotoGallery, HarmonyMeter, YesNoProposal, LoveQuiz
+- [ ] **Sprint 2** — Creator: wizard completo com upload de fotos e músicas (Cloudinary)
 - [ ] **Sprint 3** — Analytics: dashboard do criador
-- [ ] **Sprint 4** — Gamificação: HarmonyMeter, mini-games
-- [ ] **Sprint 5** — Polish: temas, EmailJS, deploy Vercel
+- [ ] **Sprint 4** — Auth + Polish: JWT, temas, EmailJS, deploy Vercel
