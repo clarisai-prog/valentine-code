@@ -12,6 +12,9 @@ export function formatTime(seconds: number): string {
 }
 
 export function projectUrl(slug: string): string {
-  const base = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
+  const base =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : (process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000')
   return `${base}/p/${slug}`
 }

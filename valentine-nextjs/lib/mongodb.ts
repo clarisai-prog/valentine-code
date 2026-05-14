@@ -1,14 +1,5 @@
 import mongoose from 'mongoose'
-
-const MONGODB_URI = process.env.MONGODB_URI as string
-
-if (!MONGODB_URI) {
-  throw new Error(
-    '\n\n❌ MONGODB_URI não definida!\n' +
-    'Crie o arquivo .env.local com:\n' +
-    'MONGODB_URI=mongodb+srv://...\n'
-  )
-}
+import { env } from './env'
 
 type MongooseCache = {
   conn: typeof mongoose | null
@@ -31,9 +22,11 @@ export async function connectDB(): Promise<typeof mongoose> {
 
   if (!cached.promise) {
     cached.promise = mongoose
-      .connect(MONGODB_URI, { bufferCommands: false })
+      .connect(env.MONGODB_URI, { bufferCommands: false })
       .then((m) => {
-        console.log('✅ MongoDB conectado')
+        if (env.NODE_ENV !== 'production') {
+          console.log('✅ MongoDB conectado')
+        }
         return m
       })
       .catch((err) => {
