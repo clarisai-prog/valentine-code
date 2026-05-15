@@ -28,7 +28,17 @@ export async function middleware(request: NextRequest) {
   )
 
   // getUser() valida o JWT — getSession() não. Não trocar.
-  await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Rotas protegidas: redireciona para login se não autenticado.
+  const PROTECTED = ['/create', '/dashboard']
+  const path = request.nextUrl.pathname
+  if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + '/'))) {
+    const loginUrl = request.nextUrl.clone()
+    loginUrl.pathname = '/auth'
+    loginUrl.searchParams.set('next', path)
+    return NextResponse.redirect(loginUrl)
+  }
 
   return response
 }
