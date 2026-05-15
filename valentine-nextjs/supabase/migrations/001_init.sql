@@ -115,41 +115,41 @@ alter table quiz_responses enable row level security;
 alter table uploads enable row level security;
 
 -- Policies para profiles
-create policy if not exists "profiles_self_read_write" on profiles
+create policy "profiles_self_read_write" on profiles
   for all
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
 -- Policies para projects
-create policy if not exists "projects_public_select" on projects
+create policy "projects_public_select" on projects
   for select
   using (status = 'published');
 
-create policy if not exists "projects_owner_insert" on projects
+create policy "projects_owner_insert" on projects
   for insert
   with check (owner_id is null or owner_id = auth.uid());
 
-create policy if not exists "projects_owner_modify" on projects
+create policy "projects_owner_modify" on projects
   for update
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid());
 
-create policy if not exists "projects_owner_delete" on projects
+create policy "projects_owner_delete" on projects
   for delete
   using (owner_id = auth.uid());
 
 -- Policies para sections
-create policy if not exists "sections_public_select" on project_sections
+create policy "sections_public_select" on project_sections
   for select
   using (exists (select 1 from projects p where p.id = project_sections.project_id and p.status = 'published'));
 
-create policy if not exists "sections_owner_modify" on project_sections
+create policy "sections_owner_modify" on project_sections
   for all
   using (exists (select 1 from projects p where p.id = project_sections.project_id and p.owner_id = auth.uid()))
   with check (exists (select 1 from projects p where p.id = project_sections.project_id and p.owner_id = auth.uid()));
 
 -- Policies para uploads
-create policy if not exists "uploads_owner_read_write" on uploads
+create policy "uploads_owner_read_write" on uploads
   for all
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid());

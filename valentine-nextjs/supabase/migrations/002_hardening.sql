@@ -285,5 +285,5 @@ end $$;
 -- ─── 6. Higiene de policies originais ────────────────────────────────────────
 -- 001_init criava todas em "for all" — substituímos as de sections por separadas
 -- para reduzir surface (apenas owner pode mutar; público só lê quando publicado).
--- (As policies originais permanecem pois `create policy if not exists` é no-op
+-- (As policies originais permanecem pois `create policy` é no-op
 -- caso já existam; este bloco fica como referência futura.)
