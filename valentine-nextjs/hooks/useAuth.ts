@@ -78,9 +78,10 @@ export function useAuth() {
         body: { email, password },
       })
       setState({ authenticated: true, email: data.email, loading: false, error: null })
-      return { success: true as const }
+      return { success: true as const, email: data.email }
     } catch (err) {
-      return { success: false as const, error: (err as ApiClientError).message ?? 'Erro' }
+      const e = err as ApiClientError
+      return { success: false as const, error: e.message ?? 'Erro', code: e.code }
     }
   }, [])
 
@@ -91,9 +92,10 @@ export function useAuth() {
         body: { email, password },
       })
       setState({ authenticated: true, email: data.email, loading: false, error: null })
-      return { success: true as const }
+      return { success: true as const, email: data.email }
     } catch (err) {
-      return { success: false as const, error: (err as ApiClientError).message ?? 'Erro' }
+      const e = err as ApiClientError
+      return { success: false as const, error: e.message ?? 'Erro', code: e.code }
     }
   }, [])
 

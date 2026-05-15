@@ -30,6 +30,10 @@ export const POST = withApi('auth.register', async (req, { ip, log }) => {
   })
   if (error) {
     log.warn('signup_failed', { msg: error.message })
+    const msg = error.message.toLowerCase()
+    if (msg.includes('already registered') || msg.includes('already been registered')) {
+      throw errors.conflict('Este email já possui uma conta')
+    }
     throw errors.badRequest(error.message)
   }
   if (!signup.user) throw errors.internal('Falha ao criar usuário')
