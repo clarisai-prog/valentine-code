@@ -7,8 +7,8 @@ export interface PlanRow {
   name: string
   plan_type: 'free' | 'pro' | 'gift'
   price_brl: number
-  interval: 'free' | 'month' | 'year' | 'one_time'
-  stripe_price_id: string | null
+  interval: 'free' | 'month' | 'year' | 'one_time' | null
+  pagbank_plan_id: string | null
   project_limit: number
   themes_allowed: string[]
   features: Json
@@ -20,9 +20,9 @@ export interface SubscriptionRow {
   user_id: string
   plan_id: string
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-  stripe_customer_id: string | null
-  stripe_subscription_id: string | null
-  stripe_payment_intent_id: string | null
+  pagbank_subscription_id: string | null
+  pagbank_order_id: string | null
+  pagbank_charge_id: string | null
   current_period_start: string | null
   current_period_end: string | null
   cancel_at_period_end: boolean
@@ -81,17 +81,18 @@ export async function getUserPlanInfo(userId: string): Promise<UserPlanInfo> {
   const planId = sub?.plan_id ?? 'free'
   const plan = await getPlanById(planId)
 
-  // fallback defensivo: free plan sempre existe no seed
   const resolvedPlan: PlanRow = plan ?? {
     id: 'free', name: 'Gratuito', plan_type: 'free', price_brl: 0,
-    interval: 'free', stripe_price_id: null, project_limit: 1,
+    interval: 'free', pagbank_plan_id: null, project_limit: 1,
     themes_allowed: ['rose'], features: {}, active: true,
   }
 
-  const { data: countData } = await supabaseAdmin().rpc('get_active_project_count', { p_user_id: userId })
+  const { data: countData } = await supabaseAdmin()
+    .rpc('get_active_project_count', { p_user_id: userId })
   const activeProjectCount: number = countData ?? 0
 
-  const canCreate = resolvedPlan.project_limit === -1 || activeProjectCount < resolvedPlan.project_limit
+  const canCreate =
+    resolvedPlan.project_limit === -1 || activeProjectCount < resolvedPlan.project_limit
 
   return {
     planId,
@@ -104,57 +105,67 @@ export async function getUserPlanInfo(userId: string): Promise<UserPlanInfo> {
   }
 }
 
-export async function upsertSubscription(
-  data: Omit<SubscriptionRow, 'id' | 'created_at' | 'updated_at'> & { id?: string }
-): Promise<SubscriptionRow> {
+export async function createPendingSubscription(data: {
+  user_id: string
+  plan_id: string
+  pagbank_order_id?: string
+  pagbank_subscription_id?: string
+  pagbank_charge_id?: string
+  metadata?: Json
+}): Promise<SubscriptionRow> {
   const { data: row, error } = await supabaseAdmin()
     .from('subscriptions')
-    .upsert(data, { onConflict: 'stripe_subscription_id' })
+    .insert({
+      user_id: data.user_id,
+      plan_id: data.plan_id,
+      status: 'incomplete',
+      pagbank_order_id: data.pagbank_order_id ?? null,
+      pagbank_subscription_id: data.pagbank_subscription_id ?? null,
+      pagbank_charge_id: data.pagbank_charge_id ?? null,
+      metadata: data.metadata ?? null,
+    })
     .select()
     .single()
   if (error) throw error
   return row as SubscriptionRow
 }
 
-export async function getSubscriptionByStripeId(stripeSubId: string): Promise<SubscriptionRow | null> {
-  const { data, error } = await supabaseAdmin()
+export async function activateSubscriptionByOrderId(
+  pagbankOrderId: string,
+  extra?: { pagbank_charge_id?: string; current_period_end?: string }
+): Promise<void> {
+  const { error } = await supabaseAdmin()
     .from('subscriptions')
-    .select('*')
-    .eq('stripe_subscription_id', stripeSubId)
-    .maybeSingle()
+    .update({
+      status: 'active',
+      pagbank_charge_id: extra?.pagbank_charge_id ?? null,
+      current_period_start: new Date().toISOString(),
+      current_period_end: extra?.current_period_end ?? null,
+    })
+    .eq('pagbank_order_id', pagbankOrderId)
   if (error) throw error
-  return data as SubscriptionRow | null
 }
 
-export async function updateSubscriptionStatus(
-  stripeSubId: string,
+export async function updateSubscriptionByPagBankId(
+  pagbankSubId: string,
   status: SubscriptionRow['status'],
   extra?: Omit<Partial<SubscriptionRow>, 'id' | 'created_at'>
 ): Promise<void> {
   const { error } = await supabaseAdmin()
     .from('subscriptions')
     .update({ status, ...extra })
-    .eq('stripe_subscription_id', stripeSubId)
+    .eq('pagbank_subscription_id', pagbankSubId)
   if (error) throw error
 }
 
-export async function getOrCreateStripeCustomerId(userId: string, email: string): Promise<string> {
-  const { data: profile, error } = await supabaseAdmin()
-    .from('profiles')
-    .select('stripe_customer_id')
-    .eq('id', userId)
-    .single()
+export async function getSubscriptionByOrderId(
+  pagbankOrderId: string
+): Promise<SubscriptionRow | null> {
+  const { data, error } = await supabaseAdmin()
+    .from('subscriptions')
+    .select('*')
+    .eq('pagbank_order_id', pagbankOrderId)
+    .maybeSingle()
   if (error) throw error
-
-  if (profile.stripe_customer_id) return profile.stripe_customer_id
-
-  const { getStripe } = await import('./stripe')
-  const customer = await getStripe().customers.create({ email, metadata: { supabase_uid: userId } })
-
-  await supabaseAdmin()
-    .from('profiles')
-    .update({ stripe_customer_id: customer.id })
-    .eq('id', userId)
-
-  return customer.id
+  return data as SubscriptionRow | null
 }

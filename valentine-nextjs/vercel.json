@@ -18,10 +18,10 @@
     "app/api/health/route.ts": {
       "maxDuration": 10
     },
-    "app/api/stripe/webhook/route.ts": {
+    "app/api/pagbank/webhook/route.ts": {
       "maxDuration": 30
     },
-    "app/api/stripe/checkout/route.ts": {
+    "app/api/pagbank/checkout/route.ts": {
       "maxDuration": 15
     }
   }

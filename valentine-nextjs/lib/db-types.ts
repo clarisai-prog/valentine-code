@@ -15,7 +15,6 @@ export type Database = {
           email: string
           full_name: string | null
           metadata: Json | null
-          stripe_customer_id: string | null
           created_at: string
           updated_at: string | null
         }
@@ -24,7 +23,6 @@ export type Database = {
           email: string
           full_name?: string | null
           metadata?: Json | null
-          stripe_customer_id?: string | null
           created_at?: string
           updated_at?: string | null
         }
@@ -32,7 +30,6 @@ export type Database = {
           email?: string
           full_name?: string | null
           metadata?: Json | null
-          stripe_customer_id?: string | null
           created_at?: string
           updated_at?: string | null
         }
@@ -45,7 +42,7 @@ export type Database = {
           plan_type: 'free' | 'pro' | 'gift'
           price_brl: number
           interval: 'free' | 'month' | 'year' | 'one_time' | null
-          stripe_price_id: string | null
+          pagbank_plan_id: string | null
           project_limit: number
           themes_allowed: string[]
           features: Json
@@ -59,7 +56,7 @@ export type Database = {
           plan_type: 'free' | 'pro' | 'gift'
           price_brl?: number
           interval?: 'free' | 'month' | 'year' | 'one_time' | null
-          stripe_price_id?: string | null
+          pagbank_plan_id?: string | null
           project_limit?: number
           themes_allowed?: string[]
           features?: Json
@@ -72,7 +69,7 @@ export type Database = {
           plan_type?: 'free' | 'pro' | 'gift'
           price_brl?: number
           interval?: 'free' | 'month' | 'year' | 'one_time' | null
-          stripe_price_id?: string | null
+          pagbank_plan_id?: string | null
           project_limit?: number
           themes_allowed?: string[]
           features?: Json
@@ -88,9 +85,9 @@ export type Database = {
           user_id: string
           plan_id: string
           status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          stripe_customer_id: string | null
-          stripe_subscription_id: string | null
-          stripe_payment_intent_id: string | null
+          pagbank_subscription_id: string | null
+          pagbank_order_id: string | null
+          pagbank_charge_id: string | null
           current_period_start: string | null
           current_period_end: string | null
           cancel_at_period_end: boolean
@@ -105,9 +102,9 @@ export type Database = {
           user_id: string
           plan_id: string
           status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          stripe_payment_intent_id?: string | null
+          pagbank_subscription_id?: string | null
+          pagbank_order_id?: string | null
+          pagbank_charge_id?: string | null
           current_period_start?: string | null
           current_period_end?: string | null
           cancel_at_period_end?: boolean
@@ -121,9 +118,9 @@ export type Database = {
           user_id?: string
           plan_id?: string
           status?: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          stripe_payment_intent_id?: string | null
+          pagbank_subscription_id?: string | null
+          pagbank_order_id?: string | null
+          pagbank_charge_id?: string | null
           current_period_start?: string | null
           current_period_end?: string | null
           cancel_at_period_end?: boolean
