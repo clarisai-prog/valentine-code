@@ -1,77 +1,37 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { headers } from 'next/headers'
-import { connectDB } from '@/lib/mongodb'
-import { User } from '@/lib/schema'
-import { signToken, COOKIE } from '@/lib/auth'
-import { rateLimit } from '@/lib/rateLimit'
-import { logger } from '@/lib/logger'
-import bcrypt from 'bcryptjs'
+import { z } from 'zod'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { supabaseServer } from '@/lib/supabase/server'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
-export async function POST(req: NextRequest) {
-  // Rate limit: 10 tentativas por IP a cada 15 minutos
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  const rl = rateLimit(`login:${ip}`, 10, 15 * 60 * 1000)
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Tente novamente em alguns minutos.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
-          'X-RateLimit-Remaining': '0',
-        },
-      }
-    )
+export const runtime = 'nodejs'
+
+const LoginSchema = z.object({
+  email: z.string().email('E-mail inválido').max(254).transform((s) => s.toLowerCase().trim()),
+  password: z.string().min(1).max(128),
+})
+
+export const POST = withApi('auth.login', async (req, { ip, log }) => {
+  // Camada 1: contra brute-force por IP.
+  enforceRateLimit(`auth:login:ip:${ip}`, 10, 15 * 60 * 1000)
+  const body = await readJson(req)
+  const data = LoginSchema.parse(body)
+  // Camada 2: contra credential-stuffing por conta-alvo (mesmo se atacante distribuir IPs).
+  enforceRateLimit(`auth:login:email:${data.email}`, 6, 15 * 60 * 1000)
+
+  const supabase = await supabaseServer()
+  const { data: result, error } = await supabase.auth.signInWithPassword({
+    email: data.email,
+    password: data.password,
+  })
+
+  if (error || !result.user) {
+    log.warn('login_failed', { msg: error?.message })
+    // Resposta uniforme — não revela se o e-mail existe.
+    throw errors.unauthenticated('Credenciais inválidas')
   }
 
-  try {
-    await connectDB()
-    const { email, password } = await req.json()
-
-    if (!email || !password) {
-      return NextResponse.json({ error: 'email e password obrigatórios' }, { status: 400 })
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() })
-    // Mensagem genérica para não revelar se e-mail existe
-    if (!user) {
-      return NextResponse.json({ error: 'Credenciais inválidas' }, { status: 401 })
-    }
-
-    // Suporta hash bcrypt (novo) e SHA-256 legacy (migração gradual)
-    let passwordValid = false
-    if (user.passwordHash.startsWith('$2')) {
-      passwordValid = await bcrypt.compare(password, user.passwordHash)
-    } else {
-      // Legacy SHA-256 — migrar na próxima oportunidade
-      const enc = new TextEncoder()
-      const hashBuffer = await crypto.subtle.digest('SHA-256', enc.encode(password + email.toLowerCase()))
-      const sha256hash = Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('')
-      if (sha256hash === user.passwordHash) {
-        // Migrar para bcrypt silenciosamente
-        const newHash = await bcrypt.hash(password, 12)
-        await User.updateOne({ _id: user._id }, { $set: { passwordHash: newHash } })
-        passwordValid = true
-      }
-    }
-
-    if (!passwordValid) {
-      return NextResponse.json({ error: 'Credenciais inválidas' }, { status: 401 })
-    }
-
-    const token = await signToken({ email: user.email, slugs: user.slugs })
-    const res = NextResponse.json({ success: true, email: user.email, slugs: user.slugs })
-    res.cookies.set(COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30,
-      path: '/',
-    })
-    logger.info('auth', `Login: ${user.email}`)
-    return res
-  } catch (err: any) {
-    logger.error('auth', 'Erro no login', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
-  }
-}
+  log.info('login_ok', { userId: result.user.id })
+  return jsonOk({ email: result.user.email, id: result.user.id })
+})

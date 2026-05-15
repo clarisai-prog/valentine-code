@@ -1,26 +1,50 @@
-import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Geist } from 'next/font/google'
+import { Suspense } from 'react'
 import './globals.css'
 import NavBar from '@/components/NavBar'
 
-const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
+const geistSans = Geist({
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
+  display: 'swap',
+})
+
+const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
-  title: 'Valentine 💌',
-  description: 'Crie experiências românticas personalizadas e compartilhe com quem você ama.',
-  openGraph: {
-    siteName: 'Valentine',
-    type: 'website',
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: 'Valentine — Páginas de amor', template: '%s | Valentine' },
+  description:
+    'Crie experiências românticas personalizadas: carta, fotos, músicas, quiz e proposta. Pronto em 2 minutos.',
+  applicationName: 'Valentine',
+  openGraph: { siteName: 'Valentine', type: 'website', locale: 'pt_BR' },
+  twitter: { card: 'summary_large_image' },
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: { index: true, follow: true },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0D0510',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <NavBar />
-        <div className="pt-16">{children}</div>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className={`${geistSans.variable} antialiased`}>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-pink-500 focus:text-white focus:px-4 focus:py-2 focus:rounded"
+        >
+          Pular para conteúdo
+        </a>
+        <Suspense fallback={null}>
+          <NavBar />
+        </Suspense>
+        <div id="main" className="pt-16">{children}</div>
       </body>
     </html>
   )

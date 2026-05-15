@@ -140,8 +140,8 @@ export function useWizard() {
 
       setSlug(json.slug)
       return json.slug
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao criar projeto')
       return null
     } finally {
       setSubmitting(false)

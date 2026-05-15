@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
+import { safeNextPath } from '@/lib/safeRedirect'
 
 function AuthForm() {
   const router = useRouter()
@@ -14,8 +15,7 @@ function AuthForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Redireciona de volta à rota protegida após login
-  const next = searchParams.get('next') ?? '/dashboard'
+  const next = safeNextPath(searchParams.get('next'), '/dashboard')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -35,37 +35,50 @@ function AuthForm() {
     <main className="min-h-screen flex items-center justify-center px-4">
       <div className="glass rounded-2xl p-8 w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">💌</div>
+          <div className="text-5xl mb-3" aria-hidden>💌</div>
           <h1 className="text-2xl font-bold text-white">
             {mode === 'login' ? 'Entrar' : 'Criar conta'}
           </h1>
           <p className="text-white/40 text-sm mt-1">Para salvar e gerenciar suas experiências</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="Seu e-mail"
-            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            placeholder="Senha (mín. 8 caracteres)"
-            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <label className="flex flex-col gap-1">
+            <span className="sr-only">E-mail</span>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              inputMode="email"
+              placeholder="Seu e-mail"
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              maxLength={254}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="sr-only">Senha</span>
+            <input
+              type="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              placeholder="Senha (mín. 8 caracteres)"
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
 
           {error && (
-            <div className="bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-2">
-              <p className="text-red-300 text-sm">❌ {error}</p>
+            <div
+              role="alert"
+              aria-live="polite"
+              className="bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-2"
+            >
+              <p className="text-red-300 text-sm">{error}</p>
             </div>
           )}
 
@@ -74,13 +87,14 @@ function AuthForm() {
             disabled={loading}
             className="bg-pink-500 hover:bg-pink-600 disabled:opacity-50 text-white py-3 rounded-xl font-semibold transition"
           >
-            {loading ? 'Aguarde...' : mode === 'login' ? '→ Entrar' : '✨ Criar conta'}
+            {loading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar conta'}
           </button>
         </form>
 
         <p className="text-center text-white/40 text-sm mt-6">
           {mode === 'login' ? 'Não tem conta?' : 'Já tem conta?'}{' '}
           <button
+            type="button"
             onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null) }}
             className="text-pink-300 hover:text-pink-200 transition"
           >
@@ -94,7 +108,13 @@ function AuthForm() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><p className="text-white/40">Carregando...</p></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <p className="text-white/40">Carregando...</p>
+        </div>
+      }
+    >
       <AuthForm />
     </Suspense>
   )

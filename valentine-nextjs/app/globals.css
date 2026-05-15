@@ -147,6 +147,25 @@
   margin: 0;
 }
 
+/* ─── Acessibilidade: respeito a prefers-reduced-motion ──────────────────────
+   Usuários com vestíbulo sensível desativam animações no SO. Neutralizamos
+   transitions/animations sem mexer no layout. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus visível em qualquer elemento focável. */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -359,7 +378,7 @@ html, body {
   .input {
     @apply w-full bg-glass-low border border-white/20 rounded-lg px-md py-3
            text-on-surface text-body-md placeholder:text-on-surface-muted
-           focus:outline-none focus:border-primary/60 focus:bg-glass-mid
+           focus:outline-none focus:border-primary focus:border-opacity-60 focus:bg-glass-mid
            transition-all duration-200;
   }
 

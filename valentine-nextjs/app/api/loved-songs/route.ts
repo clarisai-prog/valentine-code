@@ -1,50 +1,55 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { connectDB } from '@/lib/mongodb'
-import { LovedSong } from '@/lib/schema'
-import { logger } from '@/lib/logger'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getProjectBySlug } from '@/lib/projectRepository'
+import { LovedSongSchema } from '@/lib/projectSchema'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/rateLimit'
+import { requireUser } from '@/lib/auth'
 
-export async function POST(req: NextRequest) {
-  try {
-    await connectDB()
-    const { slug, songIndex, songTitle } = await req.json()
+export const runtime = 'nodejs'
 
-    if (!slug || songIndex === undefined || !songTitle) {
-      return NextResponse.json(
-        { error: 'slug, songIndex e songTitle são obrigatórios' },
-        { status: 400 }
-      )
+export const POST = withApi('loved-songs.record', async (req, { ip }) => {
+  enforceRateLimit(`loved:ip:${ip}`, 60, 5 * 60 * 1000)
+
+  const data = LovedSongSchema.parse(await readJson(req))
+  enforceRateLimit(`loved:slug:${data.slug}`, 50, 5 * 60 * 1000)
+
+  const project = await getProjectBySlug(data.slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+
+  // Constraint unique (project_id, song_index) → idempotente por toggle do coração.
+  const insert = await supabaseAdmin()
+    .from('loved_songs')
+    .insert([{ project_id: project.id, song_index: data.songIndex, song_title: data.songTitle }])
+    .select('*')
+    .maybeSingle()
+
+  if (insert.error) {
+    if (insert.error.code === '23505') {
+      return jsonOk({ alreadyLoved: true })
     }
-
-    const loved = await LovedSong.create({
-      slug,
-      songIndex: Number(songIndex),
-      songTitle: String(songTitle).slice(0, 200),
-      lovedAt: new Date(),
-    })
-
-    logger.info('loved-songs', `♥ ${slug} amou: ${songTitle}`)
-    return NextResponse.json({ success: true, loved }, { status: 201 })
-  } catch (error: any) {
-    logger.error('loved-songs', 'Erro ao registrar', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao registrar', details: error.message },
-      { status: 500 }
-    )
+    throw insert.error
   }
-}
 
-export async function GET(req: NextRequest) {
-  try {
-    await connectDB()
-    const slug = req.nextUrl.searchParams.get('slug')
-    if (!slug) return NextResponse.json({ error: 'slug obrigatório' }, { status: 400 })
-    const songs = await LovedSong.find({ slug }).sort({ lovedAt: -1 }).lean()
-    return NextResponse.json({ success: true, songs })
-  } catch (error: any) {
-    logger.error('loved-songs', 'Erro ao buscar', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao buscar', details: error.message },
-      { status: 500 }
-    )
-  }
-}
+  return jsonOk({ loved: insert.data }, { status: 201 })
+})
+
+export const GET = withApi('loved-songs.read', async (req) => {
+  const user = await requireUser()
+  const slug = new URL(req.url).searchParams.get('slug')
+  if (!slug) throw errors.badRequest('slug é obrigatório')
+
+  const project = await getProjectBySlug(slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  if (project.owner_id !== user.id) throw errors.forbidden()
+
+  const result = await supabaseAdmin()
+    .from('loved_songs')
+    .select('*')
+    .eq('project_id', project.id)
+    .order('loved_at', { ascending: false })
+
+  if (result.error) throw result.error
+  return jsonOk({ songs: result.data })
+})

@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getSessionFromRequest } from '@/lib/auth'
-import { connectDB } from '@/lib/mongodb'
-import { User } from '@/lib/schema'
+import { withApi } from '@/lib/apiHandler'
+import { getCurrentUser } from '@/lib/auth'
+import { NextResponse } from 'next/server'
 
-export async function GET(req: NextRequest) {
-  const session = await getSessionFromRequest(req)
-  if (!session) return NextResponse.json({ authenticated: false }, { status: 401 })
+export const runtime = 'nodejs'
 
-  await connectDB()
-  const user = await User.findOne({ email: session.email }).select('email slugs createdAt').lean()
-  if (!user) return NextResponse.json({ authenticated: false }, { status: 401 })
-
-  return NextResponse.json({ authenticated: true, email: (user as any).email, slugs: (user as any).slugs })
-}
+export const GET = withApi('auth.me', async () => {
+  const user = await getCurrentUser()
+  if (!user) {
+    return NextResponse.json({ authenticated: false }, { status: 200 })
+  }
+  return NextResponse.json({
+    authenticated: true,
+    id: user.id,
+    email: user.email,
+  })
+})

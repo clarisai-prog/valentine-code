@@ -1,93 +1,53 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { connectDB } from '@/lib/mongodb'
-import { Project } from '@/lib/schema'
-import { getSessionFromRequest } from '@/lib/auth'
-import { PatchProjectSchema } from '@/lib/projectSchema'
-import { logger } from '@/lib/logger'
 import { revalidateTag } from 'next/cache'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth'
+import {
+  deleteProjectBySlug,
+  getProjectBySlug,
+  updateProjectBySlug,
+} from '@/lib/projectRepository'
+import { PatchProjectSchema } from '@/lib/projectSchema'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { cacheTags } from '@/lib/cacheTags'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
-interface Params {
-  params: Promise<{ slug: string }>
-}
+export const runtime = 'nodejs'
 
-// PATCH /api/projects/[slug] — atualização parcial (requer autenticação + ownership)
-export async function PATCH(req: NextRequest, { params }: Params) {
-  // Autenticação obrigatória
-  const session = await getSessionFromRequest(req)
-  if (!session) {
-    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
-  }
+interface Params { slug: string }
 
-  try {
-    await connectDB()
-    const { slug } = await params
+export const GET = withApi<Params>('projects.show', async (_req, { params }) => {
+  const project = await getProjectBySlug(params.slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  return jsonOk({ project })
+})
 
-    // Verificar ownership
-    const project = await Project.findOne({ slug })
-    if (!project) {
-      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 })
-    }
-    if (project.ownerEmail && project.ownerEmail !== session.email) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 403 })
-    }
+export const PATCH = withApi<Params>('projects.update', async (req, { params, log }) => {
+  const user = await requireUser()
+  enforceRateLimit(`projects:patch:${user.id}`, 60, 60 * 60 * 1000)
 
-    // Validação Zod do payload
-    const parsed = PatchProjectSchema.safeParse(await req.json())
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: parsed.error.flatten().fieldErrors },
-        { status: 422 }
-      )
-    }
+  const project = await getProjectBySlug(params.slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  if (project.owner_id !== user.id) throw errors.forbidden()
 
-    const updated = await Project.findOneAndUpdate(
-      { slug },
-      { $set: parsed.data },
-      { new: true, runValidators: true }
-    ).lean()
+  const data = PatchProjectSchema.parse(await readJson(req))
+  const updated = await updateProjectBySlug(params.slug, data, user.id)
 
-    revalidateTag('projects')
-    logger.info('projects', `PATCH ${slug} por ${session.email}`)
-    return NextResponse.json({ success: true, project: updated })
-  } catch (error: any) {
-    logger.error('projects', 'Erro no PATCH', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao atualizar projeto', details: error.message },
-      { status: 500 }
-    )
-  }
-}
+  revalidateTag(cacheTags.project(params.slug))
+  log.info('project_updated', { slug: params.slug })
+  return jsonOk({ project: updated })
+})
 
-// DELETE /api/projects/[slug] — remoção (requer autenticação + ownership)
-export async function DELETE(req: NextRequest, { params }: Params) {
-  // Autenticação obrigatória
-  const session = await getSessionFromRequest(req)
-  if (!session) {
-    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
-  }
+export const DELETE = withApi<Params>('projects.delete', async (_req, { params, log }) => {
+  const user = await requireUser()
+  enforceRateLimit(`projects:delete:${user.id}`, 30, 60 * 60 * 1000)
 
-  try {
-    await connectDB()
-    const { slug } = await params
+  const project = await getProjectBySlug(params.slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  if (project.owner_id !== user.id) throw errors.forbidden()
 
-    // Verificar ownership — só o dono pode deletar
-    const project = await Project.findOne({ slug })
-    if (!project) {
-      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 })
-    }
-    if (project.ownerEmail && project.ownerEmail !== session.email) {
-      return NextResponse.json({ error: 'Não autorizado — você não é o dono deste projeto' }, { status: 403 })
-    }
-
-    await project.deleteOne()
-    revalidateTag('projects')
-    logger.info('projects', `DELETE ${slug} por ${session.email}`)
-    return NextResponse.json({ success: true })
-  } catch (error: any) {
-    logger.error('projects', 'Erro no DELETE', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao deletar projeto', details: error.message },
-      { status: 500 }
-    )
-  }
-}
+  await deleteProjectBySlug(params.slug, user.id)
+  revalidateTag(cacheTags.project(params.slug))
+  log.info('project_deleted', { slug: params.slug })
+  return jsonOk()
+})

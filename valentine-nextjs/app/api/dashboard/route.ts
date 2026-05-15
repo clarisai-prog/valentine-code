@@ -1,39 +1,86 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { connectDB } from '@/lib/mongodb'
-import { Project, Analytics, Acceptance, LovedSong, QuizResponse } from '@/lib/schema'
-import { logger } from '@/lib/logger'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
-// GET /api/dashboard?slugs=slug1,slug2,...
-// Retorna sumário de múltiplos projetos (para o dashboard do criador)
-export async function GET(req: NextRequest) {
-  try {
-    await connectDB()
-    const raw = req.nextUrl.searchParams.get('slugs') ?? ''
-    const slugs = raw.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 50)
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-    if (!slugs.length) {
-      return NextResponse.json({ error: 'slugs obrigatório' }, { status: 400 })
-    }
-
-    const [projects, analyticsAll, acceptances, lovedAll, quizAll] = await Promise.all([
-      Project.find({ slug: { $in: slugs } }).select('slug senderName recipientName theme createdAt sections media').lean(),
-      Analytics.find({ slug: { $in: slugs } }).lean(),
-      Acceptance.find({ slug: { $in: slugs }, answer: 'yes' }).lean(),
-      LovedSong.find({ slug: { $in: slugs } }).lean(),
-      QuizResponse.find({ slug: { $in: slugs } }).lean(),
-    ])
-
-    const bySlug = Object.fromEntries(slugs.map((s) => [s, {
-      project: projects.find((p: any) => p.slug === s) ?? null,
-      analytics: analyticsAll.find((a: any) => a.slug === s) ?? null,
-      accepted: acceptances.some((a: any) => a.slug === s),
-      lovedSongsCount: lovedAll.filter((l: any) => l.slug === s).length,
-      quizResponsesCount: quizAll.filter((q: any) => q.slug === s).length,
-    }]))
-
-    return NextResponse.json({ success: true, data: bySlug })
-  } catch (err: any) {
-    logger.error('dashboard', 'Erro ao buscar', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
+interface DashboardEntry {
+  project: {
+    id: string
+    slug: string
+    sender_name: string
+    recipient_name: string
+    theme: string
+    media: unknown
+    created_at: string
   }
+  analytics: null
+  accepted: boolean
+  lovedSongsCount: number
+  quizResponsesCount: number
+}
+
+export const GET = withApi('dashboard.read', async (_req, { log }) => {
+  const user = await requireUser()
+  enforceRateLimit(`dashboard:${user.id}`, 120, 5 * 60 * 1000)
+
+  const db = supabaseAdmin()
+
+  const projects = await db
+    .from('projects')
+    .select('id, slug, sender_name, recipient_name, theme, media, created_at')
+    .eq('owner_id', user.id)
+    .order('created_at', { ascending: false })
+
+  if (projects.error) throw projects.error
+  const projectRows = projects.data ?? []
+
+  if (projectRows.length === 0) {
+    return jsonOk({ data: {} as Record<string, DashboardEntry> })
+  }
+
+  const projectIds = projectRows.map((p) => p.id)
+
+  // Roda em paralelo. Somente colunas usadas em count → reduz transferência.
+  const [acceptances, lovedSongs, quizResponses] = await Promise.all([
+    db.from('project_acceptances').select('project_id').in('project_id', projectIds).eq('answer', 'yes'),
+    db.from('loved_songs').select('project_id').in('project_id', projectIds),
+    db.from('quiz_responses').select('project_id').in('project_id', projectIds),
+  ])
+
+  if (acceptances.error) throw acceptances.error
+  if (lovedSongs.error) throw lovedSongs.error
+  if (quizResponses.error) throw quizResponses.error
+
+  // O(N+M+K) com Maps em vez de filter dentro de map (O(N²) original).
+  const acceptedSet = new Set(acceptances.data!.map((a) => a.project_id))
+  const lovedCount = countBy(lovedSongs.data!, 'project_id')
+  const quizCount = countBy(quizResponses.data!, 'project_id')
+
+  const entries: Record<string, DashboardEntry> = {}
+  for (const p of projectRows) {
+    entries[p.slug] = {
+      project: p,
+      analytics: null,
+      accepted: acceptedSet.has(p.id),
+      lovedSongsCount: lovedCount.get(p.id) ?? 0,
+      quizResponsesCount: quizCount.get(p.id) ?? 0,
+    }
+  }
+
+  log.info('dashboard_read', { projectsCount: projectRows.length })
+  return jsonOk({ data: entries })
+})
+
+function countBy<T extends Record<K, string>, K extends string>(
+  rows: T[],
+  field: K,
+): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const r of rows) {
+    m.set(r[field], (m.get(r[field]) ?? 0) + 1)
+  }
+  return m
 }

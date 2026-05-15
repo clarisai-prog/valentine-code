@@ -1,67 +1,86 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { connectDB } from '@/lib/mongodb'
-import { Analytics } from '@/lib/schema'
-import { logger } from '@/lib/logger'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getProjectBySlug } from '@/lib/projectRepository'
+import { AnalyticsEventSchema } from '@/lib/projectSchema'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/rateLimit'
+import { requireUser } from '@/lib/auth'
 
-// POST /api/analytics — registra evento de visualização / interação
-export async function POST(req: NextRequest) {
-  try {
-    await connectDB()
-    const body = await req.json()
-    const { slug, event, data } = body
+export const runtime = 'nodejs'
 
-    if (!slug || !event) {
-      return NextResponse.json({ error: 'slug e event são obrigatórios' }, { status: 400 })
-    }
+export const POST = withApi('analytics.track', async (req, { ip }) => {
+  // Endpoint anônimo: limite agressivo por IP para evitar inflação de métricas.
+  enforceRateLimit(`analytics:ip:${ip}`, 120, 60 * 1000)
 
-    const VALID_EVENTS = ['open', 'complete', 'time_spent', 'step_reached']
-    if (!VALID_EVENTS.includes(event)) {
-      return NextResponse.json({ error: 'Evento inválido' }, { status: 400 })
-    }
+  const data = AnalyticsEventSchema.parse(await readJson(req))
+  enforceRateLimit(`analytics:slug:${data.slug}`, 600, 60 * 1000)
 
-    const update: Record<string, any> = {}
-    if (event === 'open')        update.openedAt = new Date()
-    if (event === 'complete')    update.completedAt = new Date()
-    if (event === 'time_spent')  update.timeSpentSeconds = Number(data?.seconds ?? 0)
-    if (event === 'step_reached') update.currentStep = String(data?.step ?? '')
+  const project = await getProjectBySlug(data.slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
 
-    await Analytics.findOneAndUpdate(
-      { slug },
-      { $set: update },
-      { upsert: true, new: true }
-    )
+  // Sanitiza properties para no máximo 2KB serializados (evita event-payload abuse).
+  // O type Json do schema é compatível com objetos simples — cast é seguro aqui.
+  const properties = sanitizeProperties(data.data)
 
-    logger.info('analytics', `[${event}] ${slug}`)
-    return NextResponse.json({ success: true })
-  } catch (err: any) {
-    logger.error('analytics', 'Erro ao registrar', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
-  }
-}
-
-// GET /api/analytics?slug=xxx — busca dados de um projeto
-export async function GET(req: NextRequest) {
-  try {
-    await connectDB()
-    const slug = req.nextUrl.searchParams.get('slug')
-    if (!slug) return NextResponse.json({ error: 'slug obrigatório' }, { status: 400 })
-
-    const [analytics, acceptance, lovedSongs, quizResponses] = await Promise.all([
-      Analytics.findOne({ slug }).lean(),
-      (await import('@/lib/schema')).Acceptance.findOne({ slug, answer: 'yes' }).lean(),
-      (await import('@/lib/schema')).LovedSong.find({ slug }).lean(),
-      (await import('@/lib/schema')).QuizResponse.find({ slug }).lean(),
+  const insert = await supabaseAdmin()
+    .from('analytics_events')
+    .insert([
+      {
+        project_id: project.id,
+        event: data.event,
+        properties: properties as never, // Json indexed; sanitizado para shape válido acima.
+      },
     ])
 
-    return NextResponse.json({
-      success: true,
-      analytics,
-      accepted: !!acceptance,
-      lovedSongs,
-      quizResponses,
-    })
-  } catch (err: any) {
-    logger.error('analytics', 'Erro ao buscar', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
+  if (insert.error) throw insert.error
+  return jsonOk()
+})
+
+export const GET = withApi('analytics.read', async (req) => {
+  // Read-only: apenas dono do projeto.
+  const user = await requireUser()
+  const slug = new URL(req.url).searchParams.get('slug')
+  if (!slug) throw errors.badRequest('slug é obrigatório')
+
+  const project = await getProjectBySlug(slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  if (project.owner_id !== user.id) throw errors.forbidden()
+
+  const db = supabaseAdmin()
+  const [analytics, acceptance, lovedSongs, quizResponses] = await Promise.all([
+    db.from('analytics_events').select('event, properties, created_at').eq('project_id', project.id).order('created_at', { ascending: false }).limit(1000),
+    db.from('project_acceptances').select('*').eq('project_id', project.id).order('answered_at', { ascending: false }).limit(1),
+    db.from('loved_songs').select('*').eq('project_id', project.id),
+    db.from('quiz_responses').select('*').eq('project_id', project.id),
+  ])
+
+  if (analytics.error) throw analytics.error
+  if (acceptance.error) throw acceptance.error
+  if (lovedSongs.error) throw lovedSongs.error
+  if (quizResponses.error) throw quizResponses.error
+
+  return jsonOk({
+    analytics: analytics.data,
+    accepted: (acceptance.data?.[0]?.answer ?? null) === 'yes',
+    lovedSongs: lovedSongs.data,
+    quizResponses: quizResponses.data,
+  })
+})
+
+function sanitizeProperties(raw: unknown): Record<string, unknown> | null {
+  if (raw == null) return null
+  if (typeof raw !== 'object' || Array.isArray(raw)) return null
+  // Limita pares a 8 chaves; valores a primitivos. Sem objetos aninhados.
+  const out: Record<string, unknown> = {}
+  let count = 0
+  for (const [k, v] of Object.entries(raw)) {
+    if (count >= 8) break
+    if (typeof k !== 'string' || k.length > 40) continue
+    if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) {
+      out[k] = typeof v === 'string' ? v.slice(0, 200) : v
+      count++
+    }
   }
+  return out
 }

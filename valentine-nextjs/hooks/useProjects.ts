@@ -1,87 +1,96 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { apiFetch, ApiClientError } from '@/lib/apiClient'
 
 export interface ProjectSummary {
   slug: string
-  project: {
-    slug: string
-    senderName: string
-    recipientName: string
-    theme: string
-    createdAt: string
-    sections: any[]
-    media: { photos: string[]; songs: any[] }
-  } | null
-  analytics: {
-    openedAt?: string
-    timeSpentSeconds?: number
-    completedAt?: string
-  } | null
+  senderName: string
+  recipientName: string
+  theme: string
+  createdAt: string
+  media: { photos: string[]; songs: { title: string; artist?: string; url: string }[] }
   accepted: boolean
   lovedSongsCount: number
   quizResponsesCount: number
 }
 
-const STORAGE_KEY = 'valentine_slugs'
+interface DashboardResponse {
+  success: true
+  data: Record<string, {
+    project: {
+      id: string
+      slug: string
+      sender_name: string
+      recipient_name: string
+      theme: string
+      media: ProjectSummary['media']
+      created_at: string
+    }
+    accepted: boolean
+    lovedSongsCount: number
+    quizResponsesCount: number
+  }>
+}
 
 export function useProjects() {
-  const [slugs, setSlugs] = useState<string[]>([])
-  const [projects, setProjects] = useState<Record<string, ProjectSummary>>({})
-  const [loading, setLoading] = useState(false)
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const inFlight = useRef<AbortController | null>(null)
 
-  // Carrega slugs do localStorage
-  useEffect(() => {
+  const fetchProjects = useCallback(async (silent = false) => {
+    // Cancela request anterior se um novo for disparado — evita stale state.
+    inFlight.current?.abort()
+    const ctl = new AbortController()
+    inFlight.current = ctl
+
+    if (silent) setRefreshing(true)
+    else setLoading(true)
+
     try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) setSlugs(JSON.parse(stored))
-    } catch {}
+      const res = await apiFetch<DashboardResponse>('/api/dashboard', {
+        signal: ctl.signal,
+        retries: 1,
+        timeoutMs: 12_000,
+      })
+      const list: ProjectSummary[] = Object.values(res.data).map((entry) => ({
+        slug: entry.project.slug,
+        senderName: entry.project.sender_name,
+        recipientName: entry.project.recipient_name,
+        theme: entry.project.theme,
+        createdAt: entry.project.created_at,
+        media: entry.project.media ?? { photos: [], songs: [] },
+        accepted: entry.accepted,
+        lovedSongsCount: entry.lovedSongsCount,
+        quizResponsesCount: entry.quizResponsesCount,
+      }))
+      setProjects(list)
+      setError(null)
+    } catch (err) {
+      if ((err as ApiClientError).status === 401) {
+        setProjects([])
+        setError('unauthenticated')
+      } else if ((err as Error).name !== 'AbortError') {
+        setError((err as Error).message)
+      }
+    } finally {
+      if (silent) setRefreshing(false)
+      else setLoading(false)
+    }
   }, [])
 
-  // Busca dados dos projetos sempre que slugs mudar
   useEffect(() => {
-    if (!slugs.length) return
-    setLoading(true)
-    fetch(`/api/dashboard?slugs=${slugs.join(',')}`)
-      .then((r) => r.json())
-      .then((json) => { if (json.success) setProjects(json.data) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [slugs])
-
-  const addSlug = useCallback((slug: string) => {
-    setSlugs((prev) => {
-      if (prev.includes(slug)) return prev
-      const next = [slug, ...prev]
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-      return next
-    })
-  }, [])
-
-  const removeSlug = useCallback((slug: string) => {
-    setSlugs((prev) => {
-      const next = prev.filter((s) => s !== slug)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-      return next
-    })
-  }, [])
-
-  const refresh = useCallback(() => {
-    if (!slugs.length) return
-    setLoading(true)
-    fetch(`/api/dashboard?slugs=${slugs.join(',')}`)
-      .then((r) => r.json())
-      .then((json) => { if (json.success) setProjects(json.data) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [slugs])
+    fetchProjects()
+    return () => inFlight.current?.abort()
+  }, [fetchProjects])
 
   return {
-    slugs,
     projects,
     loading,
-    addSlug,
-    removeSlug,
-    refresh,
+    refreshing,
+    error,
+    refresh: useCallback(() => fetchProjects(true), [fetchProjects]),
   }
 }

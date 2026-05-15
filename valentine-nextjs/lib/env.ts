@@ -1,44 +1,71 @@
 import { z } from 'zod'
 
-const envSchema = z.object({
-  // Obrigatórias
-  MONGODB_URI: z
-    .string()
-    .min(1, 'MONGODB_URI não pode ser vazia')
-    .startsWith('mongodb', 'MONGODB_URI deve começar com mongodb:// ou mongodb+srv://'),
+// Validação rigorosa de env. Roda no boot do processo (server + edge runtime).
+// Falha imediatamente se algo crítico estiver faltando — evita estados degradados.
 
-  // Opcionais com default
+const supabaseUrl = z
+  .string()
+  .min(1, 'SUPABASE_URL não pode ser vazia')
+  .url('SUPABASE_URL deve ser uma URL válida')
+  .refine(
+    (v) => /\.supabase\.(co|in)$/.test(new URL(v).hostname) || new URL(v).hostname === 'localhost',
+    'SUPABASE_URL deve apontar para *.supabase.co/.in ou localhost',
+  )
+
+const supabaseKey = z
+  .string()
+  .min(40, 'Chave Supabase parece curta demais — verifique se copiou corretamente')
+
+const envSchema = z.object({
+  // Server-only — NUNCA expostas via NEXT_PUBLIC_*
+  SUPABASE_URL: supabaseUrl,
+  SUPABASE_ANON_KEY: supabaseKey,
+  SUPABASE_SERVICE_ROLE_KEY: supabaseKey,
+
+  // Públicas (Next inlines em bundle do client)
   NEXT_PUBLIC_BASE_URL: z
     .string()
-    .url('NEXT_PUBLIC_BASE_URL deve ser uma URL válida')
+    .url()
     .default('http://localhost:3000'),
 
-  // Opcionais — usadas nos Sprints futuros
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional(),
+  // Observabilidade opcional
+  SENTRY_DSN: z.string().url().optional(),
+  NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+
+  // Storage / upload
+  SUPABASE_STORAGE_BUCKET: z.string().min(1).default('media'),
+
+  // Rate limiting distribuído via Upstash Redis (opcional — fallback in-memory sem isso)
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+
+  // Sprint anterior — mantidas como opcionais até serem desligadas formalmente
   EMAILJS_SERVICE_ID: z.string().optional(),
   EMAILJS_TEMPLATE_ID: z.string().optional(),
   EMAILJS_PUBLIC_KEY: z.string().optional(),
+  EMAILJS_PRIVATE_KEY: z.string().optional(),
 
-  NODE_ENV: z
-    .enum(['development', 'test', 'production'])
-    .default('development'),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 })
 
 type Env = z.infer<typeof envSchema>
 
 function validateEnv(): Env {
   const result = envSchema.safeParse(process.env)
-
   if (!result.success) {
     const errors = result.error.errors
       .map((e) => `  ❌ ${e.path.join('.')}: ${e.message}`)
       .join('\n')
-
     throw new Error(
       `\n\n🚨 Variáveis de ambiente inválidas:\n${errors}\n\n` +
-      `Verifique o arquivo .env.local (copie de .env.example)\n`
+        `Verifique o arquivo .env.local (copie de .env.example)\n`,
+    )
+  }
+
+  if (result.data.SUPABASE_ANON_KEY === result.data.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error(
+      '🚨 SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY estão iguais — você certamente copiou a chave errada.',
     )
   }
 
@@ -46,3 +73,4 @@ function validateEnv(): Env {
 }
 
 export const env = validateEnv()
+export const isProd = env.NODE_ENV === 'production'

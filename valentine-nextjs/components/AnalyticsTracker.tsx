@@ -1,27 +1,40 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAnalytics } from '@/hooks/useAnalytics'
 
 interface Props {
   slug: string
 }
 
-/**
- * Componente client-side invisível que rastreia abertura e tempo na página.
- * Inserido no page.tsx (Server Component) via composição.
- */
 export default function AnalyticsTracker({ slug }: Props) {
   const { trackComplete } = useAnalytics(slug)
+  const fired = useRef(false)
 
   useEffect(() => {
-    const handleScroll = () => {
+    if (fired.current) return
+    const onScroll = () => {
+      if (fired.current) return
       const scrolled = window.scrollY + window.innerHeight
-      const total = document.body.scrollHeight
-      if (scrolled / total > 0.9) trackComplete()
+      const total = document.documentElement.scrollHeight || document.body.scrollHeight
+      if (total > 0 && scrolled / total > 0.9) {
+        fired.current = true
+        trackComplete()
+        window.removeEventListener('scroll', onScroll)
+      }
     }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    // throttle leve via rAF — evita custo em scroll rápido.
+    let scheduled = false
+    const handler = () => {
+      if (scheduled) return
+      scheduled = true
+      requestAnimationFrame(() => {
+        scheduled = false
+        onScroll()
+      })
+    }
+    window.addEventListener('scroll', handler, { passive: true })
+    return () => window.removeEventListener('scroll', handler)
   }, [trackComplete])
 
   return null

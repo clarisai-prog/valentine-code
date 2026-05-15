@@ -1,42 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken } from '@/lib/auth'
+import { createServerClient } from '@supabase/ssr'
 
-/**
- * Middleware de proteção de rotas — roda no Edge Runtime do Next.js.
- * /dashboard e /dashboard/* exigem token JWT válido no cookie.
- * Redireciona para /auth se não autenticado.
- */
-export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl
+// Mantém o token Supabase fresh em todas as navegações.
+// Sem este middleware o JWT expira após ~1h e o usuário "perde" a sessão silenciosamente
+// (frontend mostra autenticado, server vê null) — bug clássico que confunde dashboard.
+//
+// O middleware é leve: só faz um getUser() que valida o JWT contra o Auth Server
+// e regrava os cookies se o token foi rotacionado. Não introduz I/O de DB.
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next({ request })
 
-  // Rotas protegidas
-  if (pathname.startsWith('/dashboard')) {
-    const token = req.cookies.get('valentine_token')?.value
+  const supabase = createServerClient(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (cookiesToSet) => {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          response = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          )
+        },
+      },
+    },
+  )
 
-    if (!token) {
-      const url = req.nextUrl.clone()
-      url.pathname = '/auth'
-      url.searchParams.set('next', pathname)
-      return NextResponse.redirect(url)
-    }
+  // getUser() valida o JWT — getSession() não. Não trocar.
+  await supabase.auth.getUser()
 
-    const session = await verifyToken(token)
-    if (!session) {
-      const url = req.nextUrl.clone()
-      url.pathname = '/auth'
-      url.searchParams.set('next', pathname)
-      // Limpa cookie inválido
-      const res = NextResponse.redirect(url)
-      res.cookies.set('valentine_token', '', { maxAge: 0, path: '/' })
-      return res
-    }
-  }
-
-  return NextResponse.next()
+  return response
 }
 
 export const config = {
+  // Roda em tudo exceto assets estáticos e ícones — máximo de cobertura
+  // com mínimo custo (não cobre rotas de API porque elas já usam supabaseServer).
   matcher: [
-    '/dashboard/:path*',
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

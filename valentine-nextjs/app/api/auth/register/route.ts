@@ -1,63 +1,40 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { headers } from 'next/headers'
-import { connectDB } from '@/lib/mongodb'
-import { User } from '@/lib/schema'
-import { signToken, COOKIE } from '@/lib/auth'
-import { rateLimit } from '@/lib/rateLimit'
-import { logger } from '@/lib/logger'
-import bcrypt from 'bcryptjs'
+import { z } from 'zod'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { supabaseServer } from '@/lib/supabase/server'
+import { ensureUserProfile } from '@/lib/authRepository'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
-export async function POST(req: NextRequest) {
-  // Rate limit: 5 cadastros por IP a cada hora
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  const rl = rateLimit(`register:${ip}`, 5, 60 * 60 * 1000)
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: 'Limite de cadastros atingido. Tente novamente em 1 hora.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
-          'X-RateLimit-Remaining': '0',
-        },
-      }
-    )
+export const runtime = 'nodejs'
+
+const RegisterSchema = z.object({
+  email: z.string().email('E-mail inválido').max(254).transform((s) => s.toLowerCase().trim()),
+  password: z
+    .string()
+    .min(8, 'Senha deve ter pelo menos 8 caracteres')
+    .max(128, 'Senha excede o limite de 128 caracteres')
+    .refine((s) => /[a-zA-Z]/.test(s) && /[0-9]/.test(s), 'Senha deve conter letras e números'),
+})
+
+export const POST = withApi('auth.register', async (req, { ip, log }) => {
+  enforceRateLimit(`auth:register:ip:${ip}`, 5, 60 * 60 * 1000)
+  const body = await readJson(req)
+  const data = RegisterSchema.parse(body)
+  enforceRateLimit(`auth:register:email:${data.email}`, 3, 60 * 60 * 1000)
+
+  const supabase = await supabaseServer()
+  const { data: signup, error } = await supabase.auth.signUp({
+    email: data.email,
+    password: data.password,
+  })
+  if (error) {
+    log.warn('signup_failed', { msg: error.message })
+    throw errors.badRequest(error.message)
   }
+  if (!signup.user) throw errors.internal('Falha ao criar usuário')
 
-  try {
-    await connectDB()
-    const { email, password } = await req.json()
-
-    if (!email || !password) {
-      return NextResponse.json({ error: 'email e password obrigatórios' }, { status: 400 })
-    }
-    if (password.length < 8) {
-      return NextResponse.json({ error: 'Senha deve ter pelo menos 8 caracteres' }, { status: 400 })
-    }
-
-    const existing = await User.findOne({ email: email.toLowerCase() })
-    if (existing) {
-      return NextResponse.json({ error: 'E-mail já cadastrado' }, { status: 409 })
-    }
-
-    // bcrypt com cost factor 12 (~250ms) — resistente a brute force
-    const passwordHash = await bcrypt.hash(password, 12)
-
-    const user = await User.create({ email: email.toLowerCase(), passwordHash, slugs: [] })
-
-    const token = await signToken({ email: user.email, slugs: [] })
-    const res = NextResponse.json({ success: true, email: user.email }, { status: 201 })
-    res.cookies.set(COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30,
-      path: '/',
-    })
-    logger.info('auth', `Registro: ${user.email}`)
-    return res
-  } catch (err: any) {
-    logger.error('auth', 'Erro no registro', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
-  }
-}
+  await ensureUserProfile(signup.user.id, signup.user.email ?? data.email)
+  log.info('signup_ok', { userId: signup.user.id })
+  return jsonOk({ email: signup.user.email ?? data.email })
+})

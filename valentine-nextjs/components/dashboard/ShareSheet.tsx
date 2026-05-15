@@ -49,11 +49,13 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
             <button onClick={onClose} className="text-white/40 hover:text-white text-xl transition">×</button>
           </div>
 
-          {/* QR Code */}
+          {/* QR Code — gerado dinamicamente pelo qrserver; manter <img> evita
+              passar pelo image optimizer (overkill para PNG de 200x200). */}
           {qrUrl && (
             <div className="flex justify-center mb-6">
               <div className="bg-white rounded-2xl p-2">
-                <img src={qrUrl} alt="QR Code" width={160} height={160} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qrUrl} alt="QR code para o link" width={160} height={160} />
               </div>
             </div>
           )}

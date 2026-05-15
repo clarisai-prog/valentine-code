@@ -1,80 +1,119 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { apiFetch, ApiClientError } from '@/lib/apiClient'
 
 interface AuthState {
   authenticated: boolean
   email: string | null
-  slugs: string[]
   loading: boolean
+  error: string | null
+}
+
+interface MeResponse {
+  authenticated: boolean
+  email?: string | null
+  id?: string
+}
+
+interface LoginResponse {
+  success: true
+  email: string
+  id: string
+}
+
+interface RegisterResponse {
+  success: true
+  email: string
+}
+
+const INITIAL: AuthState = {
+  authenticated: false,
+  email: null,
+  loading: true,
+  error: null,
 }
 
 export function useAuth() {
-  const [state, setState] = useState<AuthState>({
-    authenticated: false,
-    email: null,
-    slugs: [],
-    loading: true,
-  })
+  const [state, setState] = useState<AuthState>(INITIAL)
+  const mounted = useRef(false)
 
-  const fetchMe = useCallback(async () => {
-    try {
-      const res = await fetch('/api/auth/me')
-      const data = await res.json()
-      setState({
-        authenticated: data.authenticated,
-        email: data.email ?? null,
-        slugs: data.slugs ?? [],
-        loading: false,
-      })
-    } catch {
-      setState({ authenticated: false, email: null, slugs: [], loading: false })
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
     }
   }, [])
 
-  useEffect(() => { fetchMe() }, [fetchMe])
+  const fetchMe = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const data = await apiFetch<MeResponse>('/api/auth/me', { signal, timeoutMs: 8000 })
+      if (!mounted.current) return
+      setState({
+        authenticated: !!data.authenticated,
+        email: data.email ?? null,
+        loading: false,
+        error: null,
+      })
+    } catch (err) {
+      if (!mounted.current) return
+      if ((err as ApiClientError).status === 401) {
+        setState({ authenticated: false, email: null, loading: false, error: null })
+      } else {
+        setState((s) => ({ ...s, loading: false, error: (err as Error).message }))
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const ctl = new AbortController()
+    fetchMe(ctl.signal)
+    return () => ctl.abort()
+  }, [fetchMe])
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    const data = await res.json()
-    if (res.ok) {
-      setState({ authenticated: true, email: data.email, slugs: data.slugs, loading: false })
-      return { success: true }
+    try {
+      const data = await apiFetch<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      })
+      setState({ authenticated: true, email: data.email, loading: false, error: null })
+      return { success: true as const }
+    } catch (err) {
+      return { success: false as const, error: (err as ApiClientError).message ?? 'Erro' }
     }
-    return { success: false, error: data.error }
   }, [])
 
   const register = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    const data = await res.json()
-    if (res.ok) {
-      setState({ authenticated: true, email: data.email, slugs: [], loading: false })
-      return { success: true }
+    try {
+      const data = await apiFetch<RegisterResponse>('/api/auth/register', {
+        method: 'POST',
+        body: { email, password },
+      })
+      setState({ authenticated: true, email: data.email, loading: false, error: null })
+      return { success: true as const }
+    } catch (err) {
+      return { success: false as const, error: (err as ApiClientError).message ?? 'Erro' }
     }
-    return { success: false, error: data.error }
   }, [])
 
   const logout = useCallback(async () => {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    setState({ authenticated: false, email: null, slugs: [], loading: false })
+    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => null)
+    setState({ authenticated: false, email: null, loading: false, error: null })
   }, [])
 
-  const linkSlug = useCallback(async (slug: string) => {
-    await fetch('/api/auth/link-slug', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug }),
-    }).catch(() => {})
-    await fetchMe()
-  }, [fetchMe])
+  const linkSlug = useCallback(
+    async (slug: string) => {
+      try {
+        await apiFetch('/api/auth/link-slug', { method: 'POST', body: { slug } })
+        await fetchMe()
+        return { success: true as const }
+      } catch (err) {
+        return { success: false as const, error: (err as ApiClientError).message ?? 'Erro' }
+      }
+    },
+    [fetchMe],
+  )
 
   return { ...state, login, register, logout, linkSlug, refresh: fetchMe }
 }

@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useRef } from 'react'
+import { motion } from 'framer-motion'
+import { apiFetch, ApiClientError } from '@/lib/apiClient'
 
 interface Props {
   question: string
@@ -20,20 +21,38 @@ export default function YesNoProposal({
 }: Props) {
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [noPos, setNoPos] = useState({ x: 0, y: 0 })
+  // Sentinel para impedir double-submit em conexões lentas.
+  const submitted = useRef(false)
 
   async function respond(value: 'yes' | 'no') {
+    if (submitted.current) return
+    submitted.current = true
     setLoading(true)
     setAnswer(value)
-    await fetch('/api/acceptance', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug, answer: value }),
-    }).catch(() => {})
-    setLoading(false)
+    setError(null)
+    try {
+      await apiFetch('/api/acceptance', {
+        method: 'POST',
+        body: { slug, answer: value },
+        timeoutMs: 10_000,
+      })
+    } catch (err) {
+      const e = err as ApiClientError
+      if (e.status === 409) {
+        // Já respondido — apresentação positiva, não erro.
+      } else {
+        setError(e.message ?? 'Erro ao enviar resposta')
+        submitted.current = false
+        setAnswer(null)
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
-  function escapeNo() {
+  function dodge() {
     const x = (Math.random() - 0.5) * 200
     const y = (Math.random() - 0.5) * 200
     setNoPos({ x, y })
@@ -45,14 +64,18 @@ export default function YesNoProposal({
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         className="glass rounded-2xl p-10 text-center"
+        role="status"
       >
         <motion.div
           animate={{ scale: [1, 1.2, 1] }}
           transition={{ repeat: Infinity, duration: 1 }}
           className="text-7xl mb-4"
-        >💕</motion.div>
-        <h2 className="text-3xl font-bold text-white">Que alegria! 🎉</h2>
-        <p className="text-pink-300 mt-2">Essa resposta foi guardada para sempre 💌</p>
+          aria-hidden
+        >
+          💕
+        </motion.div>
+        <h2 className="text-3xl font-bold text-white">Que alegria!</h2>
+        <p className="text-pink-300 mt-2">Essa resposta foi guardada</p>
       </motion.div>
     )
   }
@@ -64,25 +87,34 @@ export default function YesNoProposal({
 
       <div className="flex gap-4 justify-center items-center flex-wrap mt-6">
         <motion.button
+          type="button"
           whileTap={{ scale: 0.95 }}
           onClick={() => respond('yes')}
           disabled={loading}
-          className="bg-pink-500 hover:bg-pink-600 text-white px-10 py-4 rounded-full font-bold text-lg shadow-lg shadow-pink-500/30 transition"
+          className="bg-pink-500 hover:bg-pink-600 disabled:opacity-60 text-white px-10 py-4 rounded-full font-bold text-lg shadow-lg shadow-pink-500/30 transition"
         >
           {yesLabel}
         </motion.button>
 
         <motion.button
+          type="button"
           animate={{ x: noPos.x, y: noPos.y }}
           transition={{ type: 'spring', stiffness: 300 }}
-          onMouseEnter={escapeNo}
-          onTouchStart={escapeNo}
+          onMouseEnter={dodge}
+          onTouchStart={dodge}
+          // Para teclado o botão não foge — clicar é o caminho aceito.
           onClick={() => respond('no')}
           className="bg-white/10 text-white/50 px-8 py-4 rounded-full font-bold text-lg transition"
         >
           {noLabel}
         </motion.button>
       </div>
+
+      {error && (
+        <p role="alert" className="text-red-300 mt-4 text-sm">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

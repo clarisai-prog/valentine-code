@@ -1,40 +1,50 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getSessionFromRequest, signToken, COOKIE } from '@/lib/auth'
-import { connectDB } from '@/lib/mongodb'
-import { User } from '@/lib/schema'
-import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { revalidateTag } from 'next/cache'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { cacheTags } from '@/lib/cacheTags'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
-// POST /api/auth/link-slug — vincula um slug criado ao usuário autenticado
-export async function POST(req: NextRequest) {
-  try {
-    const session = await getSessionFromRequest(req)
-    if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+export const runtime = 'nodejs'
 
-    await connectDB()
-    const { slug } = await req.json()
-    if (!slug) return NextResponse.json({ error: 'slug obrigatório' }, { status: 400 })
+const Schema = z.object({ slug: z.string().min(1).max(80) })
 
-    const user = await User.findOneAndUpdate(
-      { email: session.email },
-      { $addToSet: { slugs: slug } },
-      { new: true }
-    )
-    if (!user) return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 })
+export const POST = withApi('auth.link-slug', async (req, { log }) => {
+  const user = await requireUser()
+  enforceRateLimit(`auth:link:${user.id}`, 30, 60 * 60 * 1000)
 
-    // Renovar token com slugs atualizados
-    const token = await signToken({ email: user.email, slugs: user.slugs })
-    const res = NextResponse.json({ success: true, slugs: user.slugs })
-    res.cookies.set(COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30,
-      path: '/',
-    })
-    logger.info('auth', `Slug vinculado: ${slug} → ${user.email}`)
-    return res
-  } catch (err: any) {
-    logger.error('auth', 'Erro ao vincular slug', err.message)
-    return NextResponse.json({ error: 'Erro interno', details: err.message }, { status: 500 })
+  const { slug } = Schema.parse(await readJson(req))
+  const db = supabaseAdmin()
+
+  // Atomic claim: só atualiza se ainda não tem dono. Evita race entre duas claims.
+  const update = await db
+    .from('projects')
+    .update({ owner_id: user.id })
+    .eq('slug', slug)
+    .is('owner_id', null)
+    .select('id, owner_id')
+    .maybeSingle()
+
+  if (update.error) {
+    log.error('link_slug_failed', { msg: update.error.message })
+    throw errors.internal()
   }
-}
+
+  if (!update.data) {
+    // Pode ser: slug inexistente OU já vinculado a alguém.
+    const check = await db.from('projects').select('id, owner_id').eq('slug', slug).maybeSingle()
+    if (!check.data) throw errors.notFound('Projeto não encontrado')
+    if (check.data.owner_id === user.id) {
+      // Já era seu — idempotente, sucesso.
+      return jsonOk()
+    }
+    throw errors.conflict('Projeto já vinculado a outro usuário')
+  }
+
+  revalidateTag(cacheTags.project(slug))
+  log.info('link_slug_ok', { userId: user.id, slug })
+  return jsonOk()
+})

@@ -12,39 +12,56 @@ interface Props {
 export default function HarmonyMeter({ percent, senderName, recipientName }: Props) {
   const [displayed, setDisplayed] = useState(0)
 
+  // Counter animado. Cleanup explícito de TODOS os timers — versão anterior
+  // tinha um setInterval interno que escapava do cleanup do useEffect.
   useEffect(() => {
-    const timeout = setTimeout(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setDisplayed(percent)
+      return
+    }
+
+    let interval = 0
+    const timeout = window.setTimeout(() => {
       let current = 0
-      const step = percent / 60
-      const interval = setInterval(() => {
+      const step = Math.max(1, percent / 60)
+      interval = window.setInterval(() => {
         current = Math.min(current + step, percent)
         setDisplayed(Math.round(current))
-        if (current >= percent) clearInterval(interval)
+        if (current >= percent) {
+          window.clearInterval(interval)
+        }
       }, 16)
-      return () => clearInterval(interval)
     }, 400)
-    return () => clearTimeout(timeout)
+
+    return () => {
+      window.clearTimeout(timeout)
+      if (interval) window.clearInterval(interval)
+    }
   }, [percent])
 
   const color = percent >= 80 ? '#fb7185' : percent >= 60 ? '#f97316' : '#64748b'
+  const radius = 50
+  const circumference = 2 * Math.PI * radius
 
   return (
     <div className="glass rounded-2xl p-8 text-center">
-      <p className="text-pink-300 text-sm uppercase tracking-widest mb-6">💞 Compatibilidade</p>
+      <p className="text-pink-300 text-sm uppercase tracking-widest mb-6">Compatibilidade</p>
 
-      {/* Círculo animado */}
-      <div className="relative w-40 h-40 mx-auto mb-6">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
+      <div className="relative w-40 h-40 mx-auto mb-6" aria-label={`${percent}% de compatibilidade`}>
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120" role="img" aria-hidden>
+          <circle cx="60" cy="60" r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
           <motion.circle
-            cx="60" cy="60" r="50"
+            cx="60" cy="60" r={radius}
             fill="none"
             stroke={color}
             strokeWidth="10"
             strokeLinecap="round"
-            strokeDasharray={`${2 * Math.PI * 50}`}
-            initial={{ strokeDashoffset: 2 * Math.PI * 50 }}
-            animate={{ strokeDashoffset: 2 * Math.PI * 50 * (1 - percent / 100) }}
+            strokeDasharray={circumference}
+            initial={{ strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset: circumference * (1 - percent / 100) }}
             transition={{ duration: 1.5, ease: 'easeOut', delay: 0.4 }}
           />
         </svg>

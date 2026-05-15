@@ -1,124 +1,160 @@
-# Valentine SaaS 💌
+# Valentine SaaS
 
 Plataforma para criar experiências românticas personalizadas e compartilháveis.
 
 ## Stack
 
-- **Frontend:** Next.js 15 + TypeScript + Tailwind CSS + Framer Motion
-- **Backend:** Next.js API Routes
-- **Banco de dados:** MongoDB Atlas + Mongoose
-- **Auth:** JWT via `jose` + httpOnly cookies
-- **Validação de env:** Zod
-- **Upload de mídia:** Cloudinary
-- **E-mail:** EmailJS REST API
-- **Deploy:** Vercel (região `gru1` — São Paulo)
-
-## Início Rápido
-
-```bash
-cd valentine-nextjs
-npm install
-cp .env.example .env.local
-# Preencher MONGODB_URI e JWT_SECRET (obrigatórios)
-npm run dev
-```
-
-## Comandos
-
-| Comando | Descrição |
-|---|---|
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Build de produção |
-| `npm run typecheck` | Verifica tipos TypeScript |
-| `npm run lint` | ESLint |
-| `npm run validate` | typecheck + lint |
-
-## Variáveis de Ambiente
-
-| Variável | Obrigatória | Descrição |
-|---|---|---|
-| `MONGODB_URI` | ✅ | URI do MongoDB Atlas |
-| `JWT_SECRET` | ✅ | Segredo JWT (mín. 32 chars) |
-| `NEXT_PUBLIC_BASE_URL` | — | URL do deploy (default: localhost:3000) |
-| `CLOUDINARY_CLOUD_NAME` | Sprint 2 | Upload de fotos/áudio |
-| `CLOUDINARY_API_KEY` | Sprint 2 | — |
-| `CLOUDINARY_API_SECRET` | Sprint 2 | — |
-| `EMAILJS_SERVICE_ID` | Sprint 4 | Envio de carta por e-mail |
-| `EMAILJS_TEMPLATE_ID` | Sprint 4 | — |
-| `EMAILJS_PUBLIC_KEY` | Sprint 4 | — |
-| `EMAILJS_PRIVATE_KEY` | Sprint 4 | — |
+- **Framework**: Next.js 15 (App Router, RSC, route handlers)
+- **Runtime**: Node 20+
+- **UI**: React 19, Tailwind CSS 3, Framer Motion 11
+- **Auth/DB/Storage**: Supabase (Postgres 15 + Auth + Storage)
+- **Validação**: Zod
+- **Deploy**: Vercel (região `gru1`)
 
 ## Estrutura
 
 ```
 valentine-nextjs/
-├── app/
-│   ├── page.tsx                    # Landing page
-│   ├── layout.tsx                  # Layout global + NavBar
-│   ├── auth/page.tsx               # Login / Registro
-│   ├── create/page.tsx             # Wizard 6 etapas
-│   ├── dashboard/page.tsx          # Painel do criador
-│   ├── p/[slug]/page.tsx           # Experiência pública
-│   └── api/
-│       ├── auth/                   # register, login, logout, me, link-slug
-│       ├── projects/               # CRUD + PATCH + DELETE
-│       ├── analytics/              # Eventos de visualização
-│       ├── acceptance/             # Resposta sim/não
-│       ├── loved-songs/            # Músicas amadas
-│       ├── quiz-responses/         # Respostas do quiz
-│       ├── upload/                 # Upload Cloudinary
-│       ├── email/                  # Envio EmailJS
-│       └── dashboard/              # Agregação multi-slug
-├── components/
-│   ├── NavBar.tsx                  # Navbar com auth state
-│   ├── AnalyticsTracker.tsx        # Rastreamento invisível
-│   ├── SendByEmail.tsx             # Widget de envio por e-mail
-│   ├── wizard/                     # Steps 1-6
-│   ├── dashboard/                  # ProjectCard, StatCard, ShareSheet
-│   └── [8 componentes de experiência]
-├── hooks/
-│   ├── useAuth.ts                  # Login, registro, logout, linkSlug
-│   ├── useWizard.ts                # State machine do wizard
-│   ├── useUpload.ts                # Upload com progresso
-│   ├── useProjects.ts              # Dashboard data
-│   └── useAnalytics.ts             # Rastreamento de eventos
-└── lib/
-    ├── auth.ts                     # JWT sign/verify/session
-    ├── env.ts                      # Zod env validation
-    ├── mongodb.ts                  # Conexão com cache
-    ├── schema.ts                   # Modelos + User model
-    ├── slug.ts                     # Gerador de slugs únicos
-    ├── getProject.ts               # Fetch com unstable_cache
-    ├── sanitize.ts                 # XSS sanitization
-    ├── logger.ts                   # Logger condicional
-    └── utils.ts                    # Helpers
+├── app/                 # rotas (App Router)
+│   ├── api/             # route handlers — todas usam withApi()
+│   ├── auth/            # login/registro
+│   ├── create/          # wizard 6 etapas
+│   ├── dashboard/       # painel do criador
+│   ├── p/[slug]/        # experiência pública
+│   ├── robots.ts
+│   └── sitemap.ts
+├── components/          # client components
+├── hooks/               # hooks reutilizáveis
+├── lib/
+│   ├── supabase/        # admin (service_role) + server (cookies-aware)
+│   ├── auth.ts          # getCurrentUser / requireUser (getUser validado)
+│   ├── apiHandler.ts    # wrapper withApi: logger + tracing + error mapping
+│   ├── apiClient.ts     # fetch do browser: retry, timeout, envelope de erro
+│   ├── env.ts           # validação Zod do process.env
+│   ├── errors.ts        # ApiError tipada
+│   ├── logger.ts        # JSON estruturado em prod
+│   ├── rateLimit.ts     # sliding window em memória
+│   ├── projectSchema.ts # schemas Zod estritos (discriminated union por tipo)
+│   └── ...
+├── middleware.ts        # refresh automático de sessão Supabase
+├── instrumentation.ts   # hook Sentry/OTel (placeholder)
+└── supabase/migrations/
+    ├── 001_init.sql
+    └── 002_hardening.sql
 ```
 
-## Deploy na Vercel
+## Setup
 
 ```bash
-# 1. Instalar Vercel CLI
-npm i -g vercel
+npm install
+cp .env.example .env.local
+# preencha SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+npm run dev
+```
 
-# 2. Login
-vercel login
+Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 002`.
 
-# 3. Deploy (primeira vez — configura projeto)
+## Scripts
+
+| Comando            | Descrição                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `npm run dev`      | Servidor de desenvolvimento                                                        |
+| `npm run build`    | Build de produção                                                                  |
+| `npm run start`    | Sobe o build produção localmente                                                   |
+| `npm run typecheck`| `tsc --noEmit`                                                                     |
+| `npm run lint`     | ESLint (config flat)                                                               |
+| `npm run lint:fix` | ESLint com `--fix`                                                                 |
+| `npm run validate` | typecheck + lint + build — rode antes de cada PR                                   |
+
+## Variáveis de ambiente
+
+| Variável                    | Obrigatória | Onde usar              |
+| --------------------------- | ----------- | ---------------------- |
+| `SUPABASE_URL`              | ✅          | servidor               |
+| `SUPABASE_ANON_KEY`         | ✅          | servidor (cookies)     |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅          | servidor (admin only)  |
+| `SUPABASE_STORAGE_BUCKET`   | (default `media`) | upload route     |
+| `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG  |
+| `SENTRY_DSN`                | opcional    | observabilidade        |
+| `LOG_LEVEL`                 | opcional    | `info` em prod         |
+
+Validação Zod é executada no boot — chave faltando dispara erro fatal em todos os runtimes.
+
+## Arquitetura de segurança
+
+- **Autenticação**: `@supabase/ssr` com cookies httpOnly. O servidor sempre usa
+  `auth.getUser()` (que valida o JWT contra o Auth Server). Nunca usa `getSession()`.
+- **Service role**: isolado em `lib/supabase/admin.ts` com `import 'server-only'`.
+  Não há nenhuma rota que devolva conteúdo desse cliente para o browser.
+- **RLS**: ligado em todas as tabelas. Endpoints públicos (analytics, acceptance,
+  loved-songs, quiz-responses) usam service_role com validação manual de
+  publicação — policies anônimas existem como defense in depth.
+- **CSP**: estrita em produção (`script-src 'self' 'unsafe-inline'`,
+  `connect-src 'self' <supabase>`, `frame-ancestors 'none'`). HSTS preload, XFO
+  DENY, Referrer-Policy `strict-origin-when-cross-origin`.
+- **Rate limit**: sliding window em memória por IP + por chave (slug/user.id).
+  Reforçado pelas constraints de banco (1 acceptance/projeto, 1 loved_song/index,
+  1 quiz_response/(projeto,questão)).
+- **Open redirect**: `safeNextPath()` bloqueia URLs absolutas no `?next=`.
+- **Mass assignment**: `PatchProjectSchema` usa `.strict()`. Sections são uma
+  `discriminatedUnion` — cada tipo só aceita as chaves de config esperadas.
+- **Upload**: valida tamanho, MIME e magic bytes; salva em `{user.id}/...` no
+  bucket (storage policy força sandbox por owner).
+
+## Observabilidade
+
+- Toda rota loga um JSON com `route`, `requestId`, `method`, `path`, `ip`,
+  `status`, `latencyMs`.
+- O `requestId` é devolvido no header `x-request-id` e propagado em erros do
+  cliente para facilitar suporte.
+- `instrumentation.ts` está pronto para Sentry — basta `npm i @sentry/nextjs` e
+  descomentar o bloco quando o DSN for definido.
+
+## Deploy
+
+```bash
 vercel
-
-# 4. Adicionar variáveis de ambiente
-vercel env add MONGODB_URI production
-vercel env add JWT_SECRET production
-# (repetir para as demais vars)
-
-# 5. Re-deploy com as vars configuradas
+vercel env add SUPABASE_URL production
+vercel env add SUPABASE_ANON_KEY production
+vercel env add SUPABASE_SERVICE_ROLE_KEY production
+vercel env add NEXT_PUBLIC_BASE_URL production
 vercel --prod
 ```
 
-## Roadmap
+Funções com configuração customizada de memória/timeout estão definidas em
+`vercel.json` (`upload`, `projects`, `dashboard`).
 
-- [x] **Sprint 0** — Base: schema, MongoDB, API CRUD, wizard básico, landing
-- [x] **Sprint 1** — Componentes: 8 seções de experiência + infra
-- [x] **Sprint 2** — Creator: wizard completo + upload Cloudinary
-- [x] **Sprint 3** — Analytics: dashboard + QR Code + ShareSheet
-- [x] **Sprint 4** — Auth JWT + EmailJS + deploy Vercel → **v1.0.0-rc** 🎉
+## Checklist de produção
+
+- [x] Headers de segurança (CSP, HSTS, XFO, Permissions-Policy)
+- [x] Validação de env no boot
+- [x] Auth com cookies httpOnly + middleware de refresh
+- [x] Rate limiting por IP e por user/slug
+- [x] RLS em todas as tabelas + policies dedicadas
+- [x] Storage com sandbox por owner
+- [x] Schemas Zod estritos com discriminated union
+- [x] Logger JSON com request_id
+- [x] Cache com tags por slug (invalidation real)
+- [x] Error boundaries app-level + global-error
+- [x] `prefers-reduced-motion` respeitado
+- [x] Skip link + foco visível
+- [x] `sendBeacon` para analytics no unload
+- [x] CI-friendly: `npm run validate`
+- [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
+- [ ] Sentry/OTel habilitados — placeholder pronto
+- [ ] CAPTCHA em login/registro — adicione hCaptcha quando o volume justificar
+
+## Migrações
+
+```bash
+# 001: schema inicial (idempotente)
+# 002: hardening — triggers updated_at, constraints, índices, RLS de eventos,
+#       bucket de storage + policies
+```
+
+Cole o conteúdo de cada arquivo no SQL editor do Supabase ou use o CLI
+oficial (`supabase migration up` se você mantém o link do projeto local).
+
+## Licença
+
+Privado — uso interno.

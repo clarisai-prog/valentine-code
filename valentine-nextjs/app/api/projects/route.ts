@@ -1,91 +1,53 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { headers } from 'next/headers'
-import { connectDB } from '@/lib/mongodb'
-import { Project } from '@/lib/schema'
+import { revalidateTag } from 'next/cache'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { getCurrentUser } from '@/lib/auth'
 import { generateSlug, generateFreshSlug } from '@/lib/slug'
 import { CreateProjectSchema } from '@/lib/projectSchema'
-import { rateLimit } from '@/lib/rateLimit'
-import { logger } from '@/lib/logger'
+import { createProject } from '@/lib/projectRepository'
+import { getProject } from '@/lib/getProject'
+import { readJson } from '@/lib/http'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/rateLimit'
+import { cacheTags } from '@/lib/cacheTags'
 
-export async function POST(req: NextRequest) {
-  // Rate limit: 10 projetos por IP por hora — evita flood no MongoDB
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  const rl = rateLimit(`project:${ip}`, 10, 60 * 60 * 1000)
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: 'Limite de criação atingido. Tente novamente em 1 hora.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } }
-    )
+export const runtime = 'nodejs'
+
+export const POST = withApi('projects.create', async (req, { ip, log }) => {
+  // Atacante anônimo pode criar projetos sem login. Limite combinado:
+  //   • 10 por IP/h          — barra spam massivo
+  //   • 30 por user.id/h     — usuários legítimos ainda têm folga
+  const user = await getCurrentUser()
+  enforceRateLimit(`projects:create:ip:${ip}`, 10, 60 * 60 * 1000)
+  if (user) enforceRateLimit(`projects:create:user:${user.id}`, 30, 60 * 60 * 1000)
+
+  const parsed = CreateProjectSchema.parse(await readJson(req))
+
+  const ownerId = user?.id ?? null
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const slug =
+      attempt === 0
+        ? generateSlug(parsed.senderName, parsed.recipientName)
+        : generateFreshSlug(parsed.senderName, parsed.recipientName)
+    try {
+      const project = await createProject(slug, parsed, ownerId)
+      revalidateTag(cacheTags.project(project.slug))
+      log.info('project_created', { slug: project.slug, ownerId })
+      return jsonOk({ slug: project.slug, project }, { status: 201 })
+    } catch (err) {
+      // 23505 = unique_violation no Postgres. Outras falhas propagam para 500.
+      if ((err as { code?: string }).code === '23505') continue
+      throw err
+    }
   }
 
-  try {
-    await connectDB()
+  throw errors.conflict('Não foi possível gerar um slug único. Tente novamente.')
+})
 
-    // Validação Zod — rejeita payload malformado antes de tocar o DB
-    const parsed = CreateProjectSchema.safeParse(await req.json())
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: parsed.error.flatten().fieldErrors },
-        { status: 422 }
-      )
-    }
-
-    const { senderName, recipientName, theme, sections, media } = parsed.data
-
-    let project = null
-    let attempts = 0
-    while (attempts < 3) {
-      try {
-        const slug = attempts === 0
-          ? generateSlug(senderName, recipientName)
-          : generateFreshSlug(senderName, recipientName)
-
-        project = await Project.create({ slug, senderName, recipientName, theme, sections, media })
-        break
-      } catch (err: any) {
-        if (err.code === 11000) { attempts++; continue }
-        throw err
-      }
-    }
-
-    if (!project) {
-      return NextResponse.json(
-        { error: 'Não foi possível gerar slug único. Tente novamente.' },
-        { status: 409 }
-      )
-    }
-
-    logger.info('projects', `POST criado: ${project.slug}`)
-    return NextResponse.json({ success: true, slug: project.slug, project }, { status: 201 })
-  } catch (error: any) {
-    logger.error('projects', 'Erro no POST', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao criar projeto', details: error.message },
-      { status: 500 }
-    )
-  }
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    await connectDB()
-    const slug = req.nextUrl.searchParams.get('slug')
-
-    if (!slug) {
-      return NextResponse.json({ error: 'Parâmetro slug é obrigatório' }, { status: 400 })
-    }
-
-    const project = await Project.findOne({ slug }).lean()
-    if (!project) {
-      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 })
-    }
-
-    return NextResponse.json({ success: true, project })
-  } catch (error: any) {
-    logger.error('projects', 'Erro no GET', error.message)
-    return NextResponse.json(
-      { error: 'Erro ao buscar projeto', details: error.message },
-      { status: 500 }
-    )
-  }
-}
+export const GET = withApi('projects.read', async (req) => {
+  const slug = new URL(req.url).searchParams.get('slug')
+  if (!slug) throw errors.badRequest('Parâmetro slug é obrigatório')
+  const project = await getProject(slug)
+  if (!project) throw errors.notFound('Projeto não encontrado')
+  return jsonOk({ project })
+})

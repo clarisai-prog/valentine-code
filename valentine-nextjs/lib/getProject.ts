@@ -1,20 +1,31 @@
 import { unstable_cache } from 'next/cache'
-import { connectDB } from './mongodb'
-import { Project, IProject } from './schema'
+import { supabaseAdmin } from './supabase/admin'
+import { cacheTags } from './cacheTags'
+import type { Database } from './db-types'
 
-export type ProjectDoc = IProject & { _id: any }
-
-async function fetchProject(slug: string): Promise<ProjectDoc | null> {
-  await connectDB()
-  return Project.findOne({ slug }).lean() as Promise<ProjectDoc | null>
+export type ProjectDoc = Database['public']['Tables']['projects']['Row'] & {
+  project_sections: Database['public']['Tables']['project_sections']['Row'][]
 }
 
-/**
- * Busca projeto por slug com cache de 1 hora.
- * Cache invalidado via revalidateTag(`project-${slug}`) ao atualizar.
- */
-export const getProject = unstable_cache(
-  fetchProject,
-  ['project'],
-  { revalidate: 3600, tags: ['projects'] }
-)
+async function fetchProjectBySlug(slug: string): Promise<ProjectDoc | null> {
+  const result = await supabaseAdmin()
+    .from('projects')
+    .select('*, project_sections(*)')
+    .eq('slug', slug)
+    .maybeSingle()
+
+  if (result.error) {
+    // maybeSingle retorna null sem erro quando 0 rows — qualquer outro erro é real
+    throw result.error
+  }
+  return (result.data as ProjectDoc | null) ?? null
+}
+
+// Cache por slug com tag dinâmica. `revalidateTag(cacheTags.project(slug))`
+// dispara invalidação somente desse projeto, sem efeito global.
+export function getProject(slug: string): Promise<ProjectDoc | null> {
+  return unstable_cache(() => fetchProjectBySlug(slug), ['project', slug], {
+    revalidate: 300,
+    tags: [cacheTags.project(slug)],
+  })()
+}

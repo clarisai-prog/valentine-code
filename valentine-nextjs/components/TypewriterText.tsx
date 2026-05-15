@@ -1,42 +1,57 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 
 interface Props {
   text: string
-  speed?: number        // ms por caractere
+  speed?: number
   onComplete?: () => void
 }
 
 export default function TypewriterText({ text, speed = 35, onComplete }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
+  const onCompleteRef = useRef(onComplete)
+  onCompleteRef.current = onComplete
 
   useEffect(() => {
     setDisplayed('')
     setDone(false)
+
+    // Respeita o usuário: pula a animação se ele desativou motion.
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced || text.length === 0) {
+      setDisplayed(text)
+      setDone(true)
+      onCompleteRef.current?.()
+      return
+    }
+
     let i = 0
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       i++
       setDisplayed(text.slice(0, i))
       if (i >= text.length) {
-        clearInterval(interval)
+        window.clearInterval(interval)
         setDone(true)
-        onComplete?.()
+        onCompleteRef.current?.()
       }
     }, speed)
-    return () => clearInterval(interval)
-  }, [text, speed, onComplete])
+
+    return () => window.clearInterval(interval)
+  }, [text, speed])
 
   return (
-    <div className="relative">
-      <p className="text-white/90 text-lg leading-relaxed whitespace-pre-line font-light">
-        {displayed}
-        {!done && (
-          <span className="inline-block w-0.5 h-5 bg-pink-400 ml-0.5 animate-pulse align-middle" />
-        )}
-      </p>
-    </div>
+    <p className="text-white/90 text-lg leading-relaxed whitespace-pre-line font-light">
+      <span aria-live="polite">{displayed}</span>
+      {!done && (
+        <span
+          aria-hidden
+          className="inline-block w-0.5 h-5 bg-pink-400 ml-0.5 animate-pulse align-middle"
+        />
+      )}
+    </p>
   )
 }
