@@ -15,6 +15,7 @@ export type Database = {
           email: string
           full_name: string | null
           metadata: Json | null
+          stripe_customer_id: string | null
           created_at: string
           updated_at: string | null
         }
@@ -23,6 +24,7 @@ export type Database = {
           email: string
           full_name?: string | null
           metadata?: Json | null
+          stripe_customer_id?: string | null
           created_at?: string
           updated_at?: string | null
         }
@@ -30,8 +32,106 @@ export type Database = {
           email?: string
           full_name?: string | null
           metadata?: Json | null
+          stripe_customer_id?: string | null
           created_at?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      plans: {
+        Row: {
+          id: string
+          name: string
+          plan_type: 'free' | 'pro' | 'gift'
+          price_brl: number
+          interval: 'free' | 'month' | 'year' | 'one_time' | null
+          stripe_price_id: string | null
+          project_limit: number
+          themes_allowed: string[]
+          features: Json
+          active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          name: string
+          plan_type: 'free' | 'pro' | 'gift'
+          price_brl?: number
+          interval?: 'free' | 'month' | 'year' | 'one_time' | null
+          stripe_price_id?: string | null
+          project_limit?: number
+          themes_allowed?: string[]
+          features?: Json
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          name?: string
+          plan_type?: 'free' | 'pro' | 'gift'
+          price_brl?: number
+          interval?: 'free' | 'month' | 'year' | 'one_time' | null
+          stripe_price_id?: string | null
+          project_limit?: number
+          themes_allowed?: string[]
+          features?: Json
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          plan_id: string
+          status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          stripe_payment_intent_id: string | null
+          current_period_start: string | null
+          current_period_end: string | null
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          trial_end: string | null
+          metadata: Json | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          plan_id: string
+          status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          stripe_payment_intent_id?: string | null
+          current_period_start?: string | null
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          trial_end?: string | null
+          metadata?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          plan_id?: string
+          status?: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          stripe_payment_intent_id?: string | null
+          current_period_start?: string | null
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          trial_end?: string | null
+          metadata?: Json | null
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -276,7 +376,16 @@ export type Database = {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      get_user_plan: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
+      get_active_project_count: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }
