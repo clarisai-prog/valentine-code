@@ -51,6 +51,32 @@ export default function Step1Identity({ data, update, onNext }: Props) {
         </div>
 
         <div>
+          <label className="text-white/60 text-sm mb-1 block">
+            Data do início do relacionamento{' '}
+            <span className="text-white/30">(opcional)</span>
+          </label>
+          <input
+            type="date"
+            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition [color-scheme:dark]"
+            value={data.relationshipDate}
+            onChange={(e) => update({ relationshipDate: e.target.value })}
+          />
+        </div>
+        <div>
+          <label className="text-white/60 text-sm mb-1 block">
+            Cidade onde se conheceram{' '}
+            <span className="text-white/30">(opcional)</span>
+          </label>
+          <input
+            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+            placeholder="Ex: São Paulo"
+            maxLength={100}
+            value={data.relationshipCity}
+            onChange={(e) => update({ relationshipCity: e.target.value })}
+          />
+        </div>
+
+        <div>
           <label className="text-white/60 text-sm mb-3 block">Escolha o tema</label>
           <div className="grid grid-cols-5 gap-2">
             {THEMES.map((t) => (

@@ -134,6 +134,95 @@ export default function Step5Extras({ data, update, onNext, onBack }: Props) {
             </p>
           )}
         </div>
+
+        <p className="text-white/30 text-xs uppercase tracking-widest pt-2">
+          Requerem data do relacionamento
+        </p>
+
+        {/* Contador ao vivo */}
+        <div className="bg-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white font-medium">⏱ Contador ao Vivo</p>
+              <p className="text-white/40 text-xs">Anos, meses, dias, horas, minutos e segundos</p>
+            </div>
+            <button
+              onClick={() => updateEx({ timer: !ex.timer })}
+              className={`w-12 h-6 rounded-full transition ${
+                ex.timer ? 'bg-pink-500' : 'bg-white/20'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Wrapped */}
+        <div className="bg-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white font-medium">🎵 Retrospectiva do Casal</p>
+              <p className="text-white/40 text-xs">Estatísticas animadas estilo Spotify Wrapped</p>
+            </div>
+            <button
+              onClick={() => updateEx({ coupleWrapped: !ex.coupleWrapped })}
+              className={`w-12 h-6 rounded-full transition ${
+                ex.coupleWrapped ? 'bg-pink-500' : 'bg-white/20'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Conquistas */}
+        <div className="bg-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white font-medium">🏆 Conquistas Desbloqueadas</p>
+              <p className="text-white/40 text-xs">Marcos do relacionamento como conquistas de jogo</p>
+            </div>
+            <button
+              onClick={() => updateEx({ achievements: !ex.achievements })}
+              className={`w-12 h-6 rounded-full transition ${
+                ex.achievements ? 'bg-pink-500' : 'bg-white/20'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Curiosidades */}
+        <div className="bg-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white font-medium">🔮 Curiosidades sobre Vocês</p>
+              <p className="text-white/40 text-xs">Fase da lua, estação do ano, dias totais e mais</p>
+            </div>
+            <button
+              onClick={() => updateEx({ curiosities: !ex.curiosities })}
+              className={`w-12 h-6 rounded-full transition ${
+                ex.curiosities ? 'bg-pink-500' : 'bg-white/20'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Linha do Tempo */}
+        <div className="bg-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white font-medium">📖 Linha do Tempo</p>
+              <p className="text-white/40 text-xs">Momentos importantes da história de vocês</p>
+            </div>
+            <button
+              onClick={() => updateEx({ timeline: !ex.timeline })}
+              className={`w-12 h-6 rounded-full transition ${
+                ex.timeline ? 'bg-pink-500' : 'bg-white/20'
+              }`}
+            />
+          </div>
+          {ex.timeline && (
+            <p className="text-white/40 text-xs mt-2">
+              Os marcos poderão ser editados depois de criar o projeto
+            </p>
+          )}
+        </div>
       </div>
     </WizardShell>
   )

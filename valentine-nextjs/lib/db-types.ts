@@ -142,6 +142,8 @@ export type Database = {
           theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
           status: 'draft' | 'published'
           media: Json
+          relationship_date: string | null
+          relationship_city: string | null
           created_at: string
           updated_at: string
         }
@@ -154,6 +156,8 @@ export type Database = {
           theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
           status?: 'draft' | 'published'
           media?: Json
+          relationship_date?: string | null
+          relationship_city?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -165,6 +169,8 @@ export type Database = {
           theme?: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
           status?: 'draft' | 'published'
           media?: Json
+          relationship_date?: string | null
+          relationship_city?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -183,6 +189,11 @@ export type Database = {
             | 'love_quiz'
             | 'harmony_meter'
             | 'yes_no_proposal'
+            | 'relationship_timer'
+            | 'timeline'
+            | 'couple_wrapped'
+            | 'achievements'
+            | 'curiosities'
           order: number
           config: Json
           created_at: string
@@ -200,6 +211,11 @@ export type Database = {
             | 'love_quiz'
             | 'harmony_meter'
             | 'yes_no_proposal'
+            | 'relationship_timer'
+            | 'timeline'
+            | 'couple_wrapped'
+            | 'achievements'
+            | 'curiosities'
           order: number
           config: Json
           created_at?: string
@@ -216,6 +232,11 @@ export type Database = {
             | 'love_quiz'
             | 'harmony_meter'
             | 'yes_no_proposal'
+            | 'relationship_timer'
+            | 'timeline'
+            | 'couple_wrapped'
+            | 'achievements'
+            | 'curiosities'
           order?: number
           config?: Json
           created_at?: string

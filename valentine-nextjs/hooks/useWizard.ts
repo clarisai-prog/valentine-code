@@ -7,6 +7,8 @@ export interface WizardData {
   senderName: string
   recipientName: string
   theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
+  relationshipDate: string   // YYYY-MM-DD ou ''
+  relationshipCity: string
 
   // Step 2 — Carta
   letterType: 'typewriter_letter' | 'sealed_letter'
@@ -28,6 +30,12 @@ export interface WizardData {
     yesNoSubtitle: string
     quiz: boolean
     quizQuestions: { id: string; question: string; options: { emoji: string; label: string }[] }[]
+    // Novas seções (sem API externa)
+    timer: boolean
+    timeline: boolean
+    coupleWrapped: boolean
+    achievements: boolean
+    curiosities: boolean
   }
 }
 
@@ -35,6 +43,8 @@ const DEFAULT: WizardData = {
   senderName: '',
   recipientName: '',
   theme: 'rose',
+  relationshipDate: '',
+  relationshipCity: '',
   letterType: 'typewriter_letter',
   letterText: '',
   photos: [],
@@ -48,6 +58,11 @@ const DEFAULT: WizardData = {
     yesNoSubtitle: '',
     quiz: false,
     quizQuestions: [],
+    timer: false,
+    timeline: false,
+    coupleWrapped: false,
+    achievements: false,
+    curiosities: false,
   },
 }
 
@@ -120,6 +135,24 @@ export function useWizard() {
         })
       }
 
+      // Seções sem API externa — requerem relationship_date preenchida
+      let extraOrder = 7
+      if (ex.timer && data.relationshipDate) {
+        sections.push({ type: 'relationship_timer', order: extraOrder++, config: {} })
+      }
+      if (ex.coupleWrapped && data.relationshipDate) {
+        sections.push({ type: 'couple_wrapped', order: extraOrder++, config: {} })
+      }
+      if (ex.achievements && data.relationshipDate) {
+        sections.push({ type: 'achievements', order: extraOrder++, config: {} })
+      }
+      if (ex.curiosities && data.relationshipDate) {
+        sections.push({ type: 'curiosities', order: extraOrder++, config: {} })
+      }
+      if (ex.timeline) {
+        sections.push({ type: 'timeline', order: extraOrder++, config: { milestones: [] } })
+      }
+
       const res = await fetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -132,6 +165,8 @@ export function useWizard() {
             photos: data.photos,
             songs: data.songs,
           },
+          relationshipDate: data.relationshipDate || undefined,
+          relationshipCity: data.relationshipCity.trim() || undefined,
         }),
       })
 

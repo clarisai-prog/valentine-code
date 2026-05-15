@@ -14,6 +14,11 @@ const PhotoGallerySection = dynamic(() => import('@/components/PhotoGallery'))
 const HarmonyMeterSection = dynamic(() => import('@/components/HarmonyMeter'))
 const YesNoSection = dynamic(() => import('@/components/YesNoProposal'))
 const LoveQuizSection = dynamic(() => import('@/components/LoveQuiz'))
+const RelationshipTimerSection = dynamic(() => import('@/components/RelationshipTimer'))
+const TimelineSection = dynamic(() => import('@/components/Timeline'))
+const CoupleWrappedSection = dynamic(() => import('@/components/CoupleWrapped'))
+const AchievementsSection = dynamic(() => import('@/components/Achievements'))
+const CuriositiesSection = dynamic(() => import('@/components/Curiosities'))
 
 type SectionRow = {
   id?: string
@@ -29,6 +34,10 @@ type ExperienceProject = {
   senderName?: string
   recipient_name?: string
   recipientName?: string
+  relationship_date?: string | null
+  relationshipDate?: string | null
+  relationship_city?: string | null
+  relationshipCity?: string | null
   theme: string
   project_sections?: SectionRow[]
   sections?: SectionRow[]
@@ -45,12 +54,21 @@ function normalize(project: ExperienceProject) {
   return {
     senderName: project.sender_name ?? project.senderName ?? '',
     recipientName: project.recipient_name ?? project.recipientName ?? '',
+    relationshipDate: project.relationship_date ?? project.relationshipDate ?? null,
+    relationshipCity: project.relationship_city ?? project.relationshipCity ?? null,
     theme: project.theme,
     sections: [...sections].sort((a, b) => a.order - b.order),
   }
 }
 
-function renderSection(section: SectionRow, slug: string, senderName: string, recipientName: string) {
+function renderSection(
+  section: SectionRow,
+  slug: string,
+  senderName: string,
+  recipientName: string,
+  relationshipDate: string | null,
+  relationshipCity: string | null,
+) {
   const config = (section.config && typeof section.config === 'object'
     ? (section.config as Record<string, unknown>)
     : {}) as Record<string, unknown>
@@ -105,6 +123,54 @@ function renderSection(section: SectionRow, slug: string, senderName: string, re
           slug={slug}
         />
       )
+    case 'relationship_timer':
+      if (!relationshipDate) return null
+      return (
+        <RelationshipTimerSection
+          key={key}
+          relationshipDate={relationshipDate}
+          city={relationshipCity ?? undefined}
+          title={config.title ? String(config.title) : undefined}
+        />
+      )
+    case 'timeline':
+      return (
+        <TimelineSection
+          key={key}
+          milestones={(config.milestones as []) ?? []}
+          title={config.title ? String(config.title) : undefined}
+        />
+      )
+    case 'couple_wrapped':
+      if (!relationshipDate) return null
+      return (
+        <CoupleWrappedSection
+          key={key}
+          relationshipDate={relationshipDate}
+          senderName={senderName}
+          recipientName={recipientName}
+          title={config.title ? String(config.title) : undefined}
+        />
+      )
+    case 'achievements':
+      if (!relationshipDate) return null
+      return (
+        <AchievementsSection
+          key={key}
+          relationshipDate={relationshipDate}
+          title={config.title ? String(config.title) : undefined}
+        />
+      )
+    case 'curiosities':
+      if (!relationshipDate) return null
+      return (
+        <CuriositiesSection
+          key={key}
+          relationshipDate={relationshipDate}
+          city={relationshipCity ?? undefined}
+          title={config.title ? String(config.title) : undefined}
+        />
+      )
     default:
       return null
   }
@@ -128,7 +194,9 @@ export default function ExperienceContent({ project, slug }: Props) {
       </section>
 
       <div className="w-full max-w-2xl flex flex-col gap-8 pb-32 px-4">
-        {data.sections.map((s) => renderSection(s, slug, data.senderName, data.recipientName))}
+        {data.sections.map((s) =>
+          renderSection(s, slug, data.senderName, data.recipientName, data.relationshipDate, data.relationshipCity),
+        )}
       </div>
     </main>
   )

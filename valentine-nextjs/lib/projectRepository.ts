@@ -24,6 +24,8 @@ export async function createProject(
         theme: data.theme,
         status: 'published',
         media: data.media,
+        relationship_date: data.relationshipDate ?? null,
+        relationship_city: data.relationshipCity ?? null,
       },
     ])
     .select('*')
@@ -69,6 +71,8 @@ export async function updateProjectBySlug(
   const payload: Partial<Database['public']['Tables']['projects']['Update']> = {}
   if (data.theme) payload.theme = data.theme
   if (data.media) payload.media = data.media
+  if (data.relationshipDate !== undefined) payload.relationship_date = data.relationshipDate ?? null
+  if (data.relationshipCity !== undefined) payload.relationship_city = data.relationshipCity ?? null
 
   const updateProject = await db
     .from('projects')
