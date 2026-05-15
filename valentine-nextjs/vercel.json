@@ -5,22 +5,17 @@
   "framework": "nextjs",
   "regions": ["gru1"],
   "github": { "silent": true },
-  "crons": [],
   "functions": {
     "app/api/upload/route.ts": {
-      "memory": 1024,
       "maxDuration": 30
     },
     "app/api/projects/route.ts": {
-      "memory": 512,
       "maxDuration": 15
     },
     "app/api/dashboard/route.ts": {
-      "memory": 512,
       "maxDuration": 15
     },
     "app/api/health/route.ts": {
-      "memory": 256,
       "maxDuration": 10
     }
   }
