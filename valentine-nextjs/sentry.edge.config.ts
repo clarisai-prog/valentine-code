@@ -8,5 +8,16 @@ if (dsn) {
     environment: process.env.NODE_ENV,
     tracesSampleRate: 0.1,
     debug: false,
+    beforeSend(event) {
+      if (event.request) {
+        delete event.request.cookies
+        delete event.request.headers
+      }
+      if (event.user) {
+        delete event.user.email
+        delete event.user.ip_address
+      }
+      return event
+    },
   })
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { safeNextPath } from '@/lib/safeRedirect'
@@ -92,6 +93,7 @@ function AuthForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
 
@@ -100,6 +102,7 @@ function AuthForm() {
     setError(null)
     setPassword('')
     setConfirmPassword('')
+    setAcceptedPrivacy(false)
     if (info) setInfoMessage(info)
   }
 
@@ -110,6 +113,10 @@ function AuthForm() {
 
     if (mode === 'register' && password !== confirmPassword) {
       setError('As senhas não coincidem')
+      return
+    }
+    if (mode === 'register' && !acceptedPrivacy) {
+      setError('Você precisa aceitar a Política de Privacidade para criar uma conta')
       return
     }
 
@@ -255,6 +262,45 @@ function AuthForm() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={isLoading}
                     />
+                  </motion.label>
+                )}
+              </AnimatePresence>
+
+              {/* Aceite de privacidade — só no cadastro */}
+              <AnimatePresence>
+                {mode === 'register' && (
+                  <motion.label
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex items-start gap-3 cursor-pointer overflow-hidden"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={acceptedPrivacy}
+                      onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                      disabled={isLoading}
+                      className="mt-0.5 accent-pink-500 w-4 h-4 flex-shrink-0"
+                    />
+                    <span className="text-white/50 text-xs leading-relaxed">
+                      Li e aceito a{' '}
+                      <Link
+                        href="/privacy"
+                        target="_blank"
+                        className="text-pink-300 hover:underline"
+                      >
+                        Política de Privacidade
+                      </Link>{' '}
+                      e os{' '}
+                      <Link
+                        href="/terms"
+                        target="_blank"
+                        className="text-pink-300 hover:underline"
+                      >
+                        Termos de Serviço
+                      </Link>
+                      . Autorizo o tratamento dos meus dados conforme descrito.
+                    </span>
                   </motion.label>
                 )}
               </AnimatePresence>

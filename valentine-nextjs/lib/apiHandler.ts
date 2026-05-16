@@ -27,12 +27,17 @@ export function withApi<P = unknown>(name: string, handler: Handler<P>) {
   ): Promise<Response> => {
     const requestId = req.headers.get('x-request-id') ?? crypto.randomUUID()
     const ip = getClientIp(req)
+    // Hash SHA-256 do IP para logs — evita armazenar dado pessoal em claro (LGPD Art. 5º).
+    const ipHash = await crypto.subtle
+      .digest('SHA-256', new TextEncoder().encode(ip))
+      .then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16))
+      .catch(() => 'unknown')
     const log = logger.child({
       route: name,
       requestId,
       method: req.method,
       path: new URL(req.url).pathname,
-      ip,
+      ipHash,
     })
     const start = Date.now()
     try {

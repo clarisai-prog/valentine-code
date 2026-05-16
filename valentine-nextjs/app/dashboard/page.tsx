@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import ProjectCard from '@/components/dashboard/ProjectCard'
 import EmptyDashboard from '@/components/dashboard/EmptyDashboard'
 import StatCard from '@/components/dashboard/StatCard'
+import AccountSettings from '@/components/dashboard/AccountSettings'
 
 const POLL_INTERVAL_MS = 60_000
 
@@ -138,6 +139,8 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
+
+      <AccountSettings />
     </main>
   )
 }
