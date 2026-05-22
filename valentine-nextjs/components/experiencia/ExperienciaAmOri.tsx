@@ -13,6 +13,8 @@ import Tela05Galeria from './Tela05Galeria'
 import Tela06FlipCards from './Tela06FlipCards'
 import Tela07LinhaTempo from './Tela07LinhaTempo'
 import Tela08ModoDestino from './Tela08ModoDestino'
+import Tela09MapaEstrelas from './Tela09MapaEstrelas'
+import Tela10Jogo from './Tela10Jogo'
 import Tela11Proposta from './Tela11Proposta'
 import Tela11bPergunta from './Tela11bPergunta'
 import Tela12Final from './Tela12Final'
@@ -31,6 +33,8 @@ type TelaId =
   | 'tela06'
   | 'tela07'
   | 'tela08'
+  | 'tela09'
+  | 'tela10'
   | 'tela11'
   | 'tela11b'
   | 'tela12'
@@ -53,6 +57,8 @@ export default function ExperienciaAmOri({ data, linkHash }: Props) {
     if (modulos.flip_cards) list.push('tela06')
     if (modulos.linha_do_tempo && linha_tempo.length > 0) list.push('tela07')
     if (modulos.modo_destino && presente.signo_criador && presente.signo_destinatario) list.push('tela08')
+    if (modulos.mapa_estrelas && presente.marco_zero_data) list.push('tela09')
+    if ((presente as Record<string, unknown>).addon_jogo) list.push('tela10')
     if (modulos.proposta && data.proposta) list.push('tela11')
     if (modulos.pergunta_personalizada?.ativa && modulos.pergunta_personalizada.pergunta) list.push('tela11b')
     list.push('tela12')
@@ -121,6 +127,12 @@ export default function ExperienciaAmOri({ data, linkHash }: Props) {
       )}
       {telaAtual === 'tela08' && (
         <Tela08ModoDestino data={data} onContinuar={avancar} />
+      )}
+      {telaAtual === 'tela09' && (
+        <Tela09MapaEstrelas data={data} onContinuar={avancar} />
+      )}
+      {telaAtual === 'tela10' && (
+        <Tela10Jogo data={data} linkHash={linkHash} onContinuar={avancar} />
       )}
       {telaAtual === 'tela11' && (
         <Tela11Proposta data={data} onContinuar={avancar} />

@@ -9,6 +9,7 @@ interface Props {
   data: WizardData
   update: (patch: Partial<WizardData>) => void
   onNext: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
@@ -71,7 +72,7 @@ function DateInput({ label, value, onChange, hint }: {
   )
 }
 
-export default function Step1Casal({ data, update, onNext, saving }: Props) {
+export default function Step1Casal({ data, update, onNext, onSaveDraft, saving }: Props) {
   const valid =
     data.nome_criador.trim().length > 0 &&
     data.nome_destinatario.trim().length > 0 &&
@@ -94,6 +95,7 @@ export default function Step1Casal({ data, update, onNext, saving }: Props) {
       totalSteps={6}
       oriMessage="Vamos começar com o que importa: vocês dois. Me conta um pouco sobre a história de vocês."
       onNext={onNext}
+      onSaveDraft={onSaveDraft}
       nextDisabled={!valid}
       saving={saving}
     >

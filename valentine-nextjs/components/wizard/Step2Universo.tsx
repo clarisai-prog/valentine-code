@@ -10,6 +10,7 @@ interface Props {
   update: (patch: Partial<WizardData>) => void
   onNext: () => void
   onBack: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
@@ -25,6 +26,7 @@ const HOBBIES_PRINCIPAIS = [
   { id: 'anime', label: '🎌 Anime', drill: 'anime_favorito', drillLabel: 'Anime favorito?' },
   { id: 'motores', label: '🏎 Motores', drill: 'veiculo', drillLabel: 'Veículo dos sonhos?' },
   { id: 'historias', label: '📚 Livros', drill: 'titulo_livro', drillLabel: 'Livro favorito?' },
+  { id: 'evolucao', label: '💪 Evolução', drill: null, drillLabel: null },
   { id: 'viagem', label: '✈️ Viagem', drill: 'lugar_viagem', drillLabel: 'Lugar dos sonhos?' },
   { id: 'musica', label: '🎵 Música', drill: 'artista_musical', drillLabel: 'Artista favorito?' },
   { id: 'fe', label: '🙏 Fé', drill: null, drillLabel: null },
@@ -32,7 +34,7 @@ const HOBBIES_PRINCIPAIS = [
   { id: 'agro', label: '🌾 Campo/Agro', drill: null, drillLabel: null },
 ]
 
-export default function Step2Universo({ data, update, onNext, onBack, saving }: Props) {
+export default function Step2Universo({ data, update, onNext, onBack, onSaveDraft, saving }: Props) {
   const valid = data.config_universo.universo_principal !== ''
 
   function togglePersonalidade(p: string) {
@@ -75,6 +77,7 @@ export default function Step2Universo({ data, update, onNext, onBack, saving }: 
       oriMessage="Agora me diz: qual é o universo de vocês? Cada casal tem o seu."
       onNext={onNext}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       nextDisabled={!valid}
       saving={saving}
     >

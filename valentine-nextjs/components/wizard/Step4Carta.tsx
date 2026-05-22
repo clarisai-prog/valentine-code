@@ -10,10 +10,11 @@ interface Props {
   presenteId: string | null
   onNext: () => void
   onBack: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
-export default function Step4Carta({ data, update, presenteId, onNext, onBack, saving }: Props) {
+export default function Step4Carta({ data, update, presenteId, onNext, onBack, onSaveDraft, saving }: Props) {
   const [loadingSugestao, setLoadingSugestao] = useState(false)
   const [sugestaoError, setSugestaoError] = useState<string | null>(null)
 
@@ -47,6 +48,7 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, s
       oriMessage="A carta de abertura é o primeiro sentimento que ele(a) vai receber. Vai ser lacrada — só abre quando o presente for aberto."
       onNext={onNext}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       nextDisabled={!valid}
       saving={saving}
     >

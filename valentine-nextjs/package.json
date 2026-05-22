@@ -30,6 +30,7 @@
     "framer-motion": "^11.0.0",
     "nanoid": "^5.0.7",
     "next": "^15.5.18",
+    "phaser": "^4.1.0",
     "postcss": "^8.5.14",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

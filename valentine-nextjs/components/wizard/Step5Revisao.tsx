@@ -12,65 +12,41 @@ interface Props {
   presenteId: string | null
   onNext: () => void
   onBack: () => void
+  onSaveDraft?: () => void
   goTo: (step: number) => void
   saving?: boolean
-}
-
-// Plano mínimo por módulo
-const PLANO_MINIMO: Record<string, number> = {
-  galeria: 1, playlist: 1, carta_final: 1,
-  flip_cards: 2, curiosidades_data: 2, linha_do_tempo: 2, modo_destino: 2,
-  conquistas: 2, pergunta_personalizada: 2, mapa_estrelas: 3, proposta: 3,
-}
-
-const PLANO_NOMES: Record<number, string> = {
-  1: 'Essencial', 2: 'Universo', 3: 'Amor Eterno',
+  loading?: boolean
 }
 
 function ModuloToggle({
-  label, ativo, onToggle, locked, lockMsg, children,
+  label, ativo, onToggle, children,
 }: {
   label: string
   ativo: boolean
   onToggle?: () => void
-  locked?: boolean
-  lockMsg?: string
   children?: React.ReactNode
 }) {
   return (
-    <div className={cn('border rounded-xl p-4 transition', ativo && !locked ? 'border-white/20 bg-white/5' : 'border-white/5')}>
+    <div className={cn('border rounded-xl p-4 transition', ativo ? 'border-white/20 bg-white/5' : 'border-white/5')}>
       <div className="flex items-center justify-between">
-        <span className={cn('text-sm', locked ? 'text-white/30' : 'text-white/80')}>{label}</span>
-        {locked ? (
-          <span className="text-xs text-white/30 flex items-center gap-1">
-            🔒 {lockMsg}
-          </span>
-        ) : onToggle ? (
+        <span className="text-sm text-white/80">{label}</span>
+        {onToggle ? (
           <button
             onClick={onToggle}
-            className={cn(
-              'w-10 h-5 rounded-full transition relative',
-              ativo ? 'bg-pink-500' : 'bg-white/10'
-            )}
+            className={cn('w-10 h-5 rounded-full transition relative', ativo ? 'bg-pink-500' : 'bg-white/10')}
           >
-            <span className={cn(
-              'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all',
-              ativo ? 'left-5' : 'left-0.5'
-            )} />
+            <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', ativo ? 'left-5' : 'left-0.5')} />
           </button>
         ) : (
           <span className="text-xs text-white/30">sempre ativo</span>
         )}
       </div>
-      {ativo && !locked && children && (
-        <div className="mt-3">{children}</div>
-      )}
+      {ativo && children && <div className="mt-3">{children}</div>}
     </div>
   )
 }
 
-export default function Step5Revisao({ data, update, presenteId, onNext, onBack, goTo, saving }: Props) {
-  const plano = data.plano_tipo
+export default function Step5Revisao({ data, update, presenteId, onNext, onBack, onSaveDraft, goTo, saving, loading }: Props) {
   const m = data.modulos_ativos
   const universo = data.config_universo.universo_principal
     ? UNIVERSOS[data.config_universo.universo_principal]
@@ -87,8 +63,6 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
       update({ modulos_ativos: { ...m, [key]: !atual } })
     }
   }
-
-  const isLocked = (key: string) => plano < (PLANO_MINIMO[key] ?? 1)
 
   function addMarco() {
     update({ linha_tempo: [...data.linha_tempo, { data_marco: '', titulo_evento: '' }] })
@@ -136,8 +110,10 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
       oriMessage="Já encontrei detalhes suficientes para criar o universo de vocês. Veja o que preparamos."
       onNext={onNext}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       nextLabel="Criar meu universo →"
       saving={saving}
+      loading={loading}
     >
       <h2 className="text-xl font-bold text-white mb-6">Revisão e módulos</h2>
 
@@ -166,19 +142,16 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
             <span className="text-white/50">Fotos</span>
             <span className="text-white font-medium">{data.fotos_ids.length} foto(s)</span>
           </div>
-          <button
-            onClick={() => goTo(1)}
-            className="text-xs text-pink-400 hover:text-pink-300 mt-1"
-          >
+          <button onClick={() => goTo(1)} className="text-xs text-pink-400 hover:text-pink-300 mt-1">
             ✏️ Editar dados
           </button>
         </div>
 
         {/* Módulos */}
         <div>
-          <p className="text-sm text-white/60 mb-3">
-            Módulos da experiência
-            <span className="text-white/30 text-xs ml-1">Plano: {PLANO_NOMES[plano]}</span>
+          <p className="text-sm text-white/60 mb-1">Módulos da experiência</p>
+          <p className="text-xs text-white/30 mb-3">
+            Ative tudo que quiser — o plano certo é sugerido no checkout com base nos módulos escolhidos.
           </p>
 
           <div className="space-y-2">
@@ -191,24 +164,14 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
               <p className="text-xs text-white/30">Conta o tempo desde {data.marco_zero_data || 'a data escolhida'}.</p>
             </ModuloToggle>
 
-            {/* Toggleáveis — todos os planos */}
-            <ModuloToggle
-              label="Galeria de fotos"
-              ativo={m.galeria}
-              onToggle={() => toggleModulo('galeria')}
-            />
+            {/* Galeria */}
+            <ModuloToggle label="Galeria de fotos" ativo={m.galeria} onToggle={() => toggleModulo('galeria')} />
 
-            <ModuloToggle
-              label="Playlist"
-              ativo={m.playlist}
-              onToggle={() => toggleModulo('playlist')}
-            />
+            {/* Playlist */}
+            <ModuloToggle label="Playlist" ativo={m.playlist} onToggle={() => toggleModulo('playlist')} />
 
-            <ModuloToggle
-              label="Carta final"
-              ativo={m.carta_final.ativa}
-              onToggle={() => toggleModulo('carta_final')}
-            >
+            {/* Carta final */}
+            <ModuloToggle label="Carta final" ativo={m.carta_final.ativa} onToggle={() => toggleModulo('carta_final')}>
               <button
                 onClick={sugestaoCartaFinal}
                 disabled={loadingSugestaoFinal}
@@ -234,38 +197,17 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
               />
             </ModuloToggle>
 
-            {/* Plano 2+ */}
-            <ModuloToggle
-              label="Flip Cards (Fragmentos)"
-              ativo={m.flip_cards}
-              onToggle={isLocked('flip_cards') ? undefined : () => toggleModulo('flip_cards')}
-              locked={isLocked('flip_cards')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
-            />
+            {/* Flip Cards */}
+            <ModuloToggle label="Flip Cards (Fragmentos)" ativo={m.flip_cards} onToggle={() => toggleModulo('flip_cards')} />
 
-            <ModuloToggle
-              label="Curiosidades da data"
-              ativo={m.curiosidades_data}
-              onToggle={isLocked('curiosidades_data') ? undefined : () => toggleModulo('curiosidades_data')}
-              locked={isLocked('curiosidades_data')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
-            />
+            {/* Curiosidades */}
+            <ModuloToggle label="Curiosidades da data" ativo={m.curiosidades_data} onToggle={() => toggleModulo('curiosidades_data')} />
 
-            <ModuloToggle
-              label="Medidor de compatibilidade"
-              ativo={m.modo_destino}
-              onToggle={isLocked('modo_destino') ? undefined : () => toggleModulo('modo_destino')}
-              locked={isLocked('modo_destino')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
-            />
+            {/* Medidor de compatibilidade */}
+            <ModuloToggle label="Medidor de compatibilidade" ativo={m.modo_destino} onToggle={() => toggleModulo('modo_destino')} />
 
-            <ModuloToggle
-              label="Linha do tempo"
-              ativo={m.linha_do_tempo}
-              onToggle={isLocked('linha_do_tempo') ? undefined : () => toggleModulo('linha_do_tempo')}
-              locked={isLocked('linha_do_tempo')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
-            >
+            {/* Linha do tempo */}
+            <ModuloToggle label="Mapa da Nossa Jornada" ativo={m.linha_do_tempo} onToggle={() => toggleModulo('linha_do_tempo')}>
               <div className="space-y-2">
                 {data.linha_tempo.map((marco, i) => (
                   <div key={i} className="flex gap-2">
@@ -296,13 +238,8 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
               </div>
             </ModuloToggle>
 
-            <ModuloToggle
-              label="Conquistas"
-              ativo={m.conquistas}
-              onToggle={isLocked('conquistas') ? undefined : () => toggleModulo('conquistas')}
-              locked={isLocked('conquistas')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
-            >
+            {/* Conquistas */}
+            <ModuloToggle label="Conquistas" ativo={m.conquistas} onToggle={() => toggleModulo('conquistas')}>
               <div className="space-y-2">
                 {data.conquistas_personalizadas.map((c, i) => (
                   <div key={i} className="flex gap-2">
@@ -332,15 +269,14 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
               </div>
             </ModuloToggle>
 
+            {/* Pergunta personalizada */}
             <ModuloToggle
               label="Pergunta personalizada"
               ativo={m.pergunta_personalizada.ativa}
-              onToggle={isLocked('pergunta_personalizada') ? undefined : () => {
-                if (m.proposta) return // mutuamente exclusivo
+              onToggle={() => {
+                if (m.proposta) return
                 toggleModulo('pergunta_personalizada')
               }}
-              locked={isLocked('pergunta_personalizada')}
-              lockMsg={`Plano ${PLANO_NOMES[2]}`}
             >
               <input
                 type="text"
@@ -366,27 +302,24 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
               </div>
             </ModuloToggle>
 
-            {/* Plano 3 */}
-            <ModuloToggle
-              label="Mapa estelar"
-              ativo={m.mapa_estrelas}
-              onToggle={isLocked('mapa_estrelas') ? undefined : () => toggleModulo('mapa_estrelas')}
-              locked={isLocked('mapa_estrelas')}
-              lockMsg={`Plano ${PLANO_NOMES[3]}`}
-            />
+            {/* Mapa estelar */}
+            <ModuloToggle label="🌟 Mapa das Estrelas" ativo={m.mapa_estrelas} onToggle={() => toggleModulo('mapa_estrelas')}>
+              <p className="text-xs text-white/40">
+                Gera o mapa do céu exato da noite em que vocês se encontraram. Personalizado com a data e cidade de vocês.
+              </p>
+            </ModuloToggle>
 
+            {/* Proposta */}
             <ModuloToggle
               label="Proposta Sim/Não 💍"
               ativo={m.proposta}
-              onToggle={isLocked('proposta') ? undefined : () => {
+              onToggle={() => {
                 if (!m.proposta && m.pergunta_personalizada.ativa) {
                   update({ modulos_ativos: { ...m, proposta: true, pergunta_personalizada: { ...m.pergunta_personalizada, ativa: false } } })
                 } else {
                   toggleModulo('proposta')
                 }
               }}
-              locked={isLocked('proposta')}
-              lockMsg={`Plano ${PLANO_NOMES[3]}`}
             >
               <div className="space-y-2">
                 <input
@@ -417,12 +350,19 @@ export default function Step5Revisao({ data, update, presenteId, onNext, onBack,
                 </div>
               </div>
             </ModuloToggle>
+
+            {/* Jogo Temático */}
+            <ModuloToggle
+              label="🎮 Jogo Temático (add-on)"
+              ativo={data.addon_jogo}
+              onToggle={() => update({ addon_jogo: !data.addon_jogo })}
+            >
+              <p className="text-xs text-white/40">
+                Mini-jogo personalizado com o universo de vocês — gerado automaticamente. Cobrado como add-on no checkout.
+              </p>
+            </ModuloToggle>
           </div>
         </div>
-
-        <p className="text-xs text-white/30 text-center">
-          Seu rascunho está salvo. Você será redirecionado ao checkout.
-        </p>
       </div>
     </WizardShell>
   )

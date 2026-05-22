@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ExperienciaData, ConfigUniverso, MetadadosCasal } from './types'
 import { UNIVERSOS } from '@/lib/universos'
 import type { UniversoId } from '@/lib/universos'
+import { getContadorTexto } from '@/lib/contador-textos'
+import type { DataEspecialTipo } from '@/lib/contador-textos'
 
 interface Props {
   data: ExperienciaData
@@ -26,21 +28,6 @@ function calcularTempo(dataInicio: Date): TempoJuntos {
   const minutos = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
   const segundos = Math.floor((diff % (1000 * 60)) / 1000)
   return { anos, meses, dias, horas, minutos, segundos }
-}
-
-const NOME_MODULO: Record<string, string> = {
-  futebol: 'Placar do nosso tempo',
-  historias: 'Duração da nossa história',
-  gamer: 'Tempo de campanha',
-  viagem: 'Rota percorrida juntos',
-  musica: 'Beat da nossa história',
-  evolucao: 'Tempo de evolução',
-  astros: 'Órbitas completadas',
-  pet: 'Tempo de família',
-  anime: 'Temporadas juntos',
-  motores: 'Quilômetros rodados',
-  agro: 'Tempo de parceria',
-  fe: 'Tempo de graça',
 }
 
 // Curiosidades geradas da data_especial
@@ -66,7 +53,12 @@ export default function Tela03Contador({ data, onContinuar }: Props) {
   const universoId = config.universo_principal as UniversoId | undefined
   const universo = universoId ? UNIVERSOS[universoId] : null
   const primaryColor = universo?.paleta.botoes ?? '#ec4899'
-  const moduloNome = universoId ? (NOME_MODULO[universoId] ?? 'Estamos juntos há') : 'Estamos juntos há'
+  const moduloNome = universo?.microcopys.contador ?? 'Estamos juntos há'
+
+  const tipoDado: DataEspecialTipo =
+    presente.tipo_presente === 'pedido_surpresa' ? 'pedido_namoro' : 'tornamos_casal'
+  const textoContador = universoId ? getContadorTexto(universoId, tipoDado) : null
+
   const temCuriosidades = (presente.plano_tipo ?? 1) >= 2 && (presente.modulos_ativos as Record<string, unknown>)?.curiosidades_data !== false
 
   const dataBase = useMemo(
@@ -96,46 +88,70 @@ export default function Tela03Contador({ data, onContinuar }: Props) {
       style={{ background: universo?.paleta.background ?? '#0d0d0f' }}
     >
       <div className="w-full max-w-sm space-y-8">
-        <div className="text-center">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-1">{moduloNome}</p>
-          <p className="text-white/60 text-sm">Estamos juntos há:</p>
-        </div>
-
-        {tempo ? (
-          <div
-            className="rounded-2xl p-6 space-y-3"
-            style={{ background: `${primaryColor}10`, border: `1px solid ${primaryColor}30` }}
-          >
-            {[
-              { valor: tempo.anos, label: 'ANO' + (tempo.anos !== 1 ? 'S' : '') },
-              { valor: tempo.meses, label: 'MES' + (tempo.meses !== 1 ? 'ES' : '') },
-              { valor: tempo.dias, label: 'DIA' + (tempo.dias !== 1 ? 'S' : '') },
-              { valor: tempo.horas, label: 'HORA' + (tempo.horas !== 1 ? 'S' : '') },
-              { valor: tempo.minutos, label: 'MINUTO' + (tempo.minutos !== 1 ? 'S' : '') },
-              { valor: tempo.segundos, label: 'SEGUNDO' + (tempo.segundos !== 1 ? 'S' : '') },
-            ].map(({ valor, label }) => (
-              <div key={label} className="flex items-baseline justify-between">
-                <span
-                  className="text-4xl font-bold tabular-nums"
-                  style={{ color: primaryColor }}
-                >
-                  {String(valor).padStart(2, '0')}
-                </span>
-                <span className="text-white/40 text-xs tracking-widest">{label}</span>
-              </div>
-            ))}
+        {textoContador?.is_teaser ? (
+          /* Modo teaser — pedido de namoro ou casamento */
+          <div className="text-center space-y-6">
+            <p className="text-white/40 text-xs uppercase tracking-widest">{moduloNome}</p>
+            <p
+              className="text-lg leading-relaxed font-light italic"
+              style={{ color: primaryColor }}
+            >
+              {textoContador.frase_abertura}
+            </p>
           </div>
         ) : (
-          <p className="text-white/30 text-center text-sm">Data não informada</p>
-        )}
+          /* Modo normal — relacionamento, aniversário, data especial */
+          <>
+            <div className="text-center">
+              <p className="text-white/40 text-xs uppercase tracking-widest mb-2">{moduloNome}</p>
+              {textoContador?.frase_abertura && (
+                <p className="text-white/60 text-sm">{textoContador.frase_abertura}</p>
+              )}
+            </div>
 
-        {dataFormatada && (
-          <div className="text-center space-y-1">
-            <p className="text-white/30 text-xs">Desde {dataFormatada}</p>
-            {meta.cidade_encontro && (
-              <p className="text-white/20 text-xs">em {meta.cidade_encontro}</p>
+            {tempo ? (
+              <div
+                className="rounded-2xl p-6 space-y-3"
+                style={{ background: `${primaryColor}10`, border: `1px solid ${primaryColor}30` }}
+              >
+                {[
+                  { valor: tempo.anos, label: 'ANO' + (tempo.anos !== 1 ? 'S' : '') },
+                  { valor: tempo.meses, label: 'MES' + (tempo.meses !== 1 ? 'ES' : '') },
+                  { valor: tempo.dias, label: 'DIA' + (tempo.dias !== 1 ? 'S' : '') },
+                  { valor: tempo.horas, label: 'HORA' + (tempo.horas !== 1 ? 'S' : '') },
+                  { valor: tempo.minutos, label: 'MINUTO' + (tempo.minutos !== 1 ? 'S' : '') },
+                  { valor: tempo.segundos, label: 'SEGUNDO' + (tempo.segundos !== 1 ? 'S' : '') },
+                ].map(({ valor, label }) => (
+                  <div key={label} className="flex items-baseline justify-between">
+                    <span
+                      className="text-4xl font-bold tabular-nums"
+                      style={{ color: primaryColor }}
+                    >
+                      {String(valor).padStart(2, '0')}
+                    </span>
+                    <span className="text-white/40 text-xs tracking-widest">{label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-white/30 text-center text-sm">Data não informada</p>
             )}
-          </div>
+
+            {textoContador?.frase_fechamento && (
+              <p className="text-center text-white/50 text-sm italic">
+                {textoContador.frase_fechamento}
+              </p>
+            )}
+
+            {dataFormatada && (
+              <div className="text-center space-y-1">
+                <p className="text-white/30 text-xs">Desde {dataFormatada}</p>
+                {meta.cidade_encontro && (
+                  <p className="text-white/20 text-xs">em {meta.cidade_encontro}</p>
+                )}
+              </div>
+            )}
+          </>
         )}
 
         {/* Curiosidades da data (Universo+) */}

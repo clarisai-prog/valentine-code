@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 
 export type UniversoId =
   | 'viagem' | 'historias' | 'gamer' | 'musica' | 'evolucao'
@@ -55,6 +55,7 @@ export interface WizardData {
     ama_na_pessoa?: string
     torna_diferente?: string
     apelidos?: string[]
+    apelido_personalizado?: string
   }
   fotos_ids: string[]
   layout_galeria: 'cartoes' | 'stories'
@@ -87,6 +88,7 @@ export interface WizardData {
   linha_tempo: MarcoLinha[]
   conquistas_personalizadas: { titulo_conquista: string }[]
   proposta: { pergunta: string; label_sim: string; label_nao: string; msg_sucesso: string }
+  addon_jogo: boolean
 
   // Step 6 — Checkout
   plano_tipo: 1 | 2 | 3
@@ -112,7 +114,7 @@ const DEFAULT_MODULOS: WizardData['modulos_ativos'] = {
   proposta: false,
 }
 
-const DEFAULT: WizardData = {
+export const DEFAULT_WIZARD: WizardData = {
   nome_criador: '',
   nome_destinatario: '',
   nasc_criador: '',
@@ -134,18 +136,42 @@ const DEFAULT: WizardData = {
   linha_tempo: [],
   conquistas_personalizadas: [],
   proposta: { pergunta: '', label_sim: 'Sim!', label_nao: 'Ainda não...', msg_sucesso: '' },
+  addon_jogo: false,
   plano_tipo: 2,
+}
+
+const DRAFT_KEY = 'amori:rascunho'
+
+function getDraft(): { presenteId: string; step: number; data: WizardData } | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed?.presenteId) return null
+    return parsed
+  } catch { return null }
 }
 
 export const TOTAL_STEPS = 6
 
 export function useWizard() {
   const [step, setStep] = useState(1)
-  const [data, setData] = useState<WizardData>(DEFAULT)
+  const [data, setData] = useState<WizardData>(DEFAULT_WIZARD)
   const [presenteId, setPresenteId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasDraft, setHasDraft] = useState(() => getDraft() !== null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Autosave to localStorage whenever state changes (only after draft created in DB)
+  useEffect(() => {
+    if (!presenteId) return
+    const timer = setTimeout(() => {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ presenteId, step, data }))
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [data, presenteId, step])
 
   const update = useCallback((patch: Partial<WizardData>) => {
     setData((prev) => ({ ...prev, ...patch }))
@@ -154,6 +180,20 @@ export function useWizard() {
   const next = useCallback(() => setStep((s) => Math.min(s + 1, TOTAL_STEPS)), [])
   const back = useCallback(() => setStep((s) => Math.max(s - 1, 1)), [])
   const goTo = useCallback((n: number) => setStep(n), [])
+
+  function loadDraft() {
+    const saved = getDraft()
+    if (!saved) return
+    setData({ ...DEFAULT_WIZARD, ...saved.data })
+    setStep(saved.step ?? 1)
+    setPresenteId(saved.presenteId)
+    setHasDraft(false)
+  }
+
+  function clearDraft() {
+    localStorage.removeItem(DRAFT_KEY)
+    setHasDraft(false)
+  }
 
   const createDraft = useCallback(async (): Promise<string | null> => {
     setSaving(true)
@@ -198,9 +238,7 @@ export function useWizard() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(patch),
         })
-      } catch {
-        // ignore autosave errors silently
-      }
+      } catch { /* ignore */ }
     }, 3000)
   }, [presenteId])
 
@@ -236,6 +274,9 @@ export function useWizard() {
     goTo,
     presenteId,
     setPresenteId,
+    hasDraft,
+    loadDraft,
+    clearDraft,
     createDraft,
     autosave,
     saveStep,

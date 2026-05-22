@@ -9,6 +9,7 @@ interface Props {
   children: React.ReactNode
   onBack?: () => void
   onNext?: () => void
+  onSaveDraft?: () => void
   nextLabel?: string
   nextDisabled?: boolean
   loading?: boolean
@@ -22,6 +23,7 @@ export default function WizardShell({
   children,
   onBack,
   onNext,
+  onSaveDraft,
   nextLabel = 'Continuar →',
   nextDisabled = false,
   loading = false,
@@ -67,13 +69,24 @@ export default function WizardShell({
           {children}
         </div>
 
-        {/* Autosave indicator */}
-        {saving && (
-          <p className="text-center text-xs text-white/30 mt-2">Salvando rascunho…</p>
-        )}
+        {/* Save / status row */}
+        <div className="flex items-center justify-between mt-2 px-1 h-5">
+          {saving ? (
+            <p className="text-xs text-white/30">Salvando rascunho…</p>
+          ) : onSaveDraft ? (
+            <button
+              onClick={onSaveDraft}
+              className="text-xs text-white/25 hover:text-white/50 transition"
+            >
+              💾 Salvar rascunho
+            </button>
+          ) : (
+            <span />
+          )}
+        </div>
 
         {/* Actions */}
-        <div className="flex gap-3 mt-5">
+        <div className="flex gap-3 mt-3">
           {onBack && (
             <button
               onClick={onBack}
