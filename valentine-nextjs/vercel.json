@@ -6,23 +6,21 @@
   "regions": ["gru1"],
   "github": { "silent": true },
   "functions": {
-    "app/api/upload/route.ts": {
-      "maxDuration": 30
-    },
-    "app/api/projects/route.ts": {
-      "maxDuration": 15
-    },
-    "app/api/dashboard/route.ts": {
-      "maxDuration": 15
-    },
-    "app/api/health/route.ts": {
-      "maxDuration": 10
-    },
-    "app/api/pagbank/webhook/route.ts": {
-      "maxDuration": 30
-    },
-    "app/api/pagbank/checkout/route.ts": {
-      "maxDuration": 15
-    }
-  }
+    "app/api/upload/route.ts": { "maxDuration": 30 },
+    "app/api/presentes/[id]/fotos/route.ts": { "maxDuration": 30 },
+    "app/api/wizard/sugestao-carta/route.ts": { "maxDuration": 15 },
+    "app/api/pagbank/webhook/route.ts": { "maxDuration": 30 },
+    "app/api/pagbank/checkout/route.ts": { "maxDuration": 15 },
+    "app/api/pagbank/addon-jogo/route.ts": { "maxDuration": 15 },
+    "app/api/crons/avisos-expiracao/route.ts": { "maxDuration": 60 },
+    "app/api/crons/rascunhos-abandonados/route.ts": { "maxDuration": 60 },
+    "app/api/crons/aniversario-destinatario/route.ts": { "maxDuration": 60 },
+    "app/api/crons/limpar-rascunhos/route.ts": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/crons/avisos-expiracao",        "schedule": "0 9 * * *"   },
+    { "path": "/api/crons/rascunhos-abandonados",   "schedule": "0 10 * * *"  },
+    { "path": "/api/crons/aniversario-destinatario","schedule": "0 8 * * *"   },
+    { "path": "/api/crons/limpar-rascunhos",        "schedule": "0 3 * * 0"   }
+  ]
 }

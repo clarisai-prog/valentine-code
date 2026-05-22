@@ -14,7 +14,9 @@ export type Database = {
           id: string
           email: string
           full_name: string | null
+          role: 'user' | 'admin'
           metadata: Json | null
+          nasc_dia_mes: string | null
           created_at: string
           updated_at: string | null
         }
@@ -22,16 +24,47 @@ export type Database = {
           id: string
           email: string
           full_name?: string | null
+          role?: 'user' | 'admin'
           metadata?: Json | null
+          nasc_dia_mes?: string | null
           created_at?: string
           updated_at?: string | null
         }
         Update: {
           email?: string
           full_name?: string | null
+          role?: 'user' | 'admin'
           metadata?: Json | null
+          nasc_dia_mes?: string | null
           created_at?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      admin_action_logs: {
+        Row: {
+          id: string
+          admin_id: string
+          action: string
+          target_table: string | null
+          target_id: string | null
+          details: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          admin_id: string
+          action: string
+          target_table?: string | null
+          target_id?: string | null
+          details?: Json | null
+          created_at?: string
+        }
+        Update: {
+          action?: string
+          target_table?: string | null
+          target_id?: string | null
+          details?: Json | null
         }
         Relationships: []
       }
@@ -389,6 +422,336 @@ export type Database = {
           metadata?: Json | null
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      // ──────────────── Espaço AmOri — novas tabelas ────────────────
+      presentes: {
+        Row: {
+          id: string
+          usuario_id: string
+          nome_criador: string
+          nasc_criador: string | null
+          signo_criador: string | null
+          nome_destinatario: string
+          nasc_destinatario: string | null
+          signo_destinatario: string | null
+          marco_zero_data: string | null
+          data_especial: string | null
+          data_especial_tipo: 'tornamos_casal' | 'aniversario_casamento' | 'data_especial' | 'pedido_namoro' | 'pedido_casamento' | null
+          data_especial_motivo: string | null
+          tipo_presente: 'relacionamento' | 'pedido_surpresa' | null
+          titulo_presente: string | null
+          frase_especial: string | null
+          config_universo: Json
+          metadados_casal: Json
+          textos_abertos: Json
+          carta_texto: string | null
+          carta_assinatura: string | null
+          modulos_ativos: Json
+          layout_galeria: 'cartoes' | 'stories'
+          flip_cards_gerados: Json | null
+          mapa_estrelas_url: string | null
+          addon_jogo: boolean
+          progresso_jogo: number
+          email_destinatario: string | null
+          primeiro_acesso_em: string | null
+          ultimo_aviso_aniversario_em: string | null
+          codigo_protecao: string | null
+          link_hash: string | null
+          plano_tipo: 1 | 2 | 3
+          status_ativo: boolean
+          expira_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          usuario_id: string
+          nome_criador: string
+          nasc_criador?: string | null
+          signo_criador?: string | null
+          nome_destinatario: string
+          nasc_destinatario?: string | null
+          signo_destinatario?: string | null
+          marco_zero_data?: string | null
+          data_especial?: string | null
+          data_especial_tipo?: 'tornamos_casal' | 'aniversario_casamento' | 'data_especial' | 'pedido_namoro' | 'pedido_casamento' | null
+          data_especial_motivo?: string | null
+          tipo_presente?: 'relacionamento' | 'pedido_surpresa' | null
+          titulo_presente?: string | null
+          frase_especial?: string | null
+          config_universo?: Json
+          metadados_casal?: Json
+          textos_abertos?: Json
+          carta_texto?: string | null
+          carta_assinatura?: string | null
+          modulos_ativos?: Json
+          layout_galeria?: 'cartoes' | 'stories'
+          flip_cards_gerados?: Json | null
+          mapa_estrelas_url?: string | null
+          addon_jogo?: boolean
+          progresso_jogo?: number
+          email_destinatario?: string | null
+          primeiro_acesso_em?: string | null
+          ultimo_aviso_aniversario_em?: string | null
+          codigo_protecao?: string | null
+          link_hash?: string | null
+          plano_tipo?: 1 | 2 | 3
+          status_ativo?: boolean
+          expira_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          nome_criador?: string
+          nasc_criador?: string | null
+          signo_criador?: string | null
+          nome_destinatario?: string
+          nasc_destinatario?: string | null
+          signo_destinatario?: string | null
+          marco_zero_data?: string | null
+          data_especial?: string | null
+          data_especial_tipo?: 'tornamos_casal' | 'aniversario_casamento' | 'data_especial' | 'pedido_namoro' | 'pedido_casamento' | null
+          data_especial_motivo?: string | null
+          tipo_presente?: 'relacionamento' | 'pedido_surpresa' | null
+          titulo_presente?: string | null
+          frase_especial?: string | null
+          config_universo?: Json
+          metadados_casal?: Json
+          textos_abertos?: Json
+          carta_texto?: string | null
+          carta_assinatura?: string | null
+          modulos_ativos?: Json
+          layout_galeria?: 'cartoes' | 'stories'
+          flip_cards_gerados?: Json | null
+          mapa_estrelas_url?: string | null
+          addon_jogo?: boolean
+          progresso_jogo?: number
+          email_destinatario?: string | null
+          primeiro_acesso_em?: string | null
+          ultimo_aviso_aniversario_em?: string | null
+          codigo_protecao?: string | null
+          link_hash?: string | null
+          plano_tipo?: 1 | 2 | 3
+          status_ativo?: boolean
+          expira_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fotos: {
+        Row: {
+          id: string
+          presente_id: string
+          url_storage: string
+          tipo: 'capa' | 'playlist' | 'galeria'
+          ordem: number
+          legenda: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          url_storage: string
+          tipo: 'capa' | 'playlist' | 'galeria'
+          ordem?: number
+          legenda?: string | null
+          created_at?: string
+        }
+        Update: {
+          url_storage?: string
+          tipo?: 'capa' | 'playlist' | 'galeria'
+          ordem?: number
+          legenda?: string | null
+        }
+        Relationships: []
+      }
+      playlist_items: {
+        Row: {
+          id: string
+          presente_id: string
+          config: Json
+          ordem: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          config?: Json
+          ordem?: number
+          created_at?: string
+        }
+        Update: {
+          config?: Json
+          ordem?: number
+        }
+        Relationships: []
+      }
+      linha_tempo: {
+        Row: {
+          id: string
+          presente_id: string
+          data_marco: string
+          titulo_evento: string
+          foto_url: string | null
+          icone: string | null
+          ordem: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          data_marco: string
+          titulo_evento: string
+          foto_url?: string | null
+          icone?: string | null
+          ordem?: number
+          created_at?: string
+        }
+        Update: {
+          data_marco?: string
+          titulo_evento?: string
+          foto_url?: string | null
+          icone?: string | null
+          ordem?: number
+        }
+        Relationships: []
+      }
+      conquistas: {
+        Row: {
+          id: string
+          presente_id: string
+          titulo_conquista: string
+          is_personalizada: boolean
+          icone_url: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          titulo_conquista: string
+          is_personalizada?: boolean
+          icone_url?: string | null
+          created_at?: string
+        }
+        Update: {
+          titulo_conquista?: string
+          is_personalizada?: boolean
+          icone_url?: string | null
+        }
+        Relationships: []
+      }
+      propostas: {
+        Row: {
+          id: string
+          presente_id: string
+          pergunta: string
+          label_sim: string
+          label_nao: string
+          msg_sucesso: string | null
+          foi_respondida: boolean
+          resposta: 'sim' | 'nao' | null
+          respondida_em: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          pergunta: string
+          label_sim?: string
+          label_nao?: string
+          msg_sucesso?: string | null
+          foi_respondida?: boolean
+          resposta?: 'sim' | 'nao' | null
+          respondida_em?: string | null
+          created_at?: string
+        }
+        Update: {
+          pergunta?: string
+          label_sim?: string
+          label_nao?: string
+          msg_sucesso?: string | null
+          foi_respondida?: boolean
+          resposta?: 'sim' | 'nao' | null
+          respondida_em?: string | null
+        }
+        Relationships: []
+      }
+      respostas_pergunta: {
+        Row: {
+          id: string
+          presente_id: string
+          formato: 'sim_nao' | 'texto_livre' | 'multipla_escolha'
+          resposta: string | null
+          respondida_em: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          formato: 'sim_nao' | 'texto_livre' | 'multipla_escolha'
+          resposta?: string | null
+          respondida_em?: string | null
+          created_at?: string
+        }
+        Update: {
+          resposta?: string | null
+          respondida_em?: string | null
+        }
+        Relationships: []
+      }
+      mensagens_finais: {
+        Row: {
+          id: string
+          presente_id: string
+          texto: string
+          enviada_em: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          texto: string
+          enviada_em?: string
+          created_at?: string
+        }
+        Update: {
+          texto?: string
+          enviada_em?: string
+        }
+        Relationships: []
+      }
+      pagamentos_presentes: {
+        Row: {
+          id: string
+          presente_id: string
+          tipo: 'plano' | 'addon_jogo'
+          transacao_id: string | null
+          valor: number
+          metodo: 'pix' | 'cartao' | null
+          status: 'pendente' | 'aprovado' | 'falhou'
+          pagbank_order: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          presente_id: string
+          tipo: 'plano' | 'addon_jogo'
+          transacao_id?: string | null
+          valor: number
+          metodo?: 'pix' | 'cartao' | null
+          status?: 'pendente' | 'aprovado' | 'falhou'
+          pagbank_order?: Json | null
+          created_at?: string
+        }
+        Update: {
+          transacao_id?: string | null
+          valor?: number
+          metodo?: 'pix' | 'cartao' | null
+          status?: 'pendente' | 'aprovado' | 'falhou'
+          pagbank_order?: Json | null
         }
         Relationships: []
       }

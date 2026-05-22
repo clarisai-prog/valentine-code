@@ -25,7 +25,7 @@ export default function AccountSettings() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `valentine-meus-dados-${Date.now()}.json`
+      a.download = `espacoamori-meus-dados-${Date.now()}.json`
       a.click()
       URL.revokeObjectURL(url)
     } catch {

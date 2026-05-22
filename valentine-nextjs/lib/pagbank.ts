@@ -125,7 +125,7 @@ export async function createPixOrder(params: CreatePixOrderParams): Promise<PagB
             type: 'PIX',
             installments: 1,
             capture: true,
-            soft_descriptor: 'Valentine',
+            soft_descriptor: 'AmOri',
           },
           payment_method_flows: [
             {
@@ -201,4 +201,58 @@ export function extractPixQrCode(order: PagBankOrder): PagBankQrCode | null {
 
 export function isOrderPaid(order: PagBankOrder): boolean {
   return order.charges.some((c) => c.status === 'PAID')
+}
+
+// ─── Pedido Cartão (pagamento único) ─────────────────────────────────────────
+
+export interface CreateCardOrderParams {
+  referenceId: string
+  customerName: string
+  customerEmail: string
+  customerTaxId: string
+  itemName: string
+  amountCents: number
+  cardId: string         // token gerado pelo PagBank.js no frontend
+  installments?: number
+  webhookUrl: string
+}
+
+export async function createCardOrder(params: CreateCardOrderParams): Promise<PagBankOrder> {
+  return pagbankFetch<PagBankOrder>('/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      reference_id: params.referenceId,
+      customer: {
+        name: params.customerName,
+        email: params.customerEmail,
+        tax_id: params.customerTaxId.replace(/\D/g, ''),
+      },
+      items: [
+        {
+          reference_id: params.referenceId,
+          name: params.itemName,
+          quantity: 1,
+          unit_amount: params.amountCents,
+        },
+      ],
+      notification_urls: [params.webhookUrl],
+      charges: [
+        {
+          reference_id: params.referenceId,
+          description: params.itemName,
+          amount: {
+            value: params.amountCents,
+            currency: 'BRL',
+          },
+          payment_method: {
+            type: 'CREDIT_CARD',
+            installments: params.installments ?? 1,
+            capture: true,
+            soft_descriptor: 'AmOri',
+            card: { id: params.cardId },
+          },
+        },
+      ],
+    }),
+  })
 }

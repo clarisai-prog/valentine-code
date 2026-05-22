@@ -30,14 +30,28 @@ export async function middleware(request: NextRequest) {
   // getUser() valida o JWT — getSession() não. Não trocar.
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Rotas protegidas: redireciona para login se não autenticado.
-  const PROTECTED = ['/create', '/dashboard']
   const path = request.nextUrl.pathname
+
+  // Rotas protegidas: redireciona para login se não autenticado.
+  const PROTECTED = ['/create', '/dashboard', '/admin']
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + '/'))) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/auth'
     loginUrl.searchParams.set('next', path)
     return NextResponse.redirect(loginUrl)
+  }
+
+  // Rotas admin: exige role='admin' além de autenticação.
+  // Usa anon key + RLS self-read para verificar role sem expor service_role no Edge.
+  if (user && (path === '/admin' || path.startsWith('/admin/'))) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+    if (!profile || profile.role !== 'admin') {
+      return NextResponse.redirect(new URL('/', request.url))
+    }
   }
 
   return response

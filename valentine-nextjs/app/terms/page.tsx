@@ -3,11 +3,11 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Termos de Serviço',
-  description: 'Termos e condições de uso da plataforma Valentine.',
+  description: 'Termos e condições de uso da plataforma Espaço AmOri.',
 }
 
-const LAST_UPDATED = '15 de maio de 2026'
-const CONTACT_EMAIL = 'privacidade@valentine.app'
+const LAST_UPDATED = '20 de maio de 2026'
+const CONTACT_EMAIL = 'privacidade@espacoamori.com.br'
 
 export default function TermsPage() {
   return (
@@ -22,7 +22,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-white font-semibold text-base mb-3">1. Aceitação dos Termos</h2>
             <p>
-              Ao criar uma conta ou utilizar o Valentine, você concorda com estes Termos de Serviço
+              Ao criar uma conta ou utilizar o Espaço AmOri, você concorda com estes Termos de Serviço
               e com nossa{' '}
               <Link href="/privacy" className="text-pink-300 hover:underline">Política de Privacidade</Link>.
               Se não concordar, não utilize o serviço.
@@ -32,9 +32,9 @@ export default function TermsPage() {
           <section>
             <h2 className="text-white font-semibold text-base mb-3">2. O Serviço</h2>
             <p>
-              O Valentine é uma plataforma SaaS que permite criar experiências românticas digitais
-              personalizadas (cartas, galerias de fotos, playlists, quizzes e outros formatos) para
-              compartilhar com outra pessoa.
+              O Espaço AmOri é uma plataforma SaaS que permite criar presentes digitais personalizados
+              guiados pelo Ori — cartas, galerias de fotos, playlists, linha do tempo, jogo temático e
+              muito mais — para compartilhar com quem você ama.
             </p>
           </section>
 

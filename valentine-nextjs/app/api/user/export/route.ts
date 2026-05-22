@@ -59,7 +59,7 @@ export const GET = withApi('user.export', async (_req, { log }) => {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      'Content-Disposition': `attachment; filename="valentine-data-export-${Date.now()}.json"`,
+      'Content-Disposition': `attachment; filename="espacoamori-data-export-${Date.now()}.json"`,
     },
   })
 })

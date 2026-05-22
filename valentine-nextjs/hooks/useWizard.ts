@@ -1,79 +1,151 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
+
+export type UniversoId =
+  | 'viagem' | 'historias' | 'gamer' | 'musica' | 'evolucao'
+  | 'futebol' | 'pet' | 'astros' | 'anime' | 'motores' | 'agro' | 'fe'
+
+export type PlaylistConfig =
+  | { tipo: 'link_unico'; url_original: string }
+  | { tipo: 'playlist_pronta'; url_original: string; spotify_id?: string }
+  | { tipo: 'manual'; musicas_manuais: { titulo: string; artista: string; motivo?: string }[] }
+
+export interface MarcoLinha {
+  data_marco: string
+  titulo_evento: string
+  foto_url?: string | null
+  icone?: string | null
+}
 
 export interface WizardData {
-  // Step 1 — Identidade
-  senderName: string
-  recipientName: string
-  theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
-  relationshipDate: string   // YYYY-MM-DD ou ''
-  relationshipCity: string
+  // Step 1 — Casal
+  nome_criador: string
+  nome_destinatario: string
+  nasc_criador: string        // MM-DD
+  nasc_destinatario: string   // MM-DD
+  signo_criador: string
+  signo_destinatario: string
+  marco_zero_data: string     // YYYY-MM-DD
+  tipo_presente: 'relacionamento' | 'pedido_surpresa' | ''
+  email_destinatario: string
 
-  // Step 2 — Carta
-  letterType: 'typewriter_letter' | 'sealed_letter'
-  letterText: string
-
-  // Step 3 — Fotos
-  photos: string[]
-  photoMessages: string[]
-
-  // Step 4 — Músicas
-  songs: { title: string; artist: string; url: string }[]
-
-  // Step 5 — Seções extras
-  sections: {
-    harmonyMeter: boolean
-    harmonyPercent: number
-    yesNo: boolean
-    yesNoQuestion: string
-    yesNoSubtitle: string
-    quiz: boolean
-    quizQuestions: { id: string; question: string; options: { emoji: string; label: string }[] }[]
-    // Novas seções (sem API externa)
-    timer: boolean
-    timeline: boolean
-    coupleWrapped: boolean
-    achievements: boolean
-    curiosities: boolean
+  // Step 2 — Universo
+  config_universo: {
+    universo_principal: UniversoId | ''
+    universos_secundarios: UniversoId[]
   }
+  metadados_casal: {
+    personalidades: string[]
+    hobbies: string[]
+    time_futebol?: string
+    nome_pet?: string
+    jogo_favorito?: string
+    anime_favorito?: string
+    veiculo?: string
+    titulo_livro?: string
+    lugar_viagem?: string
+    artista_musical?: string
+  }
+
+  // Step 3 — Memórias e Fotos
+  textos_abertos: {
+    como_conheceram: string
+    momento_marcante?: string
+    ama_na_pessoa?: string
+    torna_diferente?: string
+    apelidos?: string[]
+  }
+  fotos_ids: string[]
+  layout_galeria: 'cartoes' | 'stories'
+  playlist: PlaylistConfig | null
+
+  // Step 4 — Carta
+  carta_texto: string
+  carta_assinatura: string
+
+  // Step 5 — Revisão
+  modulos_ativos: {
+    galeria: boolean
+    playlist: boolean
+    carta_final: { ativa: boolean; texto: string; assinatura: string }
+    flip_cards: boolean
+    curiosidades_data: boolean
+    linha_do_tempo: boolean
+    modo_destino: boolean
+    conquistas: boolean
+    mapa_estrelas: boolean
+    pergunta_personalizada: {
+      ativa: boolean
+      pergunta: string
+      formato: 'sim_nao' | 'texto_livre' | 'multipla_escolha'
+      opcoes: { texto: string }[]
+      mensagem_pos: string
+    }
+    proposta: boolean
+  }
+  linha_tempo: MarcoLinha[]
+  conquistas_personalizadas: { titulo_conquista: string }[]
+  proposta: { pergunta: string; label_sim: string; label_nao: string; msg_sucesso: string }
+
+  // Step 6 — Checkout
+  plano_tipo: 1 | 2 | 3
+}
+
+const DEFAULT_MODULOS: WizardData['modulos_ativos'] = {
+  galeria: true,
+  playlist: true,
+  carta_final: { ativa: true, texto: '', assinatura: '' },
+  flip_cards: true,
+  curiosidades_data: true,
+  linha_do_tempo: false,
+  modo_destino: true,
+  conquistas: false,
+  mapa_estrelas: false,
+  pergunta_personalizada: {
+    ativa: false,
+    pergunta: '',
+    formato: 'texto_livre',
+    opcoes: [],
+    mensagem_pos: '',
+  },
+  proposta: false,
 }
 
 const DEFAULT: WizardData = {
-  senderName: '',
-  recipientName: '',
-  theme: 'rose',
-  relationshipDate: '',
-  relationshipCity: '',
-  letterType: 'typewriter_letter',
-  letterText: '',
-  photos: [],
-  photoMessages: [],
-  songs: [],
-  sections: {
-    harmonyMeter: false,
-    harmonyPercent: 98,
-    yesNo: false,
-    yesNoQuestion: 'Quer ser meu(minha) namorado(a)?',
-    yesNoSubtitle: '',
-    quiz: false,
-    quizQuestions: [],
-    timer: false,
-    timeline: false,
-    coupleWrapped: false,
-    achievements: false,
-    curiosities: false,
-  },
+  nome_criador: '',
+  nome_destinatario: '',
+  nasc_criador: '',
+  nasc_destinatario: '',
+  signo_criador: '',
+  signo_destinatario: '',
+  marco_zero_data: '',
+  tipo_presente: 'relacionamento',
+  email_destinatario: '',
+  config_universo: { universo_principal: '', universos_secundarios: [] },
+  metadados_casal: { personalidades: [], hobbies: [] },
+  textos_abertos: { como_conheceram: '' },
+  fotos_ids: [],
+  layout_galeria: 'cartoes',
+  playlist: null,
+  carta_texto: '',
+  carta_assinatura: '',
+  modulos_ativos: DEFAULT_MODULOS,
+  linha_tempo: [],
+  conquistas_personalizadas: [],
+  proposta: { pergunta: '', label_sim: 'Sim!', label_nao: 'Ainda não...', msg_sucesso: '' },
+  plano_tipo: 2,
 }
 
-const TOTAL_STEPS = 6
+export const TOTAL_STEPS = 6
 
 export function useWizard() {
   const [step, setStep] = useState(1)
   const [data, setData] = useState<WizardData>(DEFAULT)
-  const [submitting, setSubmitting] = useState(false)
-  const [slug, setSlug] = useState<string | null>(null)
+  const [presenteId, setPresenteId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const update = useCallback((patch: Partial<WizardData>) => {
     setData((prev) => ({ ...prev, ...patch }))
@@ -83,105 +155,76 @@ export function useWizard() {
   const back = useCallback(() => setStep((s) => Math.max(s - 1, 1)), [])
   const goTo = useCallback((n: number) => setStep(n), [])
 
-  const submit = useCallback(async (): Promise<string | null> => {
-    setSubmitting(true)
+  const createDraft = useCallback(async (): Promise<string | null> => {
+    setSaving(true)
     setError(null)
     try {
-      const sections = []
-
-      // Carta (sempre presente)
-      sections.push({
-        type: data.letterType,
-        order: 0,
-        config: { text: data.letterText },
-      })
-
-      // Galeria de fotos
-      if (data.photos.length > 0) {
-        const cards = data.photos.map((url, i) => ({
-          photoUrl: url,
-          message: data.photoMessages[i] ?? '',
-        }))
-        sections.push({ type: 'flip_cards', order: 1, config: { cards } })
-        sections.push({ type: 'photo_gallery', order: 2, config: { photos: data.photos } })
-      }
-
-      // Playlist
-      if (data.songs.length > 0) {
-        sections.push({ type: 'playlist', order: 3, config: { songs: data.songs } })
-      }
-
-      // Seções extras
-      const { sections: ex } = data
-      if (ex.harmonyMeter) {
-        sections.push({
-          type: 'harmony_meter',
-          order: 4,
-          config: { percent: ex.harmonyPercent },
-        })
-      }
-      if (ex.yesNo) {
-        sections.push({
-          type: 'yes_no_proposal',
-          order: 5,
-          config: { question: ex.yesNoQuestion, subtitle: ex.yesNoSubtitle },
-        })
-      }
-      if (ex.quiz && ex.quizQuestions.length > 0) {
-        sections.push({
-          type: 'love_quiz',
-          order: 6,
-          config: { questions: ex.quizQuestions },
-        })
-      }
-
-      // Seções sem API externa — requerem relationship_date preenchida
-      let extraOrder = 7
-      if (ex.timer && data.relationshipDate) {
-        sections.push({ type: 'relationship_timer', order: extraOrder++, config: {} })
-      }
-      if (ex.coupleWrapped && data.relationshipDate) {
-        sections.push({ type: 'couple_wrapped', order: extraOrder++, config: {} })
-      }
-      if (ex.achievements && data.relationshipDate) {
-        sections.push({ type: 'achievements', order: extraOrder++, config: {} })
-      }
-      if (ex.curiosities && data.relationshipDate) {
-        sections.push({ type: 'curiosities', order: extraOrder++, config: {} })
-      }
-      if (ex.timeline) {
-        sections.push({ type: 'timeline', order: extraOrder++, config: { milestones: [] } })
-      }
-
-      const res = await fetch('/api/projects', {
+      const res = await fetch('/api/presentes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          senderName: data.senderName.trim(),
-          recipientName: data.recipientName.trim(),
-          theme: data.theme,
-          sections,
-          media: {
-            photos: data.photos,
-            songs: data.songs,
-          },
-          relationshipDate: data.relationshipDate || undefined,
-          relationshipCity: data.relationshipCity.trim() || undefined,
+          nome_criador: data.nome_criador.trim(),
+          nome_destinatario: data.nome_destinatario.trim(),
+          nasc_criador: data.nasc_criador || null,
+          nasc_destinatario: data.nasc_destinatario || null,
+          signo_criador: data.signo_criador || null,
+          signo_destinatario: data.signo_destinatario || null,
+          marco_zero_data: data.marco_zero_data || null,
+          tipo_presente: data.tipo_presente || null,
+          email_destinatario: data.email_destinatario || null,
         }),
       })
-
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error ?? 'Erro ao criar projeto')
-
-      setSlug(json.slug)
-      return json.slug
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao criar rascunho')
+      const id = json.presente?.id as string
+      setPresenteId(id)
+      return id
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar projeto')
+      setError(err instanceof Error ? err.message : 'Erro ao salvar')
       return null
     } finally {
-      setSubmitting(false)
+      setSaving(false)
     }
   }, [data])
+
+  const autosave = useCallback((patch: Partial<WizardData>, id?: string) => {
+    const pid = id ?? presenteId
+    if (!pid) return
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      try {
+        await fetch(`/api/presentes/${pid}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        })
+      } catch {
+        // ignore autosave errors silently
+      }
+    }, 3000)
+  }, [presenteId])
+
+  const saveStep = useCallback(async (patch: Record<string, unknown>, id?: string): Promise<boolean> => {
+    const pid = id ?? presenteId
+    if (!pid) return false
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/presentes/${pid}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao salvar')
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }, [presenteId])
 
   return {
     step,
@@ -191,9 +234,13 @@ export function useWizard() {
     next,
     back,
     goTo,
-    submit,
-    submitting,
-    slug,
+    presenteId,
+    setPresenteId,
+    createDraft,
+    autosave,
+    saveStep,
+    saving,
     error,
+    setError,
   }
 }

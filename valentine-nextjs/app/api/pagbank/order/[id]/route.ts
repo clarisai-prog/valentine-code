@@ -3,7 +3,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth'
 import { errors } from '@/lib/errors'
 import { getOrder, isOrderPaid } from '@/lib/pagbank'
-import { getSubscriptionByOrderId } from '@/lib/subscriptionRepository'
+import { getPagamentoByTransacao, getPresenteById } from '@/lib/presenteRepository'
 
 export const runtime = 'nodejs'
 
@@ -14,19 +14,23 @@ export const GET = withApi<{ id: string }>(
     const user = await requireUser()
     const orderId = ctx.params.id
 
-    // Confirma que o pedido pertence ao usuário autenticado
-    const sub = await getSubscriptionByOrderId(orderId)
-    if (!sub || sub.user_id !== user.id) throw errors.notFound('Pedido não encontrado')
+    const pagamento = await getPagamentoByTransacao(orderId)
+    if (!pagamento) throw errors.notFound('Pedido não encontrado')
+
+    const presente = await getPresenteById(pagamento.presente_id)
+    if (!presente || presente.usuario_id !== user.id) throw errors.notFound('Pedido não encontrado')
 
     const order = await getOrder(orderId)
     const paid = isOrderPaid(order)
 
-    const charge = order.charges[0]
     return jsonOk({
       orderId: order.id,
-      status: charge?.status ?? 'WAITING',
+      status: order.charges[0]?.status ?? 'WAITING',
       paid,
-      subscriptionStatus: sub.status,
+      presenteAtivo: presente.status_ativo,
+      pagamentoStatus: pagamento.status,
+      linkHash: paid ? presente.link_hash : null,
+      codigoProtecao: paid ? presente.codigo_protecao : null,
     })
   }
 )

@@ -41,10 +41,21 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 
   // PagBank (obrigatório em produção, opcional em dev/test)
-  // Token único obtido em: Minha Conta → Configurações → Token de segurança
   PAGBANK_TOKEN: z.string().min(1).optional(),
+  PAGBANK_WEBHOOK_SECRET: z.string().min(1).optional(),
 
-  // Sprint anterior — mantidas como opcionais até serem desligadas formalmente
+  // Supabase público (necessário para client-side Supabase SSR)
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(40).optional(),
+
+  // Resend (e-mails transacionais — substitui EmailJS)
+  RESEND_API_KEY: z.string().min(1).optional(),
+
+  // Serviços premium
+  ASTRONOMY_API_APP_ID: z.string().optional(),
+  ASTRONOMY_API_APP_SECRET: z.string().optional(),
+
+  // Legado — remover após migração completa
   EMAILJS_SERVICE_ID: z.string().optional(),
   EMAILJS_TEMPLATE_ID: z.string().optional(),
   EMAILJS_PUBLIC_KEY: z.string().optional(),

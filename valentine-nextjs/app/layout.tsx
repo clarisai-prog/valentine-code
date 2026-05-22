@@ -15,11 +15,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'Valentine — Páginas de amor', template: '%s | Valentine' },
+  title: { default: 'Espaço AmOri — Presentes digitais personalizados', template: '%s | Espaço AmOri' },
   description:
-    'Crie experiências românticas personalizadas: carta, fotos, músicas, quiz e proposta. Pronto em 2 minutos.',
-  applicationName: 'Valentine',
-  openGraph: { siteName: 'Valentine', type: 'website', locale: 'pt_BR' },
+    'Crie um presente digital único para quem você ama: carta, fotos, músicas, jogo e muito mais. Guiado pelo Ori.',
+  applicationName: 'Espaço AmOri',
+  openGraph: { siteName: 'Espaço AmOri', type: 'website', locale: 'pt_BR' },
   twitter: { card: 'summary_large_image' },
   formatDetection: { telephone: false, email: false, address: false },
   robots: { index: true, follow: true },

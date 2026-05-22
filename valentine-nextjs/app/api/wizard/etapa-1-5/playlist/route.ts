@@ -1,0 +1,58 @@
+import { z } from 'zod'
+import { NextRequest } from 'next/server'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth'
+import { getPresenteById } from '@/lib/presenteRepository'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { errors } from '@/lib/errors'
+import type { Json } from '@/lib/db-types'
+
+const MusicaManualSchema = z.object({
+  titulo: z.string().min(1).max(200),
+  artista: z.string().min(1).max(200),
+  motivo: z.string().max(300).optional(),
+})
+
+const PlaylistConfigSchema = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('link_unico'), url_original: z.string().url() }),
+  z.object({ tipo: z.literal('playlist_pronta'), url_original: z.string().url(), spotify_id: z.string().optional() }),
+  z.object({
+    tipo: z.literal('manual'),
+    musicas_manuais: z.array(MusicaManualSchema).min(1).max(20),
+  }),
+])
+
+const Schema = z.object({
+  presente_id: z.string().uuid(),
+  config: PlaylistConfigSchema,
+})
+
+export const POST = withApi('wizard:playlist', async (req: NextRequest) => {
+  const user = await requireUser()
+  const { presente_id, config } = Schema.parse(await req.json())
+
+  const presente = await getPresenteById(presente_id)
+  if (!presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden()
+  if (presente.status_ativo) throw errors.badRequest('Presente já ativado')
+
+  const plano = presente.plano_tipo ?? 1
+  if (config.tipo === 'manual') {
+    const limite = plano === 1 ? 5 : 20
+    if (config.musicas_manuais.length > limite) {
+      throw errors.badRequest(`Plano ${plano === 1 ? 'Essencial' : 'atual'} permite até ${limite} músicas`)
+    }
+  }
+
+  const db = supabaseAdmin()
+  await db.from('playlist_items').delete().eq('presente_id', presente_id)
+  const { error } = await db.from('playlist_items').insert({
+    presente_id,
+    config: config as Json,
+    ordem: 0,
+  })
+
+  if (error) throw errors.internal('Falha ao salvar playlist')
+
+  return jsonOk()
+})

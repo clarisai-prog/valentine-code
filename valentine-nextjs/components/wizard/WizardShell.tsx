@@ -5,53 +5,72 @@ import { cn } from '@/lib/utils'
 interface Props {
   step: number
   totalSteps: number
-  title: string
-  subtitle?: string
+  oriMessage?: string
   children: React.ReactNode
   onBack?: () => void
   onNext?: () => void
   nextLabel?: string
   nextDisabled?: boolean
   loading?: boolean
+  saving?: boolean
 }
 
 export default function WizardShell({
   step,
   totalSteps,
-  title,
-  subtitle,
+  oriMessage,
   children,
   onBack,
   onNext,
   nextLabel = 'Continuar →',
   nextDisabled = false,
   loading = false,
+  saving = false,
 }: Props) {
-  const percent = ((step - 1) / (totalSteps - 1)) * 100
-
   return (
     <div className="min-h-screen flex flex-col items-center justify-start pt-10 pb-32 px-4">
-      {/* Progress */}
-      <div className="w-full max-w-xl mb-8">
-        <div className="flex justify-between text-xs text-white/40 mb-2">
-          <span>Etapa {step} de {totalSteps}</span>
-          <span>{Math.round(percent)}%</span>
-        </div>
-        <div className="w-full bg-white/10 rounded-full h-1.5">
-          <div
-            className="bg-pink-500 h-1.5 rounded-full transition-all duration-500"
-            style={{ width: `${percent}%` }}
+      {/* Dot progress */}
+      <div className="flex items-center gap-2 mb-8">
+        {Array.from({ length: totalSteps }, (_, i) => (
+          <span
+            key={i}
+            className={cn(
+              'transition-all duration-300',
+              i + 1 === step
+                ? 'w-6 h-2 rounded-full bg-pink-500'
+                : i + 1 < step
+                  ? 'w-2 h-2 rounded-full bg-pink-500/60'
+                  : 'w-2 h-2 rounded-full bg-white/20'
+            )}
           />
-        </div>
+        ))}
+        <span className="ml-3 text-xs text-white/40">
+          {step}/{totalSteps}
+        </span>
       </div>
 
-      {/* Card */}
-      <div className="w-full max-w-xl">
-        <div className="glass rounded-2xl p-8">
-          <h2 className="text-2xl font-bold text-white mb-1">{title}</h2>
-          {subtitle && <p className="text-white/50 text-sm mb-6">{subtitle}</p>}
-          <div className="mt-4">{children}</div>
+      {/* Ori message */}
+      {oriMessage && (
+        <div className="w-full max-w-xl mb-6">
+          <div className="flex gap-3 items-start">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex-shrink-0 flex items-center justify-center text-sm">
+              ✦
+            </div>
+            <p className="text-sm text-white/60 italic leading-relaxed pt-1">{oriMessage}</p>
+          </div>
         </div>
+      )}
+
+      {/* Content */}
+      <div className="w-full max-w-xl">
+        <div className="glass rounded-2xl p-6 md:p-8">
+          {children}
+        </div>
+
+        {/* Autosave indicator */}
+        {saving && (
+          <p className="text-center text-xs text-white/30 mt-2">Salvando rascunho…</p>
+        )}
 
         {/* Actions */}
         <div className="flex gap-3 mt-5">
@@ -74,7 +93,7 @@ export default function WizardShell({
                   : 'bg-pink-500 hover:bg-pink-600 text-white shadow-lg shadow-pink-500/20'
               )}
             >
-              {loading ? 'Aguarde...' : nextLabel}
+              {loading ? 'Aguarde…' : nextLabel}
             </button>
           )}
         </div>

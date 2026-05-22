@@ -3,12 +3,12 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Política de Privacidade',
-  description: 'Como o Valentine coleta, usa e protege seus dados pessoais, em conformidade com a LGPD.',
+  description: 'Como o Espaço AmOri coleta, usa e protege seus dados pessoais, em conformidade com a LGPD.',
 }
 
-const LAST_UPDATED = '15 de maio de 2026'
-const CONTACT_EMAIL = 'privacidade@valentine.app'
-const COMPANY = 'Valentine'
+const LAST_UPDATED = '20 de maio de 2026'
+const CONTACT_EMAIL = 'privacidade@espacoamori.com.br'
+const COMPANY = 'Espaço AmOri'
 
 export default function PrivacyPage() {
   return (

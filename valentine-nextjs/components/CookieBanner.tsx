@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 
-const STORAGE_KEY = 'valentine_cookie_consent'
+const STORAGE_KEY = 'espacoamori_cookie_consent'
 
 export type ConsentValue = 'accepted' | 'essential'
 

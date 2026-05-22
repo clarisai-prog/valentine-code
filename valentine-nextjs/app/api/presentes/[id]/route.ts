@@ -1,0 +1,58 @@
+import { z } from 'zod'
+import { NextRequest } from 'next/server'
+import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth'
+import { getPresenteById, updatePresente } from '@/lib/presenteRepository'
+import { errors } from '@/lib/errors'
+import type { Json } from '@/lib/db-types'
+
+const PatchSchema = z.object({
+  nome_criador: z.string().min(1).max(100).optional(),
+  nome_destinatario: z.string().min(1).max(100).optional(),
+  nasc_criador: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/).nullable().optional(),
+  nasc_destinatario: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/).nullable().optional(),
+  signo_criador: z.string().nullable().optional(),
+  signo_destinatario: z.string().nullable().optional(),
+  marco_zero_data: z.string().nullable().optional(),
+  data_especial: z.string().nullable().optional(),
+  data_especial_tipo: z.enum(['tornamos_casal', 'aniversario_casamento', 'data_especial', 'pedido_namoro', 'pedido_casamento']).nullable().optional(),
+  data_especial_motivo: z.string().max(200).nullable().optional(),
+  tipo_presente: z.enum(['relacionamento', 'pedido_surpresa']).nullable().optional(),
+  titulo_presente: z.string().max(200).nullable().optional(),
+  frase_especial: z.string().max(500).nullable().optional(),
+  config_universo: z.record(z.unknown()).optional(),
+  metadados_casal: z.record(z.unknown()).optional(),
+  textos_abertos: z.record(z.unknown()).optional(),
+  carta_texto: z.string().max(5000).nullable().optional(),
+  carta_assinatura: z.string().max(100).nullable().optional(),
+  modulos_ativos: z.record(z.unknown()).optional(),
+  layout_galeria: z.enum(['cartoes', 'stories']).optional(),
+  email_destinatario: z.string().email().nullable().optional(),
+  plano_tipo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+})
+
+export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) => {
+  const user = await requireUser()
+  const { id } = ctx.params as { id: string }
+
+  const presente = await getPresenteById(id)
+  if (!presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden()
+  if (presente.status_ativo) throw errors.badRequest('Presente já ativado não pode ser editado')
+
+  const body = PatchSchema.parse(await req.json())
+  await updatePresente(id, body as Parameters<typeof updatePresente>[1])
+
+  return jsonOk()
+})
+
+export const GET = withApi('presentes:get', async (_req: NextRequest, ctx) => {
+  const user = await requireUser()
+  const { id } = ctx.params as { id: string }
+
+  const presente = await getPresenteById(id)
+  if (!presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden()
+
+  return jsonOk({ presente })
+})

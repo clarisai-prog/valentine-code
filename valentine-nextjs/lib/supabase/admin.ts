@@ -21,7 +21,7 @@ export function supabaseAdmin() {
       detectSessionInUrl: false,
     },
     global: {
-      headers: { 'x-application-name': 'valentine-server-admin' },
+      headers: { 'x-application-name': 'espacoamori-server-admin' },
     },
     db: { schema: 'public' },
   })
