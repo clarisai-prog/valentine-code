@@ -2,7 +2,7 @@ import 'server-only'
 import { Resend } from 'resend'
 import { env } from './env'
 
-const FROM = 'Ori <ori@espacoamori.com.br>'
+const FROM = 'Ori <ori@souori.com>'
 const BASE_URL = env.NEXT_PUBLIC_BASE_URL
 
 // Cliente singleton

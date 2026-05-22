@@ -10,7 +10,7 @@ const Schema = z.object({
   tipo: z.enum(['abertura', 'final']).default('abertura'),
 })
 
-// Gera sugestão de carta usando Claude via API Anthropic
+// Gera sugestão de carta usando Ollama Cloud
 export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) => {
   const user = await requireUser()
   const body = Schema.parse(await req.json())
@@ -19,7 +19,7 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
   if (!presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
 
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const apiKey = process.env.OLLAMA_API_KEY
   if (!apiKey) {
     // Fallback quando não há chave configurada (dev/staging)
     const fallback = body.tipo === 'final'
@@ -45,24 +45,25 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
     ? `Você é Ori, um personagem que ajuda a criar experiências emocionais para casais. Escreva uma carta de encerramento emocionante (máximo 400 palavras) em português brasileiro, com tom íntimo e poético. A carta é do criador para o destinatário, como fechamento de uma experiência especial. Contexto:\n${contexto}\n\nEscreva apenas o texto da carta, sem título nem assinatura.`
     : `Você é Ori, um personagem que ajuda a criar experiências emocionais para casais. Escreva uma carta de abertura emocionante (máximo 400 palavras) em português brasileiro, com tom íntimo e poético. A carta é do criador para o destinatário, será lida no início da experiência. Contexto:\n${contexto}\n\nEscreva apenas o texto da carta, sem título nem assinatura.`
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const model = process.env.OLLAMA_MODEL ?? 'gemma3:27b'
+
+  const res = await fetch('https://ollama.com/api/chat', {
     method: 'POST',
     headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
+      model,
       messages: [{ role: 'user', content: prompt }],
+      stream: false,
     }),
   })
 
   if (!res.ok) throw errors.upstream('Falha ao gerar sugestão')
 
   const data = await res.json()
-  const sugestao = data.content?.[0]?.text ?? ''
+  const sugestao = data.message?.content ?? ''
 
   return jsonOk({ sugestao })
 })

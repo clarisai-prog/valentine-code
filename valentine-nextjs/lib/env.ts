@@ -51,6 +51,10 @@ const envSchema = z.object({
   // Resend (e-mails transacionais — substitui EmailJS)
   RESEND_API_KEY: z.string().min(1).optional(),
 
+  // Ollama Cloud (sugestão de carta por IA)
+  OLLAMA_API_KEY: z.string().optional(),
+  OLLAMA_MODEL: z.string().default('gemma3:27b'),
+
   // Serviços premium
   ASTRONOMY_API_APP_ID: z.string().optional(),
   ASTRONOMY_API_APP_SECRET: z.string().optional(),
