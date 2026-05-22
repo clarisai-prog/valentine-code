@@ -7,8 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { safeNextPath } from '@/lib/safeRedirect'
 
-type Mode = 'login' | 'register'
-type Status = 'idle' | 'loading' | 'login_success' | 'register_success'
+type Mode = 'login' | 'register' | 'forgot'
+type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
 
 // ─── Success overlays ───────────────────────────────────────────────────────
 
@@ -38,6 +38,33 @@ function LoginSuccess({ email, onRedirect }: { email: string; onRedirect: () => 
         <p className="text-white/50 text-sm mt-1">{email}</p>
       </div>
       <p className="text-white/30 text-xs animate-pulse">Redirecionando...</p>
+    </motion.div>
+  )
+}
+
+function ForgotSuccess({ email }: { email: string }) {
+  return (
+    <motion.div
+      key="forgot-success"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex flex-col items-center text-center gap-5 py-2"
+    >
+      <motion.div
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
+        className="text-6xl"
+      >
+        📬
+      </motion.div>
+      <div>
+        <p className="text-white font-bold text-xl">E-mail enviado!</p>
+        <p className="text-white/50 text-sm mt-2">
+          Se <strong className="text-white/70">{email}</strong> tiver uma conta, você receberá o link de redefinição em instantes.
+        </p>
+        <p className="text-white/30 text-xs mt-3">Verifique também a pasta de spam.</p>
+      </div>
     </motion.div>
   )
 }
@@ -86,7 +113,10 @@ function AuthForm() {
 
   const next = safeNextPath(searchParams.get('next'), '/dashboard')
 
-  const [mode, setMode] = useState<Mode>('login')
+  const erro = searchParams.get('erro')
+  const modoParam = searchParams.get('modo')
+
+  const [mode, setMode] = useState<Mode>(modoParam === 'esqueci' ? 'forgot' : 'login')
   const [status, setStatus] = useState<Status>('idle')
   const [successEmail, setSuccessEmail] = useState('')
 
@@ -94,7 +124,7 @@ function AuthForm() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null)
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
 
   function switchMode(to: Mode, info?: string) {
@@ -131,7 +161,7 @@ function AuthForm() {
         setStatus('idle')
         setError(friendlyLoginError(result.error))
       }
-    } else {
+    } else if (mode === 'register') {
       const result = await register(email, password)
       if (result.success) {
         setSuccessEmail(result.email ?? email)
@@ -143,6 +173,18 @@ function AuthForm() {
         } else {
           setError(friendlyRegisterError(result.error))
         }
+      }
+    } else {
+      // forgot
+      try {
+        await import('@/lib/apiClient').then(({ apiFetch }) =>
+          apiFetch('/api/auth/forgot-password', { method: 'POST', body: { email } })
+        )
+        setSuccessEmail(email)
+        setStatus('forgot_success')
+      } catch {
+        setStatus('idle')
+        setError('Não foi possível enviar o e-mail. Tente novamente.')
       }
     }
   }
@@ -163,12 +205,16 @@ function AuthForm() {
               exit={{ opacity: 0 }}
               className="text-center mb-8"
             >
-              <div className="text-5xl mb-3" aria-hidden>💌</div>
+              <div className="text-5xl mb-3" aria-hidden>
+                {mode === 'forgot' ? '🔑' : '💌'}
+              </div>
               <h1 className="text-2xl font-bold text-white">
-                {mode === 'login' ? 'Entrar' : 'Criar conta'}
+                {mode === 'login' ? 'Entrar' : mode === 'register' ? 'Criar conta' : 'Recuperar acesso'}
               </h1>
               <p className="text-white/40 text-sm mt-1">
-                Para salvar e gerenciar suas experiências
+                {mode === 'forgot'
+                  ? 'Enviaremos um link de redefinição para seu e-mail'
+                  : 'Para salvar e gerenciar suas experiências'}
               </p>
             </motion.div>
           ) : null}
@@ -189,6 +235,10 @@ function AuthForm() {
               email={successEmail}
               onStart={() => router.push(next)}
             />
+          )}
+
+          {status === 'forgot_success' && (
+            <ForgotSuccess email={successEmail} />
           )}
 
           {(status === 'idle' || status === 'loading') && (
@@ -225,21 +275,37 @@ function AuthForm() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="sr-only">Senha</span>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  placeholder={mode === 'login' ? 'Sua senha' : 'Senha (mín. 8 caracteres, letras e números)'}
-                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                />
-              </label>
+              {mode !== 'forgot' && (
+                <label className="flex flex-col gap-1">
+                  <span className="sr-only">Senha</span>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    placeholder={mode === 'login' ? 'Sua senha' : 'Senha (mín. 8 caracteres, letras e números)'}
+                    className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
+                  />
+                </label>
+              )}
+
+              {/* Esqueci a senha — só no login */}
+              {mode === 'login' && (
+                <div className="text-right -mt-2">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-white/40 hover:text-pink-300 text-xs transition"
+                    disabled={isLoading}
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+              )}
 
               {/* Confirmar senha — só no cadastro */}
               <AnimatePresence>
@@ -320,7 +386,13 @@ function AuthForm() {
                 {isLoading && (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 )}
-                {isLoading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar conta'}
+                {isLoading
+                  ? 'Aguarde...'
+                  : mode === 'login'
+                  ? 'Entrar'
+                  : mode === 'register'
+                  ? 'Criar conta'
+                  : 'Enviar link de recuperação'}
               </button>
             </motion.form>
           )}
@@ -329,15 +401,43 @@ function AuthForm() {
         {/* Toggle mode — só quando não está em tela de sucesso */}
         {(status === 'idle' || status === 'loading') && (
           <p className="text-center text-white/40 text-sm mt-6">
-            {mode === 'login' ? 'Não tem conta?' : 'Já tem conta?'}{' '}
-            <button
-              type="button"
-              onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-              className="text-pink-300 hover:text-pink-200 transition"
-              disabled={isLoading}
-            >
-              {mode === 'login' ? 'Criar agora' : 'Fazer login'}
-            </button>
+            {mode === 'forgot' ? (
+              <>
+                Lembrou a senha?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="text-pink-300 hover:text-pink-200 transition"
+                  disabled={isLoading}
+                >
+                  Fazer login
+                </button>
+              </>
+            ) : mode === 'login' ? (
+              <>
+                Não tem conta?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className="text-pink-300 hover:text-pink-200 transition"
+                  disabled={isLoading}
+                >
+                  Criar agora
+                </button>
+              </>
+            ) : (
+              <>
+                Já tem conta?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="text-pink-300 hover:text-pink-200 transition"
+                  disabled={isLoading}
+                >
+                  Fazer login
+                </button>
+              </>
+            )}
           </p>
         )}
       </div>

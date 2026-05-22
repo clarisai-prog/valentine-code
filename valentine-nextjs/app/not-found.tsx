@@ -15,10 +15,10 @@ export default function NotFound() {
         Este link pode ter expirado ou nunca existiu. Que tal criar o seu?
       </p>
       <Link
-        href="/create"
+        href="/"
         className="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-full font-semibold transition"
       >
-        Criar minha página
+        Ir para o início
       </Link>
     </main>
   )

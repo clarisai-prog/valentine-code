@@ -16,6 +16,14 @@ export default function AccountSettings() {
   const [deleting, setDeleting] = useState(false)
   const [exporting, setExporting] = useState(false)
 
+  const [showChangePass, setShowChangePass] = useState(false)
+  const [currentPass, setCurrentPass] = useState('')
+  const [newPass, setNewPass] = useState('')
+  const [confirmNewPass, setConfirmNewPass] = useState('')
+  const [changePassError, setChangePassError] = useState<string | null>(null)
+  const [changePassOk, setChangePassOk] = useState(false)
+  const [changingPass, setChangingPass] = useState(false)
+
   async function handleExport() {
     setExporting(true)
     try {
@@ -32,6 +40,30 @@ export default function AccountSettings() {
       alert('Não foi possível exportar os dados. Tente novamente.')
     } finally {
       setExporting(false)
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault()
+    setChangePassError(null)
+    if (newPass !== confirmNewPass) {
+      setChangePassError('As senhas não coincidem')
+      return
+    }
+    setChangingPass(true)
+    try {
+      await apiFetch('/api/auth/change-password', {
+        method: 'POST',
+        body: { currentPassword: currentPass, newPassword: newPass },
+      })
+      setChangePassOk(true)
+      setCurrentPass(''); setNewPass(''); setConfirmNewPass('')
+      setTimeout(() => { setShowChangePass(false); setChangePassOk(false) }, 2000)
+    } catch (err) {
+      const msg = (err as ApiClientError).message ?? 'Erro ao alterar senha'
+      setChangePassError(msg === 'Senha atual incorreta' ? 'Senha atual incorreta' : msg)
+    } finally {
+      setChangingPass(false)
     }
   }
 
@@ -74,6 +106,80 @@ export default function AccountSettings() {
             <p className="text-white/40 text-xs">Baixar JSON com todos seus dados (LGPD Art. 20)</p>
           </div>
         </button>
+
+        {/* Alterar senha */}
+        {!showChangePass ? (
+          <button
+            onClick={() => setShowChangePass(true)}
+            className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 transition"
+          >
+            <span className="text-xl">🔑</span>
+            <div>
+              <p className="text-white text-sm font-medium">Alterar senha</p>
+              <p className="text-white/40 text-xs">Troque sua senha de acesso</p>
+            </div>
+          </button>
+        ) : (
+          <form
+            onSubmit={handleChangePassword}
+            className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-3"
+          >
+            <p className="text-white text-sm font-medium">🔑 Alterar senha</p>
+            {changePassOk && (
+              <p className="text-emerald-400 text-sm">✓ Senha alterada com sucesso!</p>
+            )}
+            <input
+              type="password"
+              required
+              placeholder="Senha atual"
+              value={currentPass}
+              onChange={(e) => { setCurrentPass(e.target.value); setChangePassError(null) }}
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
+              disabled={changingPass}
+              autoComplete="current-password"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              placeholder="Nova senha (mín. 8 caracteres, letras e números)"
+              value={newPass}
+              onChange={(e) => { setNewPass(e.target.value); setChangePassError(null) }}
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
+              disabled={changingPass}
+              autoComplete="new-password"
+            />
+            <input
+              type="password"
+              required
+              placeholder="Confirmar nova senha"
+              value={confirmNewPass}
+              onChange={(e) => { setConfirmNewPass(e.target.value); setChangePassError(null) }}
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
+              disabled={changingPass}
+              autoComplete="new-password"
+            />
+            {changePassError && (
+              <p className="text-red-400 text-xs">{changePassError}</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={changingPass || !currentPass || !newPass || !confirmNewPass}
+                className="flex-1 bg-pink-500 hover:bg-pink-600 disabled:opacity-50 text-white py-2 rounded-xl text-sm font-semibold transition"
+              >
+                {changingPass ? 'Salvando...' : 'Salvar nova senha'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowChangePass(false); setCurrentPass(''); setNewPass(''); setConfirmNewPass(''); setChangePassError(null) }}
+                className="px-4 py-2 rounded-xl bg-white/10 text-white/60 text-sm transition hover:bg-white/15"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Links legais */}
         <div className="flex gap-3 px-1">
