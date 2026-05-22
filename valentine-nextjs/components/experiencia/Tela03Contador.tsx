@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ExperienciaData, ConfigUniverso, MetadadosCasal } from './types'
 import { UNIVERSOS } from '@/lib/universos'
 import type { UniversoId } from '@/lib/universos'
@@ -69,9 +69,12 @@ export default function Tela03Contador({ data, onContinuar }: Props) {
   const moduloNome = universoId ? (NOME_MODULO[universoId] ?? 'Estamos juntos há') : 'Estamos juntos há'
   const temCuriosidades = (presente.plano_tipo ?? 1) >= 2 && (presente.modulos_ativos as Record<string, unknown>)?.curiosidades_data !== false
 
-  const dataBase = presente.marco_zero_data
-    ? new Date(presente.marco_zero_data + 'T' + (meta.horario_encontro ?? '12:00:00'))
-    : null
+  const dataBase = useMemo(
+    () => presente.marco_zero_data
+      ? new Date(presente.marco_zero_data + 'T' + (meta.horario_encontro ?? '12:00:00'))
+      : null,
+    [presente.marco_zero_data, meta.horario_encontro]
+  )
 
   const [tempo, setTempo] = useState<TempoJuntos | null>(dataBase ? calcularTempo(dataBase) : null)
 
@@ -79,7 +82,7 @@ export default function Tela03Contador({ data, onContinuar }: Props) {
     if (!dataBase) return
     const t = setInterval(() => setTempo(calcularTempo(dataBase)), 1000)
     return () => clearInterval(t)
-  }, [dataBase]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dataBase])
 
   const dataFormatada = dataBase
     ? dataBase.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })

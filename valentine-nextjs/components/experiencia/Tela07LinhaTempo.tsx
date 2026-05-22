@@ -1,6 +1,6 @@
 'use client'
 
-import type { ExperienciaData, ConfigUniverso, LinhaTempoRow } from './types'
+import type { ExperienciaData, ConfigUniverso } from './types'
 import { UNIVERSOS } from '@/lib/universos'
 import type { UniversoId } from '@/lib/universos'
 

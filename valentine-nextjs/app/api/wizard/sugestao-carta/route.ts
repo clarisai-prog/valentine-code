@@ -28,7 +28,6 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
     return jsonOk({ sugestao: fallback })
   }
 
-  const metadados = (presente.metadados_casal as Record<string, unknown>) ?? {}
   const textos = (presente.textos_abertos as Record<string, unknown>) ?? {}
   const universo = (presente.config_universo as Record<string, unknown>) ?? {}
 

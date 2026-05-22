@@ -4,7 +4,6 @@ import { useState } from 'react'
 import type { ExperienciaData, FotoRow, ConfigUniverso } from './types'
 import { UNIVERSOS } from '@/lib/universos'
 import type { UniversoId } from '@/lib/universos'
-import { cn } from '@/lib/utils'
 
 interface Props {
   data: ExperienciaData

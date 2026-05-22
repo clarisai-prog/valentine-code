@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { ExperienciaData, ConfigUniverso, ModulosAtivos } from './types'
+import type { ExperienciaData, ConfigUniverso } from './types'
 import { UNIVERSOS } from '@/lib/universos'
 import type { UniversoId } from '@/lib/universos'
 

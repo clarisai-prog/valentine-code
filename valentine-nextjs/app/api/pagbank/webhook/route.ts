@@ -7,7 +7,6 @@ import {
   activatePresente,
   getPresenteById,
   updatePresente,
-  JOGO_PRECOS,
 } from '@/lib/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendE1ConfirmacaoPagamento } from '@/lib/email'

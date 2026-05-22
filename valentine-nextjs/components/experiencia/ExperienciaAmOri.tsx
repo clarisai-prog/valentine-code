@@ -37,13 +37,13 @@ type TelaId =
 
 export default function ExperienciaAmOri({ data, linkHash }: Props) {
   const { presente, fotos, playlist, linha_tempo } = data
-  const modulos = (presente.modulos_ativos as ModulosAtivos) ?? {}
   const config = (presente.config_universo as ConfigUniverso) ?? {}
   const universoId = config.universo_principal as UniversoId | undefined
   const universo = universoId ? UNIVERSOS[universoId] : null
   const primaryColor = universo?.paleta.botoes ?? '#ec4899'
 
   const telas = useMemo<TelaId[]>(() => {
+    const modulos = (presente.modulos_ativos as ModulosAtivos) ?? {}
     const list: TelaId[] = ['tela01']
 
     if (presente.carta_texto) list.push('tela02')
@@ -58,7 +58,7 @@ export default function ExperienciaAmOri({ data, linkHash }: Props) {
     list.push('tela12')
 
     return list
-  }, [presente, modulos, playlist, fotos, linha_tempo, data.proposta])
+  }, [presente, playlist, fotos, linha_tempo, data.proposta])
 
   const [telaIdx, setTelaIdx] = useState(0)
   const telaAtual = telas[telaIdx]

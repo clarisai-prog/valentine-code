@@ -4,7 +4,6 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth'
 import { getPresenteById, updatePresente } from '@/lib/presenteRepository'
 import { errors } from '@/lib/errors'
-import type { Json } from '@/lib/db-types'
 
 const PatchSchema = z.object({
   nome_criador: z.string().min(1).max(100).optional(),

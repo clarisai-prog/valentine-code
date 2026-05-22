@@ -27,7 +27,6 @@ export const PATCH = withApi('presente:email-destinatario', async (req: NextRequ
 
   // Envia link + código por e-mail para o destinatário
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://espacoamori.com.br'
     await sendE8LinkDestinatario({
       destinatarioEmail: email,
       linkHash: link_hash,

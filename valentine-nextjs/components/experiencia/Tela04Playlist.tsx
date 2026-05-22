@@ -39,10 +39,6 @@ function getEmbedUrl(config: PlaylistConfig): string | null {
   return null
 }
 
-function isSpotify(url: string) {
-  return url.includes('spotify.com')
-}
-
 export default function Tela04Playlist({ data, onContinuar }: Props) {
   const { presente, playlist } = data
   const config = (presente.config_universo as ConfigUniverso) ?? {}

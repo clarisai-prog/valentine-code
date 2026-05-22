@@ -3,7 +3,6 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth'
 import { createPresente, getPresentesByUsuario } from '@/lib/presenteRepository'
-import { errors } from '@/lib/errors'
 
 const CreateSchema = z.object({
   nome_criador: z.string().min(1).max(100),
