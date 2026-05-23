@@ -47,8 +47,11 @@ const config: Config = {
 
       // ── TIPOGRAFIA — espelha typography.* do DESIGN.md ─────────────
       fontFamily: {
-        sans:    ['Geist', 'system-ui', 'sans-serif'],
-        romantic: ['Playfair Display', 'Georgia', 'serif'],
+        sans:     ['Geist', 'system-ui', 'sans-serif'],
+        display:  ['var(--font-playfair)', 'Playfair Display', 'Georgia', 'serif'],
+        body:     ['var(--font-poppins)', 'Poppins', 'system-ui', 'sans-serif'],
+        accent:   ['var(--font-dancing)', 'Dancing Script', 'cursive'],
+        romantic: ['var(--font-playfair)', 'Playfair Display', 'Georgia', 'serif'],
       },
       fontSize: {
         'display': ['3.5rem',  { lineHeight: '1.1',  letterSpacing: '-0.04em', fontWeight: '800' }],
@@ -59,6 +62,10 @@ const config: Config = {
         'body-md': ['1rem',    { lineHeight: '1.6',  fontWeight: '400' }],
         'body-sm': ['0.875rem',{ lineHeight: '1.5',  fontWeight: '400' }],
         'label':   ['0.75rem', { lineHeight: '1.2',  letterSpacing: '0.06em', fontWeight: '600' }],
+        'hero':    ['3rem',    { lineHeight: '1.1',  fontWeight: '400' }],
+        'hero-lg': ['3.25rem', { lineHeight: '1.1',  fontWeight: '400' }],
+        'section': ['2rem',    { lineHeight: '1.2',  fontWeight: '600' }],
+        'quote':   ['1.375rem',{ lineHeight: '1.5',  fontWeight: '400' }],
       },
 
       // ── ESPAÇAMENTO — espelha spacing.* do DESIGN.md ────────────
@@ -147,6 +154,16 @@ const config: Config = {
         },
       },
 
+      // ── Z-INDEX ──────────────────────────────────────
+      zIndex: {
+        'base': '0',
+        'section': '10',
+        'decor': '20',
+        'card': '30',
+        'illustration': '40',
+        'nav': '50',
+      },
+
       // ── BACKDROP BLUR ─────────────────────────────────
       backdropBlur: {
         'glass':  '20px',
@@ -163,6 +180,13 @@ const config: Config = {
         'glow-gold':   '0 0 24px rgba(212, 168, 83, 0.5)',
         'card':        '0 4px 24px rgba(0, 0, 0, 0.4)',
         'modal':       '0 24px 80px rgba(0, 0, 0, 0.6)',
+        // Page-info.md mapped shadows
+        'card-hover-pi': '0 8px 24px rgba(26, 26, 46, 0.10)',
+        'polaroid':      '4px 8px 16px rgba(26, 26, 46, 0.15)',
+        'robot':         '0 12px 24px -4px rgba(46, 44, 94, 0.20)',
+        'cta':           '0 4px 12px rgba(209, 138, 158, 0.30)',
+        'badge':         '0 2px 4px rgba(209, 138, 158, 0.30)',
+        'avatar':        '0 4px 8px rgba(26, 26, 46, 0.08)',
       },
 
       // ── MAX WIDTH ──────────────────────────────────────
