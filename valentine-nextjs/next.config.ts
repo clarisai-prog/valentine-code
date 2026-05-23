@@ -43,10 +43,20 @@ const securityHeaders = [
   { key: 'Content-Security-Policy', value: csp },
 ]
 
+const landingUrl = process.env.LANDING_URL || 'https://espacoamori.com'
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+
+  redirects: async () => [
+    {
+      source: '/',
+      destination: landingUrl,
+      permanent: false,
+    },
+  ],
 
   headers: async () => [
     { source: '/(.*)', headers: securityHeaders },
