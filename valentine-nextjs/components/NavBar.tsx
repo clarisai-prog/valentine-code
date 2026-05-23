@@ -1,20 +1,21 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { Menu, X, Heart } from 'lucide-react'
 
+const LANDING_URL = 'https://www.espacoamori.com'
+
 export default function NavBar() {
   const { authenticated, email, loading, logout } = useAuth()
-  const router = useRouter()
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   async function handleLogout() {
     await logout()
-    router.push('/')
+    window.location.href = LANDING_URL
   }
 
   const isExperience = pathname?.startsWith('/p/')
@@ -32,12 +33,12 @@ export default function NavBar() {
       className="fixed top-0 left-0 right-0 z-nav h-16 flex items-center justify-between px-6 md:px-12 backdrop-blur-glass bg-glass-mid border-b border-glass-border"
       aria-label="Navegação principal"
     >
-      <Link href="/" className="flex items-center gap-1 font-display text-xl md:text-2xl font-semibold text-on-surface tracking-tight">
+      <a href={LANDING_URL} className="flex items-center gap-1 font-display text-xl md:text-2xl font-semibold text-on-surface tracking-tight">
         Espaço AmOri
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 text-accent -mt-3">
           <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z" />
         </svg>
-      </Link>
+      </a>
 
       {/* Desktop links */}
       <div className="hidden md:flex items-center gap-8">

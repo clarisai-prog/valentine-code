@@ -23,7 +23,7 @@ const csp = [
   `img-src 'self' data: blob: ${supabaseOrigin} https://api.qrserver.com https://res.cloudinary.com`,
   `media-src 'self' blob: ${supabaseOrigin} https://res.cloudinary.com`,
   "font-src 'self' https://fonts.gstatic.com data:",
-  `connect-src 'self' ${supabaseOrigin}`,
+  `connect-src 'self' ${supabaseOrigin} https://www.espacoamori.com https://espacoamori.com`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

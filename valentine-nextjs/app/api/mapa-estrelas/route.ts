@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
+import { getClientIp } from '@/lib/http'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
 export const maxDuration = 30
 
@@ -74,10 +76,17 @@ async function persistirImagem(
 }
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req)
+  // 20 chamadas por IP por hora — protege quota da AstronomyAPI (paga por chamada)
+  enforceRateLimit(`mapa-estrelas:ip:${ip}`, 20, 60 * 60 * 1000)
+
   const presenteId = req.nextUrl.searchParams.get('presente_id')
   if (!presenteId) {
     return NextResponse.json({ error: 'presente_id obrigatório' }, { status: 400 })
   }
+
+  // Rate limit por presente_id — cache já evita chamadas repetidas, mas previne bursts
+  enforceRateLimit(`mapa-estrelas:presente:${presenteId}`, 5, 60 * 1000)
 
   const db = supabaseAdmin()
 
