@@ -7,7 +7,7 @@ interface Props {
 export default function OriPanel({ message }: Props) {
   return (
     <div
-      className="relative rounded-2xl p-6 pt-8"
+      className="relative rounded-t-2xl p-6 pt-8"
       style={{
         backgroundColor: 'var(--wiz-ori-bg, #EDE8F5)',
         position: 'sticky',
