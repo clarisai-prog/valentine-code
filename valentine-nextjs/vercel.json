@@ -17,6 +17,26 @@
     "app/api/crons/aniversario-destinatario/route.ts": { "maxDuration": 60 },
     "app/api/crons/limpar-rascunhos/route.ts": { "maxDuration": 60 }
   },
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "valentine-code-seven\\.vercel\\.app" }],
+      "destination": "https://app.espacoamori.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "valentine-code-git-main-claris-projects-85988dc4\\.vercel\\.app" }],
+      "destination": "https://app.espacoamori.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "valentine-code-m5lchzsth-claris-projects-85988dc4\\.vercel\\.app" }],
+      "destination": "https://app.espacoamori.com/$1",
+      "permanent": true
+    }
+  ],
   "crons": [
     { "path": "/api/crons/avisos-expiracao",        "schedule": "0 9 * * *"   },
     { "path": "/api/crons/rascunhos-abandonados",   "schedule": "0 10 * * *"  },
