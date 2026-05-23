@@ -7,7 +7,18 @@ import { createServerClient } from '@supabase/ssr'
 //
 // O middleware é leve: só faz um getUser() que valida o JWT contra o Auth Server
 // e regrava os cookies se o token foi rotacionado. Não introduz I/O de DB.
+const CANONICAL_HOST = 'app.espacoamori.com'
+
 export async function middleware(request: NextRequest) {
+  const host = request.headers.get('host') ?? ''
+  if (process.env.NODE_ENV === 'production' && host.endsWith('.vercel.app')) {
+    const url = request.nextUrl.clone()
+    url.host = CANONICAL_HOST
+    url.protocol = 'https:'
+    url.port = ''
+    return NextResponse.redirect(url, { status: 301 })
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
