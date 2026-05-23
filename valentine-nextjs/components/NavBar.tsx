@@ -20,13 +20,13 @@ export default function NavBar() {
 
   const isExperience = pathname?.startsWith('/p/')
   const isWizard = pathname?.startsWith('/criar')
-  if (isExperience || isWizard) return null
+  if (isExperience || isWizard || pathname?.startsWith('/dashboard')) return null
 
   const navLinks = [
-    { label: 'Como funciona', href: '#como-funciona' },
-    { label: 'Universos', href: '#universos' },
-    { label: 'Inspirações', href: '#inspiracoes' },
-    { label: 'Preços', href: '#precos' },
+    { label: 'Como funciona', href: `${LANDING_URL}#como-funciona` },
+    { label: 'Universos', href: `${LANDING_URL}#universos` },
+    { label: 'Inspirações', href: `${LANDING_URL}#inspiracoes` },
+    { label: 'Preços', href: `${LANDING_URL}#precos` },
   ]
 
   return (
