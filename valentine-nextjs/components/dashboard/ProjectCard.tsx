@@ -30,7 +30,6 @@ export default function ProjectCard({ data, onRefresh }: Props) {
   const [deleting, setDeleting] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
-  // window.location.origin é seguro em useState lazy + client component.
   const [origin] = useState(() => (typeof window === 'undefined' ? '' : window.location.origin))
   const url = `${origin}/p/${data.slug}`
 
@@ -54,16 +53,23 @@ export default function ProjectCard({ data, onRefresh }: Props) {
 
   return (
     <>
-      <article className="glass rounded-2xl p-6 flex flex-col gap-4">
+      <article
+        className="rounded-2xl p-6 flex flex-col gap-4"
+        style={{
+          backgroundColor: 'var(--wiz-card)',
+          border: '1px solid var(--wiz-border)',
+          boxShadow: '0 2px 16px rgba(0,0,0,0.05)',
+        }}
+      >
         <header className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xl" aria-hidden>{THEME_EMOJI[data.theme] ?? '💌'}</span>
-              <h3 className="text-white font-semibold">
+              <h3 className="font-semibold" style={{ color: 'var(--wiz-text)' }}>
                 {data.senderName} → {data.recipientName}
               </h3>
             </div>
-            <p className="text-white/30 text-xs mt-1">
+            <p className="text-xs mt-1" style={{ color: 'var(--wiz-muted)' }}>
               Criado em {new Date(data.createdAt).toLocaleDateString('pt-BR')}
             </p>
           </div>
@@ -71,9 +77,8 @@ export default function ProjectCard({ data, onRefresh }: Props) {
             onClick={handleDelete}
             disabled={deleting}
             aria-label={confirming ? 'Confirmar exclusão' : 'Excluir projeto'}
-            className={`text-xl flex-shrink-0 transition ${
-              confirming ? 'text-red-400' : 'text-white/20 hover:text-red-400'
-            } disabled:opacity-30`}
+            className="text-xl flex-shrink-0 transition disabled:opacity-30"
+            style={{ color: confirming ? '#EF4444' : 'var(--wiz-border)' }}
           >
             {deleting ? '...' : confirming ? '!' : '×'}
           </button>
@@ -91,13 +96,15 @@ export default function ProjectCard({ data, onRefresh }: Props) {
             href={`/p/${data.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 text-center text-sm border border-white/20 text-white/60 hover:text-white rounded-xl py-2 transition"
+            className="flex-1 text-center text-sm rounded-xl py-2.5 border transition hover:opacity-80"
+            style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
           >
             Ver
           </a>
           <button
             onClick={() => setShowShare(true)}
-            className="flex-1 text-sm bg-pink-500/80 hover:bg-pink-500 text-white rounded-xl py-2 transition"
+            className="flex-1 text-sm rounded-xl py-2.5 text-white transition hover:-translate-y-0.5"
+            style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 12px rgba(201,122,142,0.30)' }}
           >
             Compartilhar
           </button>
@@ -117,9 +124,15 @@ export default function ProjectCard({ data, onRefresh }: Props) {
 
 function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="bg-white/5 rounded-xl px-3 py-2">
-      <p className="text-white/40 text-xs">{label}</p>
-      <p className={`text-sm font-semibold mt-0.5 ${highlight ? 'text-pink-300' : 'text-white/80'}`}>
+    <div
+      className="rounded-xl px-3 py-2"
+      style={{
+        backgroundColor: highlight ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+        border: `1px solid ${highlight ? 'var(--wiz-rose)' : 'var(--wiz-border)'}`,
+      }}
+    >
+      <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{label}</p>
+      <p className="text-sm font-semibold mt-0.5" style={{ color: highlight ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>
         {value}
       </p>
     </div>

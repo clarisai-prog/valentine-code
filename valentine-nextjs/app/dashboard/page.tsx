@@ -48,16 +48,20 @@ export default function DashboardPage() {
   // Loading inicial — skeleton evita CLS.
   if (authLoading || (loading && projects.length === 0)) {
     return (
-      <main className="min-h-screen pb-32 px-4 pt-12 max-w-2xl mx-auto" aria-busy>
-        <div className="h-9 w-48 bg-white/10 rounded animate-pulse mb-8" />
+      <main
+        className="wizard-theme min-h-screen pb-32 px-4 pt-12 max-w-2xl mx-auto"
+        style={{ backgroundColor: 'var(--wiz-bg)' }}
+        aria-busy
+      >
+        <div className="h-9 w-48 rounded animate-pulse mb-8" style={{ backgroundColor: 'var(--wiz-border)' }} />
         <div className="grid grid-cols-2 gap-3 mb-8">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 bg-white/5 rounded-2xl animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ backgroundColor: 'var(--wiz-input-bg)' }} />
           ))}
         </div>
         <div className="flex flex-col gap-5">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-48 bg-white/5 rounded-2xl animate-pulse" />
+            <div key={i} className="h-48 rounded-2xl animate-pulse" style={{ backgroundColor: 'var(--wiz-input-bg)' }} />
           ))}
         </div>
       </main>
@@ -69,11 +73,19 @@ export default function DashboardPage() {
   const totalSongs = projects.reduce((acc, p) => acc + p.lovedSongsCount, 0)
 
   return (
-    <main className="min-h-screen pb-32 px-4 pt-12 max-w-2xl mx-auto">
+    <main
+      className="wizard-theme min-h-screen pb-32 px-4 pt-12 max-w-2xl mx-auto"
+      style={{ backgroundColor: 'var(--wiz-bg)' }}
+    >
       <header className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-          <p className="text-white/40 text-sm mt-1">
+          <h1
+            className="font-display font-bold text-3xl"
+            style={{ color: 'var(--wiz-text)' }}
+          >
+            Dashboard
+          </h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>
             {projects.length} {projects.length === 1 ? 'experiência' : 'experiências'}
           </p>
         </div>
@@ -82,13 +94,15 @@ export default function DashboardPage() {
             onClick={() => refresh()}
             disabled={refreshing}
             aria-label="Atualizar"
-            className="text-sm border border-white/20 text-white/50 hover:text-white px-3 py-2 rounded-xl transition disabled:opacity-50"
+            className="text-sm px-3 py-2 rounded-xl border transition disabled:opacity-50 hover:opacity-80"
+            style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-card)' }}
           >
             {refreshing ? '...' : 'Atualizar'}
           </button>
           <Link
-            href="/create"
-            className="text-sm bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-xl transition"
+            href="/criar"
+            className="text-sm text-white px-4 py-2 rounded-xl transition hover:-translate-y-0.5"
+            style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 12px rgba(201,122,142,0.30)' }}
           >
             + Nova
           </Link>
@@ -98,7 +112,8 @@ export default function DashboardPage() {
       {error && error !== 'unauthenticated' && (
         <div
           role="alert"
-          className="mb-6 bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-3 text-red-200 text-sm"
+          className="mb-6 rounded-xl px-4 py-3 text-sm"
+          style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA', color: '#B91C1C' }}
         >
           Não foi possível carregar agora. {error}{' '}
           <button onClick={() => refresh()} className="underline ml-1">

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import WizardShell from './WizardShell'
 import type { WizardData } from '@/hooks/useWizard'
 import { PLANO_PRECOS, JOGO_PRECOS } from '@/lib/presenteConfig'
-import { cn } from '@/lib/utils'
 
 interface Props {
   data: WizardData
@@ -49,6 +48,12 @@ const PLANOS = [
     recursos: ['Tudo do Universo', 'Mapa estelar', 'Proposta Sim/Não', 'Carta lacrada premium'],
   },
 ]
+
+const inputStyle = {
+  backgroundColor: 'var(--wiz-input-bg)',
+  borderColor: 'var(--wiz-border)',
+  color: 'var(--wiz-text)',
+}
 
 export default function Step6Checkout({ data, update, presenteId, onBack, saving }: Props) {
   const [fase, setFase] = useState<Fase>('plano')
@@ -103,10 +108,8 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
 
       if (metodo === 'pix' && json.qr_code) {
         setPixData({ qr_code: json.qr_code, qr_code_text: json.qr_code_text, transacao_id: json.transacao_id })
-        // Inicia polling para verificar pagamento
         pollPagamento(json.transacao_id)
       } else if (metodo === 'cartao' && json.status === 'PAID') {
-        // Cartão aprovado imediatamente
         const conf = await buscarConfirmacao(json.transacao_id)
         if (conf) { setConfirmacao(conf); setFase('confirmacao') }
       }
@@ -132,7 +135,7 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
     let tentativas = 0
     const timer = setInterval(async () => {
       tentativas++
-      if (tentativas > 60) { clearInterval(timer); return } // 5 minutos
+      if (tentativas > 60) { clearInterval(timer); return }
       const conf = await buscarConfirmacao(transacaoId)
       if (conf) {
         clearInterval(timer)
@@ -144,58 +147,90 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
 
   const origemBase = typeof window !== 'undefined' ? window.location.origin : ''
 
-  // ── Fase: seleção de plano ──────────────────────────────────────────────────
+  // ── Fase: seleção de plano ─────────────────────────────────────────────────
   if (fase === 'plano') {
     return (
       <WizardShell
-        step={6}
-        totalSteps={6}
+        step={9}
+        totalSteps={8}
         oriMessage="Quase lá! Escolha o plano que vai fazer a experiência de vocês durar."
         onBack={onBack}
         onNext={() => setFase('pagamento')}
         nextLabel="Ir para pagamento →"
         saving={saving}
       >
-        <h2 className="text-xl font-bold text-white mb-6">Escolha o plano</h2>
+        <div className="mb-6">
+          <h2
+            className="font-display font-bold"
+            style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
+          >
+            Escolha o{' '}
+            <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
+              plano
+            </span>
+          </h2>
+        </div>
+
         <div className="space-y-3">
-          {PLANOS.map((p) => (
-            <button
-              key={p.tipo}
-              onClick={() => update({ plano_tipo: p.tipo })}
-              className={cn(
-                'w-full text-left rounded-xl border p-4 transition',
-                data.plano_tipo === p.tipo
-                  ? 'border-pink-500 bg-pink-500/10'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10'
-              )}
-            >
-              <div className="flex justify-between items-start mb-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">{p.nome}</span>
-                  {p.badge && (
-                    <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full">
-                      {p.badge}
+          {PLANOS.map((p) => {
+            const selected = data.plano_tipo === p.tipo
+            return (
+              <button
+                key={p.tipo}
+                onClick={() => update({ plano_tipo: p.tipo })}
+                className="w-full text-left rounded-2xl border-2 p-4 transition-all duration-150 hover:-translate-y-0.5"
+                style={{
+                  borderColor: selected ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                  backgroundColor: selected ? 'var(--wiz-rose-light)' : 'var(--wiz-card)',
+                  boxShadow: selected
+                    ? '0 4px 16px rgba(201,122,142,0.20)'
+                    : '0 2px 8px rgba(0,0,0,0.04)',
+                }}
+              >
+                <div className="flex justify-between items-start mb-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="font-semibold text-sm"
+                      style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+                    >
+                      {p.nome}
                     </span>
-                  )}
+                    {p.badge && (
+                      <span
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style={{
+                          backgroundColor: selected ? 'var(--wiz-rose)' : 'var(--wiz-rose-light)',
+                          color: selected ? '#FFFFFF' : 'var(--wiz-rose-dark)',
+                        }}
+                      >
+                        {p.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-right ml-2 flex-shrink-0">
+                    <span
+                      className="text-lg font-bold"
+                      style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+                    >
+                      R$ {p.preco}
+                    </span>
+                    <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{p.validade}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-lg font-bold text-white">R$ {p.preco}</span>
-                  <p className="text-xs text-white/40">{p.validade}</p>
-                </div>
-              </div>
-              <p className="text-xs text-white/40 mb-2">{p.microcopy}</p>
-              <ul className="space-y-0.5">
-                {p.recursos.map((r) => (
-                  <li key={r} className="text-xs text-white/50 flex items-center gap-1">
-                    <span className="text-green-400">✓</span> {r}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs text-purple-400 mt-2">
-                + Jogo Temático por R$ {JOGO_PRECOS[p.tipo]} (add-on opcional)
-              </p>
-            </button>
-          ))}
+                <p className="text-xs mb-2" style={{ color: 'var(--wiz-muted)' }}>{p.microcopy}</p>
+                <ul className="space-y-0.5">
+                  {p.recursos.map((r) => (
+                    <li key={r} className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
+                      <span style={{ color: 'var(--wiz-rose)' }}>✓</span> {r}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs mt-2" style={{ color: 'var(--wiz-rose-dark)', opacity: 0.8 }}>
+                  + Jogo Temático por R$ {JOGO_PRECOS[p.tipo]} (add-on opcional)
+                </p>
+              </button>
+            )
+          })}
         </div>
       </WizardShell>
     )
@@ -205,41 +240,56 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
   if (fase === 'pagamento') {
     return (
       <WizardShell
-        step={6}
-        totalSteps={6}
+        step={9}
+        totalSteps={8}
         oriMessage="Finalizando seu universo…"
         onBack={() => setFase('plano')}
         onNext={iniciarPagamento}
-        nextLabel={loading ? 'Processando…' : `Finalizar e criar →`}
+        nextLabel={loading ? 'Processando…' : 'Finalizar e criar →'}
         loading={loading}
         nextDisabled={!taxId || (metodo === 'cartao' && (!cardNumber || !cardName || !cardExpiry || !cardCvv))}
         saving={saving}
       >
-        <h2 className="text-xl font-bold text-white mb-2">Pagamento</h2>
-        <p className="text-sm text-white/50 mb-6">
-          Plano {planoSelecionado.nome} — R$ {planoSelecionado.preco}
-        </p>
+        <div className="mb-6">
+          <h2
+            className="font-display font-bold"
+            style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
+          >
+            Pagamento
+          </h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>
+            Plano {planoSelecionado.nome} — R$ {planoSelecionado.preco}
+          </p>
+        </div>
 
         <div className="space-y-4">
           {/* Método */}
           <div className="grid grid-cols-2 gap-2">
-            {(['pix', 'cartao'] as Metodo[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMetodo(m)}
-                className={cn(
-                  'rounded-xl py-3 text-sm font-medium transition',
-                  metodo === m ? 'bg-pink-500 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10'
-                )}
-              >
-                {m === 'pix' ? '⚡ Pix (imediato)' : '💳 Cartão de crédito'}
-              </button>
-            ))}
+            {(['pix', 'cartao'] as Metodo[]).map((m) => {
+              const sel = metodo === m
+              return (
+                <button
+                  key={m}
+                  onClick={() => setMetodo(m)}
+                  className="rounded-xl py-3 text-sm font-medium border transition-all duration-150 min-h-[44px]"
+                  style={{
+                    backgroundColor: sel ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                    borderColor:     sel ? 'var(--wiz-rose)'       : 'var(--wiz-border)',
+                    color:           sel ? 'var(--wiz-rose-dark)'  : 'var(--wiz-muted)',
+                    fontWeight:      sel ? 600 : 400,
+                  }}
+                >
+                  {m === 'pix' ? '⚡ Pix (imediato)' : '💳 Cartão de crédito'}
+                </button>
+              )
+            })}
           </div>
 
           {/* CPF/CNPJ */}
           <div>
-            <label className="block text-sm text-white/60 mb-1">CPF ou CNPJ</label>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
+              CPF ou CNPJ
+            </label>
             <input
               type="text"
               inputMode="numeric"
@@ -247,7 +297,10 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
               maxLength={18}
               value={taxId}
               onChange={(e) => setTaxId(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+              className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+              style={inputStyle}
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
           </div>
 
@@ -264,7 +317,10 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
                   const v = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim()
                   setCardNumber(v)
                 }}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+                className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                style={inputStyle}
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
               />
               <input
                 type="text"
@@ -272,7 +328,10 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
                 maxLength={60}
                 value={cardName}
                 onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+                className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                style={inputStyle}
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -285,7 +344,10 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
                     const v = e.target.value.replace(/\D/g, '').replace(/^(\d{2})(\d)/, '$1/$2')
                     setCardExpiry(v)
                   }}
-                  className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+                  className="rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                  style={inputStyle}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                 />
                 <input
                   type="text"
@@ -294,7 +356,10 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
                   maxLength={4}
                   value={cardCvv}
                   onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ''))}
-                  className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+                  className="rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                  style={inputStyle}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                 />
               </div>
             </div>
@@ -302,8 +367,11 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
 
           {/* QR Code Pix (após gerar) */}
           {pixData && (
-            <div className="bg-white/5 rounded-xl p-4 text-center space-y-3">
-              <p className="text-sm text-white/60">Escaneie o QR Code no seu banco</p>
+            <div
+              className="rounded-xl p-4 text-center space-y-3"
+              style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
+            >
+              <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>Escaneie o QR Code no seu banco</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={pixData.qr_code}
@@ -312,20 +380,23 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
               />
               <button
                 onClick={() => copiar(pixData.qr_code_text, 'link')}
-                className="text-xs text-pink-400 hover:text-pink-300"
+                className="text-xs transition"
+                style={{ color: 'var(--wiz-rose)' }}
               >
                 {copiado === 'link' ? 'Copiado!' : 'Copiar código Pix'}
               </button>
-              <p className="text-xs text-white/30 animate-pulse">Aguardando confirmação…</p>
+              <p className="text-xs animate-pulse" style={{ color: 'var(--wiz-muted)' }}>
+                Aguardando confirmação…
+              </p>
             </div>
           )}
 
-          {error && <p className="text-sm text-red-400 text-center">{error}</p>}
+          {error && <p className="text-sm text-red-500 text-center">{error}</p>}
 
-          <p className="text-xs text-white/30 text-center leading-relaxed">
+          <p className="text-xs text-center leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
             🔒 Pagamento 100% seguro. Após confirmação, seu link e código ficam disponíveis em menos de 1 minuto.
           </p>
-          <p className="text-xs text-white/20 text-center">
+          <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)', opacity: 0.6 }}>
             Satisfação garantida. Se não gostar, entre em contato em até 7 dias.
           </p>
         </div>
@@ -338,50 +409,70 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
     const linkPublico = `${origemBase}/p/${confirmacao.link_hash}`
 
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-4 pb-32">
+      <div
+        className="wizard-theme min-h-screen flex flex-col items-center justify-center px-4 pb-32"
+        style={{ backgroundColor: 'var(--wiz-bg)' }}
+      >
         <div className="w-full max-w-xl text-center space-y-6">
           {/* Celebração */}
           <div className="text-6xl">🎉</div>
           <div>
-            <h1 className="text-2xl font-bold text-white mb-2">
-              O universo de vocês está pronto!
+            <h1
+              className="font-display font-bold mb-2"
+              style={{ fontSize: 'clamp(1.4rem, 3vw, 2rem)', color: 'var(--wiz-text)' }}
+            >
+              O universo de vocês está{' '}
+              <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
+                pronto!
+              </span>
             </h1>
-            <p className="text-white/50 text-sm">
+            <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
               Ori enviou o link e o código por e-mail. Aqui estão:
             </p>
           </div>
 
           {/* Link */}
-          <div className="glass rounded-2xl p-5 space-y-2">
-            <p className="text-xs text-white/40">Seu link</p>
-            <p className="text-white font-mono text-sm break-all">{linkPublico}</p>
+          <div
+            className="rounded-2xl p-5 space-y-2 text-left"
+            style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)', boxShadow: '0 4px 24px rgba(201,122,142,0.10)' }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+              Seu link
+            </p>
+            <p className="font-mono text-sm break-all" style={{ color: 'var(--wiz-text)' }}>{linkPublico}</p>
             <button
               onClick={() => copiar(linkPublico, 'link')}
-              className="text-xs text-pink-400 hover:text-pink-300"
+              className="text-xs transition"
+              style={{ color: 'var(--wiz-rose)' }}
             >
               {copiado === 'link' ? '✓ Copiado!' : 'Copiar link'}
             </button>
           </div>
 
           {/* Código */}
-          <div className="glass rounded-2xl p-5 space-y-2">
-            <p className="text-xs text-white/40">Código de acesso</p>
-            <div className="flex items-center justify-center gap-3">
-              <p className="text-white font-mono text-xl tracking-widest">
-                {codigoRevelado ? confirmacao.codigo_protecao : '● ● ● ● ● ● ● ●'}
-              </p>
-            </div>
+          <div
+            className="rounded-2xl p-5 space-y-2"
+            style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)', boxShadow: '0 4px 24px rgba(201,122,142,0.10)' }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+              Código de acesso
+            </p>
+            <p className="font-mono text-xl tracking-widest" style={{ color: 'var(--wiz-text)' }}>
+              {codigoRevelado ? confirmacao.codigo_protecao : '● ● ● ● ● ● ● ●'}
+            </p>
             <div className="flex justify-center gap-4">
               <button
                 onClick={() => setCodigoRevelado(!codigoRevelado)}
-                className="text-xs text-white/40 hover:text-white/70"
+                className="text-xs transition"
+                style={{ color: 'var(--wiz-muted)' }}
               >
                 {codigoRevelado ? 'Ocultar' : 'Revelar'}
               </button>
               {codigoRevelado && (
                 <button
                   onClick={() => copiar(confirmacao.codigo_protecao, 'codigo')}
-                  className="text-xs text-pink-400 hover:text-pink-300"
+                  className="text-xs transition"
+                  style={{ color: 'var(--wiz-rose)' }}
                 >
                   {copiado === 'codigo' ? '✓ Copiado!' : 'Copiar código'}
                 </button>
@@ -389,20 +480,26 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
             </div>
           </div>
 
-          <p className="text-xs text-white/30 leading-relaxed">
-            Envie o link e o código <strong className="text-white/50">separadamente</strong> para
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
+            Envie o link e o código <strong>separadamente</strong> para
             manter a surpresa. O destinatário precisará dos dois para acessar.
           </p>
 
           {/* Upsell jogo */}
-          <div className="glass rounded-2xl p-5 border border-purple-500/20">
-            <p className="text-sm font-semibold text-white mb-1">🎮 Quer adicionar o Jogo Temático?</p>
-            <p className="text-xs text-white/40 mb-3">
+          <div
+            className="rounded-2xl p-5"
+            style={{ backgroundColor: 'var(--wiz-ori-bg)', border: '1px solid var(--wiz-border)' }}
+          >
+            <p className="text-sm font-semibold mb-1" style={{ color: 'var(--wiz-text)' }}>
+              🎮 Quer adicionar o Jogo Temático?
+            </p>
+            <p className="text-xs mb-3" style={{ color: 'var(--wiz-muted)' }}>
               A partir de R$ {JOGO_PRECOS[data.plano_tipo]} — gerado automaticamente com o universo de vocês.
             </p>
             <a
               href={presenteId ? `/dashboard?presente=${presenteId}&addon=jogo` : '/dashboard'}
-              className="block w-full text-center bg-purple-500 hover:bg-purple-600 text-white rounded-xl py-2.5 text-sm font-medium transition"
+              className="block w-full text-center rounded-xl py-2.5 text-sm font-medium transition hover:opacity-90"
+              style={{ backgroundColor: 'var(--wiz-rose)', color: '#FFFFFF' }}
             >
               Adicionar →
             </a>
@@ -411,7 +508,12 @@ export default function Step6Checkout({ data, update, presenteId, onBack, saving
           {/* Ir ao painel */}
           <a
             href="/dashboard"
-            className="block w-full text-center bg-pink-500 hover:bg-pink-600 text-white rounded-xl py-3 font-semibold transition shadow-lg shadow-pink-500/20"
+            className="block w-full text-center rounded-xl py-3 font-semibold transition hover:-translate-y-0.5"
+            style={{
+              backgroundColor: 'var(--wiz-rose)',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 16px rgba(201,122,142,0.35)',
+            }}
           >
             Ir para o painel →
           </a>

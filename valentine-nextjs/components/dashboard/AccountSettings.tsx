@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { apiFetch, ApiClientError } from '@/lib/apiClient'
 
+const inputStyle = {
+  backgroundColor: 'var(--wiz-input-bg)',
+  borderColor: 'var(--wiz-border)',
+  color: 'var(--wiz-text)',
+}
+
 export default function AccountSettings() {
   const router = useRouter()
   const { email, logout } = useAuth()
@@ -87,23 +93,35 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className="glass rounded-2xl p-6 mt-8">
-      <h2 className="text-white font-semibold text-base mb-1">Minha Conta</h2>
-      <p className="text-white/40 text-sm mb-5">{email}</p>
+    <section
+      className="rounded-2xl p-6 mt-8"
+      style={{
+        backgroundColor: 'var(--wiz-card)',
+        border: '1px solid var(--wiz-border)',
+        boxShadow: '0 2px 16px rgba(0,0,0,0.04)',
+      }}
+    >
+      <h2 className="font-semibold text-base mb-1" style={{ color: 'var(--wiz-text)' }}>
+        Minha Conta
+      </h2>
+      <p className="text-sm mb-5" style={{ color: 'var(--wiz-muted)' }}>{email}</p>
 
       <div className="flex flex-col gap-3">
         {/* Exportar dados */}
         <button
           onClick={handleExport}
           disabled={exporting}
-          className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 transition disabled:opacity-50"
+          className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80 disabled:opacity-50"
+          style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
         >
           <span className="text-xl">📦</span>
           <div>
-            <p className="text-white text-sm font-medium">
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
               {exporting ? 'Gerando arquivo...' : 'Exportar meus dados'}
             </p>
-            <p className="text-white/40 text-xs">Baixar JSON com todos seus dados (LGPD Art. 20)</p>
+            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+              Baixar JSON com todos seus dados (LGPD Art. 20)
+            </p>
           </div>
         </button>
 
@@ -111,69 +129,68 @@ export default function AccountSettings() {
         {!showChangePass ? (
           <button
             onClick={() => setShowChangePass(true)}
-            className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 transition"
+            className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80"
+            style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
           >
             <span className="text-xl">🔑</span>
             <div>
-              <p className="text-white text-sm font-medium">Alterar senha</p>
-              <p className="text-white/40 text-xs">Troque sua senha de acesso</p>
+              <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Alterar senha</p>
+              <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Troque sua senha de acesso</p>
             </div>
           </button>
         ) : (
           <form
             onSubmit={handleChangePassword}
-            className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-3"
+            className="rounded-xl p-4 flex flex-col gap-3"
+            style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
           >
-            <p className="text-white text-sm font-medium">🔑 Alterar senha</p>
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>🔑 Alterar senha</p>
             {changePassOk && (
-              <p className="text-emerald-400 text-sm">✓ Senha alterada com sucesso!</p>
+              <p className="text-sm" style={{ color: 'var(--wiz-rose)' }}>✓ Senha alterada com sucesso!</p>
             )}
-            <input
-              type="password"
-              required
-              placeholder="Senha atual"
-              value={currentPass}
-              onChange={(e) => { setCurrentPass(e.target.value); setChangePassError(null) }}
-              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
-              disabled={changingPass}
-              autoComplete="current-password"
-            />
-            <input
-              type="password"
-              required
-              minLength={8}
-              placeholder="Nova senha (mín. 8 caracteres, letras e números)"
-              value={newPass}
-              onChange={(e) => { setNewPass(e.target.value); setChangePassError(null) }}
-              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
-              disabled={changingPass}
-              autoComplete="new-password"
-            />
-            <input
-              type="password"
-              required
-              placeholder="Confirmar nova senha"
-              value={confirmNewPass}
-              onChange={(e) => { setConfirmNewPass(e.target.value); setChangePassError(null) }}
-              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-pink-400 transition"
-              disabled={changingPass}
-              autoComplete="new-password"
-            />
+            {(['Senha atual', 'Nova senha (mín. 8 caracteres, letras e números)', 'Confirmar nova senha'] as const).map((ph, idx) => (
+              <input
+                key={idx}
+                type="password"
+                required
+                minLength={idx === 1 ? 8 : undefined}
+                placeholder={ph}
+                value={[currentPass, newPass, confirmNewPass][idx]}
+                onChange={(e) => {
+                  const v = e.target.value
+                  if (idx === 0) { setCurrentPass(v); setChangePassError(null) }
+                  else if (idx === 1) { setNewPass(v); setChangePassError(null) }
+                  else { setConfirmNewPass(v); setChangePassError(null) }
+                }}
+                className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200"
+                style={inputStyle}
+                disabled={changingPass}
+                autoComplete={idx === 0 ? 'current-password' : 'new-password'}
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              />
+            ))}
             {changePassError && (
-              <p className="text-red-400 text-xs">{changePassError}</p>
+              <p className="text-xs text-red-500">{changePassError}</p>
             )}
             <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={changingPass || !currentPass || !newPass || !confirmNewPass}
-                className="flex-1 bg-pink-500 hover:bg-pink-600 disabled:opacity-50 text-white py-2 rounded-xl text-sm font-semibold transition"
+                className="flex-1 py-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
+                style={{ backgroundColor: 'var(--wiz-rose)' }}
               >
                 {changingPass ? 'Salvando...' : 'Salvar nova senha'}
               </button>
               <button
                 type="button"
-                onClick={() => { setShowChangePass(false); setCurrentPass(''); setNewPass(''); setConfirmNewPass(''); setChangePassError(null) }}
-                className="px-4 py-2 rounded-xl bg-white/10 text-white/60 text-sm transition hover:bg-white/15"
+                onClick={() => {
+                  setShowChangePass(false)
+                  setCurrentPass(''); setNewPass(''); setConfirmNewPass('')
+                  setChangePassError(null)
+                }}
+                className="px-4 py-2 rounded-xl text-sm transition hover:opacity-80"
+                style={{ backgroundColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
               >
                 Cancelar
               </button>
@@ -183,10 +200,10 @@ export default function AccountSettings() {
 
         {/* Links legais */}
         <div className="flex gap-3 px-1">
-          <Link href="/privacy" className="text-white/40 hover:text-pink-300 text-xs transition">
+          <Link href="/privacy" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-muted)' }}>
             Política de Privacidade
           </Link>
-          <Link href="/terms" className="text-white/40 hover:text-pink-300 text-xs transition">
+          <Link href="/terms" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-muted)' }}>
             Termos de Serviço
           </Link>
         </div>
@@ -195,23 +212,25 @@ export default function AccountSettings() {
         {!showDelete ? (
           <button
             onClick={() => setShowDelete(true)}
-            className="text-left px-4 py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 transition"
+            className="text-left px-4 py-3 rounded-xl transition hover:opacity-90"
+            style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}
           >
             <div className="flex items-center gap-3">
               <span className="text-xl">🗑️</span>
               <div>
-                <p className="text-red-400 text-sm font-medium">Deletar minha conta</p>
-                <p className="text-white/30 text-xs">Remove todos os dados permanentemente (LGPD Art. 17)</p>
+                <p className="text-sm font-medium text-red-600">Deletar minha conta</p>
+                <p className="text-xs text-red-400">Remove todos os dados permanentemente (LGPD Art. 17)</p>
               </div>
             </div>
           </button>
         ) : (
           <form
             onSubmit={handleDelete}
-            className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex flex-col gap-3"
+            className="rounded-xl p-4 flex flex-col gap-3"
+            style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA' }}
           >
-            <p className="text-red-300 text-sm font-medium">⚠️ Esta ação é irreversível</p>
-            <p className="text-white/50 text-xs">
+            <p className="text-sm font-medium text-red-600">⚠️ Esta ação é irreversível</p>
+            <p className="text-xs text-red-500">
               Todos os seus projetos, fotos e dados serão permanentemente deletados.
               Digite sua senha para confirmar.
             </p>
@@ -221,11 +240,14 @@ export default function AccountSettings() {
               placeholder="Sua senha atual"
               value={deletePassword}
               onChange={(e) => setDeletePassword(e.target.value)}
-              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-sm focus:outline-none focus:border-red-400 transition"
+              className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200"
+              style={{ backgroundColor: '#FFF', borderColor: '#FECACA', color: 'var(--wiz-text)' }}
               disabled={deleting}
+              onFocus={(e) => { e.currentTarget.style.borderColor = '#F87171' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = '#FECACA' }}
             />
             {deleteError && (
-              <p className="text-red-400 text-xs">{deleteError}</p>
+              <p className="text-xs text-red-600">{deleteError}</p>
             )}
             <div className="flex gap-2">
               <button
@@ -238,7 +260,8 @@ export default function AccountSettings() {
               <button
                 type="button"
                 onClick={() => { setShowDelete(false); setDeletePassword(''); setDeleteError(null) }}
-                className="px-4 py-2 rounded-xl bg-white/10 text-white/60 text-sm transition hover:bg-white/15"
+                className="px-4 py-2 rounded-xl text-sm transition hover:opacity-80"
+                style={{ backgroundColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
               >
                 Cancelar
               </button>

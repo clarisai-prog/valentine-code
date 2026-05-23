@@ -10,7 +10,15 @@ import { safeNextPath } from '@/lib/safeRedirect'
 type Mode = 'login' | 'register' | 'forgot'
 type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
 
-// ─── Success overlays ───────────────────────────────────────────────────────
+// ─── CSS vars shorthand ───────────────────────────────────────────────────────
+
+const inputStyle = {
+  backgroundColor: 'var(--wiz-input-bg)',
+  borderColor: 'var(--wiz-border)',
+  color: 'var(--wiz-text)',
+}
+
+// ─── Success overlays ────────────────────────────────────────────────────────
 
 function LoginSuccess({ email, onRedirect }: { email: string; onRedirect: () => void }) {
   useEffect(() => {
@@ -29,15 +37,16 @@ function LoginSuccess({ email, onRedirect }: { email: string; onRedirect: () => 
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
-        className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl"
+        className="w-16 h-16 rounded-full flex items-center justify-center text-3xl"
+        style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
       >
         ✓
       </motion.div>
       <div>
-        <p className="text-white font-bold text-xl">Bem-vindo(a) de volta!</p>
-        <p className="text-white/50 text-sm mt-1">{email}</p>
+        <p className="font-bold text-xl" style={{ color: 'var(--wiz-text)' }}>Bem-vindo(a) de volta!</p>
+        <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>{email}</p>
       </div>
-      <p className="text-white/30 text-xs animate-pulse">Redirecionando...</p>
+      <p className="text-xs animate-pulse" style={{ color: 'var(--wiz-muted)' }}>Redirecionando...</p>
     </motion.div>
   )
 }
@@ -59,11 +68,13 @@ function ForgotSuccess({ email }: { email: string }) {
         📬
       </motion.div>
       <div>
-        <p className="text-white font-bold text-xl">E-mail enviado!</p>
-        <p className="text-white/50 text-sm mt-2">
-          Se <strong className="text-white/70">{email}</strong> tiver uma conta, você receberá o link de redefinição em instantes.
+        <p className="font-bold text-xl" style={{ color: 'var(--wiz-text)' }}>E-mail enviado!</p>
+        <p className="text-sm mt-2" style={{ color: 'var(--wiz-muted)' }}>
+          Se <strong style={{ color: 'var(--wiz-text)' }}>{email}</strong> tiver uma conta, você receberá o link de redefinição em instantes.
         </p>
-        <p className="text-white/30 text-xs mt-3">Verifique também a pasta de spam.</p>
+        <p className="text-xs mt-3" style={{ color: 'var(--wiz-muted)', opacity: 0.7 }}>
+          Verifique também a pasta de spam.
+        </p>
       </div>
     </motion.div>
   )
@@ -86,17 +97,18 @@ function RegisterSuccess({ email, onStart }: { email: string; onStart: () => voi
         🎉
       </motion.div>
       <div>
-        <p className="text-white font-bold text-2xl leading-tight">Conta criada!</p>
-        <p className="text-white/50 text-sm mt-2">
+        <p className="font-bold text-2xl leading-tight" style={{ color: 'var(--wiz-text)' }}>Conta criada!</p>
+        <p className="text-sm mt-2" style={{ color: 'var(--wiz-muted)' }}>
           Pronto para criar experiências inesquecíveis
         </p>
-        <p className="text-white/30 text-xs mt-1">{email}</p>
+        <p className="text-xs mt-1" style={{ color: 'var(--wiz-muted)', opacity: 0.7 }}>{email}</p>
       </div>
       <motion.button
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
         onClick={onStart}
-        className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl font-semibold transition mt-2"
+        className="w-full py-3 rounded-xl font-semibold text-white transition mt-2"
+        style={{ backgroundColor: 'var(--wiz-rose)' }}
       >
         Começar 💌
       </motion.button>
@@ -104,7 +116,7 @@ function RegisterSuccess({ email, onStart }: { email: string; onStart: () => voi
   )
 }
 
-// ─── Auth form ───────────────────────────────────────────────────────────────
+// ─── Auth form ────────────────────────────────────────────────────────────────
 
 function AuthForm() {
   const router = useRouter()
@@ -112,7 +124,6 @@ function AuthForm() {
   const { login, register } = useAuth()
 
   const next = safeNextPath(searchParams.get('next'), '/dashboard')
-
   const erro = searchParams.get('erro')
   const modoParam = searchParams.get('modo')
 
@@ -124,7 +135,9 @@ function AuthForm() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
-  const [error, setError] = useState<string | null>(erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null)
+  const [error, setError] = useState<string | null>(
+    erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null
+  )
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
 
   function switchMode(to: Mode, info?: string) {
@@ -175,7 +188,6 @@ function AuthForm() {
         }
       }
     } else {
-      // forgot
       try {
         await import('@/lib/apiClient').then(({ apiFetch }) =>
           apiFetch('/api/auth/forgot-password', { method: 'POST', body: { email } })
@@ -192,10 +204,19 @@ function AuthForm() {
   const isLoading = status === 'loading'
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <div className="glass rounded-2xl p-8 w-full max-w-sm">
-
-        {/* Header — esconde durante sucesso */}
+    <main
+      className="wizard-theme min-h-screen flex items-center justify-center px-4"
+      style={{ backgroundColor: 'var(--wiz-bg)' }}
+    >
+      {/* Card */}
+      <div
+        className="rounded-2xl p-8 w-full max-w-sm"
+        style={{
+          backgroundColor: 'var(--wiz-card)',
+          boxShadow: '0 8px 40px rgba(201,122,142,0.15)',
+        }}
+      >
+        {/* Header */}
         <AnimatePresence mode="wait">
           {status === 'idle' || status === 'loading' ? (
             <motion.div
@@ -208,10 +229,17 @@ function AuthForm() {
               <div className="text-5xl mb-3" aria-hidden>
                 {mode === 'forgot' ? '🔑' : '💌'}
               </div>
-              <h1 className="text-2xl font-bold text-white">
-                {mode === 'login' ? 'Entrar' : mode === 'register' ? 'Criar conta' : 'Recuperar acesso'}
+              <h1
+                className="font-display font-bold text-2xl"
+                style={{ color: 'var(--wiz-text)' }}
+              >
+                {mode === 'login'
+                  ? 'Entrar'
+                  : mode === 'register'
+                  ? 'Criar conta'
+                  : 'Recuperar acesso'}
               </h1>
-              <p className="text-white/40 text-sm mt-1">
+              <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>
                 {mode === 'forgot'
                   ? 'Enviaremos um link de redefinição para seu e-mail'
                   : 'Para salvar e gerenciar suas experiências'}
@@ -224,17 +252,11 @@ function AuthForm() {
         <AnimatePresence mode="wait">
 
           {status === 'login_success' && (
-            <LoginSuccess
-              email={successEmail}
-              onRedirect={() => router.push(next)}
-            />
+            <LoginSuccess email={successEmail} onRedirect={() => router.push(next)} />
           )}
 
           {status === 'register_success' && (
-            <RegisterSuccess
-              email={successEmail}
-              onStart={() => router.push(next)}
-            />
+            <RegisterSuccess email={successEmail} onStart={() => router.push(next)} />
           )}
 
           {status === 'forgot_success' && (
@@ -252,10 +274,12 @@ function AuthForm() {
               className="flex flex-col gap-4"
               noValidate
             >
-              {/* Info message (ex: email já cadastrado → troca para login) */}
               {infoMessage && (
-                <div className="bg-blue-500/15 border border-blue-400/30 rounded-xl px-4 py-2">
-                  <p className="text-blue-200 text-sm">{infoMessage}</p>
+                <div
+                  className="rounded-xl px-4 py-2"
+                  style={{ backgroundColor: 'var(--wiz-ori-bg)', border: '1px solid var(--wiz-border)' }}
+                >
+                  <p className="text-sm" style={{ color: 'var(--wiz-rose-dark)' }}>{infoMessage}</p>
                 </div>
               )}
 
@@ -267,11 +291,14 @@ function AuthForm() {
                   autoComplete="email"
                   inputMode="email"
                   placeholder="Seu e-mail"
-                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+                  className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                  style={inputStyle}
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setInfoMessage(null) }}
                   maxLength={254}
                   disabled={isLoading}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                 />
               </label>
 
@@ -285,21 +312,24 @@ function AuthForm() {
                     maxLength={128}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     placeholder={mode === 'login' ? 'Sua senha' : 'Senha (mín. 8 caracteres, letras e números)'}
-                    className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+                    className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                    style={inputStyle}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isLoading}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                   />
                 </label>
               )}
 
-              {/* Esqueci a senha — só no login */}
               {mode === 'login' && (
                 <div className="text-right -mt-2">
                   <button
                     type="button"
                     onClick={() => switchMode('forgot')}
-                    className="text-white/40 hover:text-pink-300 text-xs transition"
+                    className="text-xs transition hover:opacity-80"
+                    style={{ color: 'var(--wiz-rose)' }}
                     disabled={isLoading}
                   >
                     Esqueci minha senha
@@ -307,7 +337,6 @@ function AuthForm() {
                 </div>
               )}
 
-              {/* Confirmar senha — só no cadastro */}
               <AnimatePresence>
                 {mode === 'register' && (
                   <motion.label
@@ -323,16 +352,18 @@ function AuthForm() {
                       maxLength={128}
                       autoComplete="new-password"
                       placeholder="Confirmar senha"
-                      className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-pink-400 transition"
+                      className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                      style={inputStyle}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={isLoading}
+                      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                     />
                   </motion.label>
                 )}
               </AnimatePresence>
 
-              {/* Aceite de privacidade — só no cadastro */}
               <AnimatePresence>
                 {mode === 'register' && (
                   <motion.label
@@ -346,23 +377,15 @@ function AuthForm() {
                       checked={acceptedPrivacy}
                       onChange={(e) => setAcceptedPrivacy(e.target.checked)}
                       disabled={isLoading}
-                      className="mt-0.5 accent-pink-500 w-4 h-4 flex-shrink-0"
+                      className="mt-0.5 w-4 h-4 flex-shrink-0 accent-pink-500"
                     />
-                    <span className="text-white/50 text-xs leading-relaxed">
+                    <span className="text-xs leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
                       Li e aceito a{' '}
-                      <Link
-                        href="/privacy"
-                        target="_blank"
-                        className="text-pink-300 hover:underline"
-                      >
+                      <Link href="/privacy" target="_blank" className="underline" style={{ color: 'var(--wiz-rose)' }}>
                         Política de Privacidade
                       </Link>{' '}
                       e os{' '}
-                      <Link
-                        href="/terms"
-                        target="_blank"
-                        className="text-pink-300 hover:underline"
-                      >
+                      <Link href="/terms" target="_blank" className="underline" style={{ color: 'var(--wiz-rose)' }}>
                         Termos de Serviço
                       </Link>
                       . Autorizo o tratamento dos meus dados conforme descrito.
@@ -371,17 +394,25 @@ function AuthForm() {
                 )}
               </AnimatePresence>
 
-              {/* Erro */}
               {error && (
-                <div role="alert" aria-live="polite" className="bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-2">
-                  <p className="text-red-300 text-sm">{error}</p>
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="rounded-xl px-4 py-2"
+                  style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}
+                >
+                  <p className="text-sm text-red-700">{error}</p>
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="relative bg-pink-500 hover:bg-pink-600 disabled:opacity-60 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2"
+                className="relative py-3 rounded-xl font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 hover:-translate-y-0.5"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: isLoading ? 'none' : '0 4px 16px rgba(201,122,142,0.35)',
+                }}
               >
                 {isLoading && (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -398,16 +429,17 @@ function AuthForm() {
           )}
         </AnimatePresence>
 
-        {/* Toggle mode — só quando não está em tela de sucesso */}
+        {/* Toggle mode */}
         {(status === 'idle' || status === 'loading') && (
-          <p className="text-center text-white/40 text-sm mt-6">
+          <p className="text-center text-sm mt-6" style={{ color: 'var(--wiz-muted)' }}>
             {mode === 'forgot' ? (
               <>
                 Lembrou a senha?{' '}
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="text-pink-300 hover:text-pink-200 transition"
+                  className="transition hover:opacity-80"
+                  style={{ color: 'var(--wiz-rose)' }}
                   disabled={isLoading}
                 >
                   Fazer login
@@ -419,7 +451,8 @@ function AuthForm() {
                 <button
                   type="button"
                   onClick={() => switchMode('register')}
-                  className="text-pink-300 hover:text-pink-200 transition"
+                  className="transition hover:opacity-80"
+                  style={{ color: 'var(--wiz-rose)' }}
                   disabled={isLoading}
                 >
                   Criar agora
@@ -431,7 +464,8 @@ function AuthForm() {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="text-pink-300 hover:text-pink-200 transition"
+                  className="transition hover:opacity-80"
+                  style={{ color: 'var(--wiz-rose)' }}
                   disabled={isLoading}
                 >
                   Fazer login
@@ -445,7 +479,7 @@ function AuthForm() {
   )
 }
 
-// ─── Helpers de mensagem ─────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function friendlyLoginError(msg: string): string {
   const m = msg.toLowerCase()
@@ -472,14 +506,17 @@ function friendlyRegisterError(msg: string): string {
   return 'Não foi possível criar a conta. Tente novamente.'
 }
 
-// ─── Page wrapper ────────────────────────────────────────────────────────────
+// ─── Page wrapper ─────────────────────────────────────────────────────────────
 
 export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <p className="text-white/40">Carregando...</p>
+        <div
+          className="wizard-theme min-h-screen flex items-center justify-center"
+          style={{ backgroundColor: 'var(--wiz-bg)' }}
+        >
+          <p style={{ color: 'var(--wiz-muted)' }}>Carregando...</p>
         </div>
       }
     >

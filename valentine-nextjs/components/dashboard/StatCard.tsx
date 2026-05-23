@@ -8,15 +8,24 @@ interface Props {
 
 export default function StatCard({ emoji, label, value, sub, highlight }: Props) {
   return (
-    <div className={`rounded-2xl p-5 flex flex-col gap-1 ${
-      highlight ? 'bg-pink-500/20 border border-pink-500/40' : 'bg-white/5 border border-white/10'
-    }`}>
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-1"
+      style={{
+        backgroundColor: highlight ? 'var(--wiz-rose-light)' : 'var(--wiz-card)',
+        border: `1px solid ${highlight ? 'var(--wiz-rose)' : 'var(--wiz-border)'}`,
+        boxShadow: highlight
+          ? '0 4px 16px rgba(201,122,142,0.18)'
+          : '0 2px 8px rgba(0,0,0,0.04)',
+      }}
+    >
       <div className="text-2xl">{emoji}</div>
-      <p className="text-white/40 text-xs uppercase tracking-wide">{label}</p>
-      <p className={`text-2xl font-bold ${ highlight ? 'text-pink-300' : 'text-white' }`}>
+      <p className="text-xs uppercase tracking-wide" style={{ color: 'var(--wiz-muted)', letterSpacing: '0.08em' }}>
+        {label}
+      </p>
+      <p className="text-2xl font-bold" style={{ color: highlight ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>
         {value}
       </p>
-      {sub && <p className="text-white/30 text-xs">{sub}</p>}
+      {sub && <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{sub}</p>}
     </div>
   )
 }
