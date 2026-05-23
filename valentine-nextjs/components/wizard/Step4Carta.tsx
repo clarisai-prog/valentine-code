@@ -41,10 +41,16 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
     }
   }
 
+  const inputStyle = {
+    backgroundColor: 'var(--wiz-input-bg)',
+    borderColor: 'var(--wiz-border)',
+    color: 'var(--wiz-text)',
+  }
+
   return (
     <WizardShell
-      step={4}
-      totalSteps={6}
+      step={5}
+      totalSteps={8}
       oriMessage="A carta de abertura é o primeiro sentimento que ele(a) vai receber. Vai ser lacrada — só abre quando o presente for aberto."
       onNext={onNext}
       onBack={onBack}
@@ -53,17 +59,36 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
       saving={saving}
     >
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-white">Carta de abertura</h2>
-        <span className="text-xs text-white/30 bg-white/5 px-2 py-1 rounded-lg">🔒 Lacrada</span>
+        <h2
+          className="font-display font-bold"
+          style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
+        >
+          Carta de{' '}
+          <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
+            abertura
+          </span>
+        </h2>
+        <span
+          className="text-xs px-2 py-1 rounded-lg ml-3 flex-shrink-0"
+          style={{ backgroundColor: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
+        >
+          🔒 Lacrada
+        </span>
       </div>
 
       <div className="space-y-4">
+
         {/* Sugestão do Ori */}
         <div className="flex gap-2">
           <button
             onClick={pedirSugestao}
             disabled={loadingSugestao || !presenteId}
-            className="flex-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 rounded-xl py-2.5 text-sm font-medium transition disabled:opacity-40"
+            className="flex-1 rounded-xl py-2.5 text-sm font-medium border transition-all duration-150 disabled:opacity-40"
+            style={{
+              backgroundColor: 'var(--wiz-ori-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-rose-dark)',
+            }}
           >
             {loadingSugestao ? '✦ Ori está pensando…' : '✦ Ori gera uma sugestão'}
           </button>
@@ -71,7 +96,12 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
             <button
               onClick={pedirSugestao}
               disabled={loadingSugestao || !presenteId}
-              className="bg-white/5 hover:bg-white/10 text-white/50 rounded-xl px-3 text-sm transition disabled:opacity-40"
+              className="rounded-xl px-3 text-sm border transition-all duration-150 disabled:opacity-40"
+              style={{
+                backgroundColor: 'var(--wiz-input-bg)',
+                borderColor: 'var(--wiz-border)',
+                color: 'var(--wiz-muted)',
+              }}
               title="Nova sugestão"
             >
               ↺
@@ -80,11 +110,11 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
         </div>
 
         {sugestaoError && (
-          <p className="text-xs text-red-400">{sugestaoError}</p>
+          <p className="text-xs text-red-500">{sugestaoError}</p>
         )}
 
         {!presenteId && (
-          <p className="text-xs text-amber-400/70">
+          <p className="text-xs" style={{ color: 'var(--wiz-gold)' }}>
             Conclua as etapas anteriores para usar a sugestão do Ori.
           </p>
         )}
@@ -97,11 +127,16 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
             placeholder="Escreva do coração… ou use a sugestão do Ori como ponto de partida."
             value={data.carta_texto}
             onChange={(e) => update({ carta_texto: e.target.value })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition resize-none leading-relaxed"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200 resize-none leading-relaxed"
+            style={inputStyle}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
           />
-          <div className="flex justify-between mt-1">
-            <span />
-            <span className={`text-xs ${charCount > 4800 ? 'text-amber-400' : 'text-white/30'}`}>
+          <div className="flex justify-end mt-1">
+            <span
+              className="text-xs"
+              style={{ color: charCount > 4800 ? '#D97706' : 'var(--wiz-muted)' }}
+            >
               {charCount}/5000
             </span>
           </div>
@@ -109,9 +144,9 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
 
         {/* Assinatura */}
         <div>
-          <label className="block text-sm text-white/60 mb-1">
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
             Assinatura{' '}
-            <span className="text-white/30">(opcional)</span>
+            <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
           </label>
           <input
             type="text"
@@ -119,14 +154,18 @@ export default function Step4Carta({ data, update, presenteId, onNext, onBack, o
             placeholder={`Com amor, ${data.nome_criador || 'você'}`}
             value={data.carta_assinatura}
             onChange={(e) => update({ carta_assinatura: e.target.value })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+            style={inputStyle}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
           />
         </div>
 
-        <p className="text-xs text-white/30 leading-relaxed">
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
           A carta só será lida quando {data.nome_destinatario || 'o destinatário'} abrir o presente
           pela primeira vez. Pode escrever sem medo.
         </p>
+
       </div>
     </WizardShell>
   )

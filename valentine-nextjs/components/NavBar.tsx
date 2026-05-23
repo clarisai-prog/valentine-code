@@ -9,7 +9,7 @@ import { Menu, X, Heart } from 'lucide-react'
 const LANDING_URL = 'https://www.espacoamori.com'
 
 export default function NavBar() {
-  const { authenticated, email, loading, logout } = useAuth()
+  const { authenticated, loading, logout } = useAuth()
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -19,7 +19,8 @@ export default function NavBar() {
   }
 
   const isExperience = pathname?.startsWith('/p/')
-  if (isExperience) return null
+  const isWizard = pathname?.startsWith('/criar')
+  if (isExperience || isWizard) return null
 
   const navLinks = [
     { label: 'Como funciona', href: '#como-funciona' },

@@ -46,6 +46,10 @@ export interface WizardData {
     titulo_livro?: string
     lugar_viagem?: string
     artista_musical?: string
+    tipo_relacao?: 'namoro' | 'casamento' | 'amizade' | 'familia' | 'outro'
+    apelido?: string
+    chamada_diaria?: string
+    estilo_ambiente?: string
   }
 
   // Step 3 — Memórias e Fotos
@@ -153,7 +157,7 @@ function getDraft(): { presenteId: string; step: number; data: WizardData } | nu
   } catch { return null }
 }
 
-export const TOTAL_STEPS = 6
+export const TOTAL_STEPS = 8
 
 export function useWizard() {
   const [step, setStep] = useState(1)

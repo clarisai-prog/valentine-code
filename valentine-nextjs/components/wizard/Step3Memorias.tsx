@@ -3,7 +3,6 @@
 import { useRef, useState, useEffect } from 'react'
 import WizardShell from './WizardShell'
 import type { WizardData } from '@/hooks/useWizard'
-import { cn } from '@/lib/utils'
 
 interface FotoItem { id: string; url: string }
 
@@ -22,6 +21,19 @@ const APELIDOS_SUGERIDOS = [
   'Meu anjo', 'Príncipe/Princesa', 'Vida',
 ]
 
+const inputStyle = {
+  backgroundColor: 'var(--wiz-input-bg)',
+  borderColor: 'var(--wiz-border)',
+  color: 'var(--wiz-text)',
+}
+
+function handleFocus(e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) {
+  e.currentTarget.style.borderColor = 'var(--wiz-rose)'
+}
+function handleBlur(e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) {
+  e.currentTarget.style.borderColor = 'var(--wiz-border)'
+}
+
 export default function Step3Memorias({ data, update, presenteId, onNext, onBack, onSaveDraft, saving }: Props) {
   const valid = data.textos_abertos.como_conheceram.trim().length > 0
   const [uploading, setUploading] = useState(false)
@@ -33,7 +45,6 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
 
   const planoLimiteGaleria = data.plano_tipo === 1 ? 5 : 12
 
-  // Carrega fotos existentes ao montar (rascunho retomado)
   useEffect(() => {
     if (!presenteId) return
     fetch(`/api/presentes/${presenteId}/fotos`)
@@ -108,7 +119,7 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
   return (
     <WizardShell
       step={3}
-      totalSteps={6}
+      totalSteps={8}
       oriMessage="Cada memória que você compartilhar vai se transformar em magia na experiência. Conta tudo."
       onNext={onNext}
       onBack={onBack}
@@ -116,13 +127,23 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
       nextDisabled={!valid}
       saving={saving}
     >
-      <h2 className="text-xl font-bold text-white mb-6">Memórias e fotos</h2>
+      <h2
+        className="font-display font-bold mb-6"
+        style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
+      >
+        Memórias e{' '}
+        <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
+          fotos
+        </span>
+      </h2>
 
       <div className="space-y-6">
+
         {/* Como se conheceram */}
         <div>
-          <label className="block text-sm text-white/60 mb-1">
-            Como vocês se conheceram? *
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
+            Como vocês se conheceram?{' '}
+            <span style={{ color: 'var(--wiz-rose)', fontWeight: 700 }}>*</span>
           </label>
           <textarea
             rows={4}
@@ -130,18 +151,21 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
             placeholder="Conta a história do início de tudo…"
             value={data.textos_abertos.como_conheceram}
             onChange={(e) => update({ textos_abertos: { ...data.textos_abertos, como_conheceram: e.target.value } })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition resize-none"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200 resize-none"
+            style={inputStyle}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           />
-          <p className="text-xs text-white/30 text-right mt-1">
+          <p className="text-xs text-right mt-1" style={{ color: 'var(--wiz-muted)' }}>
             {data.textos_abertos.como_conheceram.length}/1000
           </p>
         </div>
 
         {/* Momento marcante */}
         <div>
-          <label className="block text-sm text-white/60 mb-1">
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
             Momento mais marcante juntos{' '}
-            <span className="text-white/30">(opcional)</span>
+            <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
           </label>
           <textarea
             rows={3}
@@ -149,15 +173,18 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
             placeholder="Uma viagem, uma conquista, um dia especial…"
             value={data.textos_abertos.momento_marcante ?? ''}
             onChange={(e) => update({ textos_abertos: { ...data.textos_abertos, momento_marcante: e.target.value } })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition resize-none"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200 resize-none"
+            style={inputStyle}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           />
         </div>
 
         {/* O que ama */}
         <div>
-          <label className="block text-sm text-white/60 mb-1">
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
             O que você mais ama nele(a)?{' '}
-            <span className="text-white/30">(opcional)</span>
+            <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
           </label>
           <textarea
             rows={2}
@@ -165,15 +192,18 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
             placeholder="Qualidades, jeito de ser, sorrisos…"
             value={data.textos_abertos.ama_na_pessoa ?? ''}
             onChange={(e) => update({ textos_abertos: { ...data.textos_abertos, ama_na_pessoa: e.target.value } })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition resize-none"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200 resize-none"
+            style={inputStyle}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           />
         </div>
 
         {/* O que torna diferente */}
         <div>
-          <label className="block text-sm text-white/60 mb-1">
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
             O que torna esse relacionamento diferente?{' '}
-            <span className="text-white/30">(opcional)</span>
+            <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
           </label>
           <textarea
             rows={2}
@@ -181,63 +211,81 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
             placeholder="O que é único entre vocês dois…"
             value={data.textos_abertos.torna_diferente ?? ''}
             onChange={(e) => update({ textos_abertos: { ...data.textos_abertos, torna_diferente: e.target.value } })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition resize-none"
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200 resize-none"
+            style={inputStyle}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           />
         </div>
 
         {/* Apelidos */}
         <div>
-          <label className="block text-sm text-white/60 mb-2">
+          <label className="block text-xs font-medium mb-2" style={{ color: 'var(--wiz-muted)' }}>
             Apelido carinhoso{' '}
-            <span className="text-white/30">(opcional)</span>
+            <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
           </label>
-          {/* Texto livre */}
           <input
             type="text"
             maxLength={60}
             placeholder="Digite qualquer apelido…"
             value={data.textos_abertos.apelido_personalizado ?? ''}
             onChange={(e) => update({ textos_abertos: { ...data.textos_abertos, apelido_personalizado: e.target.value } })}
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-pink-500/60 transition mb-2"
+            className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200 mb-2"
+            style={inputStyle}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           />
-          {/* Atalhos */}
           <div className="flex flex-wrap gap-2">
-            {APELIDOS_SUGERIDOS.map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => {
-                  // Preenche o campo de texto com o atalho clicado
-                  update({ textos_abertos: { ...data.textos_abertos, apelido_personalizado: a } })
-                  toggleApelido(a)
-                }}
-                className={cn(
-                  'px-3 py-1.5 rounded-full text-xs transition',
-                  (data.textos_abertos.apelidos ?? []).includes(a)
-                    ? 'bg-pink-500 text-white'
-                    : 'bg-white/5 text-white/40 hover:bg-white/10'
-                )}
-              >
-                {a}
-              </button>
-            ))}
+            {APELIDOS_SUGERIDOS.map((a) => {
+              const selected = (data.textos_abertos.apelidos ?? []).includes(a)
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => {
+                    update({ textos_abertos: { ...data.textos_abertos, apelido_personalizado: a } })
+                    toggleApelido(a)
+                  }}
+                  className="px-3 py-2.5 rounded-full text-xs border transition-all duration-150 min-h-[44px]"
+                  style={{
+                    backgroundColor: selected ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                    borderColor:     selected ? 'var(--wiz-rose)'       : 'var(--wiz-border)',
+                    color:           selected ? 'var(--wiz-rose-dark)'  : 'var(--wiz-muted)',
+                    fontWeight:      selected ? 600 : 400,
+                  }}
+                >
+                  {a}
+                </button>
+              )
+            })}
           </div>
         </div>
 
         {/* Upload de fotos */}
         <div>
-          <p className="text-sm text-white/60 mb-3">Fotos</p>
+          <p
+            className="text-xs font-semibold uppercase tracking-wider mb-3"
+            style={{ color: 'var(--wiz-muted)', letterSpacing: '0.08em' }}
+          >
+            Fotos
+          </p>
 
           {/* Foto capa */}
           <div className="mb-4">
-            <p className="text-xs text-white/40 mb-2">Foto de capa (1 foto)</p>
+            <p className="text-xs mb-2" style={{ color: 'var(--wiz-muted)' }}>Foto de capa (1 foto)</p>
             {capaFoto ? (
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-white/5">
+              <div
+                className="relative w-full aspect-video rounded-xl overflow-hidden"
+                style={{ backgroundColor: 'var(--wiz-input-bg)' }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={capaFoto.url} alt="Capa" className="w-full h-full object-cover" />
                 <button
                   onClick={() => deleteFoto(capaFoto.id, 'capa')}
-                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white text-xs flex items-center justify-center hover:bg-red-500/80 transition"
+                  className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white text-xs transition-all duration-150"
+                  style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220,38,38,0.8)' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.6)' }}
                 >
                   ×
                 </button>
@@ -246,7 +294,12 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading || !presenteId}
-                className="w-full border-2 border-dashed border-white/10 rounded-xl py-8 text-white/30 text-sm hover:border-white/20 transition disabled:opacity-50"
+                className="w-full rounded-xl py-8 text-sm border-2 border-dashed transition-all duration-200 disabled:opacity-50"
+                style={{
+                  borderColor: 'var(--wiz-rose-light)',
+                  color: 'var(--wiz-rose)',
+                  backgroundColor: 'var(--wiz-input-bg)',
+                }}
               >
                 {uploading ? 'Enviando…' : '+ Adicionar foto de capa'}
               </button>
@@ -262,20 +315,26 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
 
           {/* Galeria */}
           <div>
-            <p className="text-xs text-white/40 mb-2">
+            <p className="text-xs mb-2" style={{ color: 'var(--wiz-muted)' }}>
               Galeria (até {planoLimiteGaleria} fotos)
             </p>
 
-            {/* Thumbnails */}
             {galeriaFotos.length > 0 && (
               <div className="grid grid-cols-3 gap-2 mb-3">
                 {galeriaFotos.map((foto) => (
-                  <div key={foto.id} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
+                  <div
+                    key={foto.id}
+                    className="relative aspect-square rounded-lg overflow-hidden"
+                    style={{ backgroundColor: 'var(--wiz-input-bg)' }}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={foto.url} alt="" className="w-full h-full object-cover" />
                     <button
                       onClick={() => deleteFoto(foto.id, 'galeria')}
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs flex items-center justify-center hover:bg-red-500/80 transition"
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs transition-all duration-150"
+                      style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220,38,38,0.8)' }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.6)' }}
                     >
                       ×
                     </button>
@@ -288,7 +347,12 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
               <button
                 onClick={openGaleriaInput}
                 disabled={uploading || !presenteId}
-                className="w-full border-2 border-dashed border-white/10 rounded-xl py-5 text-white/30 text-sm hover:border-white/20 transition disabled:opacity-50"
+                className="w-full rounded-xl py-5 text-sm border-2 border-dashed transition-all duration-200 disabled:opacity-50"
+                style={{
+                  borderColor: 'var(--wiz-rose-light)',
+                  color: 'var(--wiz-rose)',
+                  backgroundColor: 'var(--wiz-input-bg)',
+                }}
               >
                 {uploading ? 'Enviando…' : `+ Adicionar fotos (${galeriaFotos.length}/${planoLimiteGaleria})`}
               </button>
@@ -296,35 +360,45 @@ export default function Step3Memorias({ data, update, presenteId, onNext, onBack
           </div>
 
           {!presenteId && (
-            <p className="text-xs text-amber-400/70 mt-2">
+            <p className="text-xs mt-2" style={{ color: 'var(--wiz-gold)' }}>
               Conclua a etapa 1 primeiro para habilitar o upload.
             </p>
           )}
           {uploadError && (
-            <p className="text-xs text-red-400 mt-2">{uploadError}</p>
+            <p className="text-xs text-red-500 mt-2">{uploadError}</p>
           )}
         </div>
 
         {/* Layout galeria */}
         <div>
-          <p className="text-sm text-white/60 mb-2">Layout das fotos na experiência</p>
+          <p
+            className="text-xs font-semibold uppercase tracking-wider mb-2"
+            style={{ color: 'var(--wiz-muted)', letterSpacing: '0.08em' }}
+          >
+            Layout das fotos na experiência
+          </p>
           <div className="grid grid-cols-2 gap-2">
-            {(['cartoes', 'stories'] as const).map((layout) => (
-              <button
-                key={layout}
-                onClick={() => update({ layout_galeria: layout })}
-                className={cn(
-                  'rounded-xl py-3 text-sm font-medium transition',
-                  data.layout_galeria === layout
-                    ? 'bg-pink-500 text-white'
-                    : 'bg-white/5 text-white/50 hover:bg-white/10'
-                )}
-              >
-                {layout === 'cartoes' ? '🃏 Cartões' : '📱 Stories'}
-              </button>
-            ))}
+            {(['cartoes', 'stories'] as const).map((layout) => {
+              const selected = data.layout_galeria === layout
+              return (
+                <button
+                  key={layout}
+                  onClick={() => update({ layout_galeria: layout })}
+                  className="rounded-xl py-3 text-sm font-medium border transition-all duration-150"
+                  style={{
+                    backgroundColor: selected ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                    borderColor:     selected ? 'var(--wiz-rose)'       : 'var(--wiz-border)',
+                    color:           selected ? 'var(--wiz-rose-dark)'  : 'var(--wiz-muted)',
+                    fontWeight:      selected ? 600 : 400,
+                  }}
+                >
+                  {layout === 'cartoes' ? '🃏 Cartões' : '📱 Stories'}
+                </button>
+              )
+            })}
           </div>
         </div>
+
       </div>
     </WizardShell>
   )

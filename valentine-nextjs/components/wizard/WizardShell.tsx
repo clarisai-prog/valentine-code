@@ -1,6 +1,8 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import WizardHeader from './WizardHeader'
+import OriPanel from './OriPanel'
 
 interface Props {
   step: number
@@ -10,6 +12,7 @@ interface Props {
   onBack?: () => void
   onNext?: () => void
   onSaveDraft?: () => void
+  onPreview?: () => void
   nextLabel?: string
   nextDisabled?: boolean
   loading?: boolean
@@ -24,91 +27,109 @@ export default function WizardShell({
   onBack,
   onNext,
   onSaveDraft,
+  onPreview,
   nextLabel = 'Continuar →',
   nextDisabled = false,
   loading = false,
   saving = false,
 }: Props) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start pt-10 pb-32 px-4">
-      {/* Dot progress */}
-      <div className="flex items-center gap-2 mb-8">
-        {Array.from({ length: totalSteps }, (_, i) => (
-          <span
-            key={i}
-            className={cn(
-              'transition-all duration-300',
-              i + 1 === step
-                ? 'w-6 h-2 rounded-full bg-pink-500'
-                : i + 1 < step
-                  ? 'w-2 h-2 rounded-full bg-pink-500/60'
-                  : 'w-2 h-2 rounded-full bg-white/20'
-            )}
-          />
-        ))}
-        <span className="ml-3 text-xs text-white/40">
-          {step}/{totalSteps}
-        </span>
-      </div>
+    <div className="wizard-theme min-h-screen" style={{ backgroundColor: 'var(--wiz-bg)' }}>
+      <WizardHeader
+        step={step}
+        totalSteps={totalSteps}
+        onSaveDraft={onSaveDraft}
+        onPreview={onPreview}
+        saving={saving}
+      />
 
-      {/* Ori message */}
-      {oriMessage && (
-        <div className="w-full max-w-xl mb-6">
-          <div className="flex gap-3 items-start">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex-shrink-0 flex items-center justify-center text-sm">
-              ✦
+      {/* Main content — offset para o header fixo */}
+      <div className="pt-20 pb-16 px-4 md:px-6">
+        <div className="max-w-5xl mx-auto">
+
+          {/* Ori banner compacto no mobile */}
+          {oriMessage && (
+            <div
+              className="lg:hidden mb-4 rounded-2xl px-4 py-3 flex items-start gap-3"
+              style={{ backgroundColor: 'var(--wiz-ori-bg)' }}
+            >
+              <span className="text-base flex-shrink-0" style={{ color: 'var(--wiz-gold)' }}>✦</span>
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--wiz-muted)', lineHeight: 1.65 }}>
+                {oriMessage}
+              </p>
             </div>
-            <p className="text-sm text-white/60 italic leading-relaxed pt-1">{oriMessage}</p>
+          )}
+
+          {/* Layout de duas colunas no desktop */}
+          <div className={cn(
+            'flex flex-col gap-6',
+            oriMessage ? 'lg:grid lg:grid-cols-[1fr_300px] lg:gap-8 lg:items-start' : ''
+          )}>
+            {/* Card do formulário */}
+            <div
+              className="rounded-2xl p-6 md:p-8"
+              style={{
+                backgroundColor: 'var(--wiz-card)',
+                boxShadow: '0 4px 32px rgba(201, 122, 142, 0.10)',
+              }}
+            >
+              {children}
+
+              {/* Divisor dourado */}
+              <div className="my-6 flex items-center gap-3">
+                <div className="flex-1 h-px" style={{ backgroundColor: 'var(--wiz-border)' }} />
+                <span style={{ color: 'var(--wiz-gold)', fontSize: 14 }}>♥</span>
+                <div className="flex-1 h-px" style={{ backgroundColor: 'var(--wiz-border)' }} />
+              </div>
+
+              {/* Navegação */}
+              <div className="flex gap-3">
+                {onBack && (
+                  <button
+                    onClick={onBack}
+                    className="flex-1 rounded-xl py-3 text-sm font-medium border transition-all duration-200 hover:opacity-70"
+                    style={{
+                      borderColor: 'var(--wiz-border)',
+                      color: 'var(--wiz-muted)',
+                      backgroundColor: 'transparent',
+                    }}
+                  >
+                    ← Voltar
+                  </button>
+                )}
+                {onNext && (
+                  <button
+                    onClick={onNext}
+                    disabled={nextDisabled || loading}
+                    className={cn(
+                      'flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all duration-200',
+                      nextDisabled || loading
+                        ? 'cursor-not-allowed opacity-40'
+                        : 'hover:-translate-y-0.5'
+                    )}
+                    style={{
+                      backgroundColor: nextDisabled || loading
+                        ? 'var(--wiz-border)'
+                        : 'var(--wiz-rose)',
+                      color: nextDisabled || loading ? 'var(--wiz-muted)' : '#FFFFFF',
+                      boxShadow: nextDisabled || loading
+                        ? 'none'
+                        : '0 4px 16px rgba(201, 122, 142, 0.35)',
+                    }}
+                  >
+                    {loading ? 'Aguarde…' : nextLabel}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Painel Ori — desktop apenas */}
+            {oriMessage && (
+              <div className="hidden lg:block">
+                <OriPanel message={oriMessage} />
+              </div>
+            )}
           </div>
-        </div>
-      )}
-
-      {/* Content */}
-      <div className="w-full max-w-xl">
-        <div className="glass rounded-2xl p-6 md:p-8">
-          {children}
-        </div>
-
-        {/* Save / status row */}
-        <div className="flex items-center justify-between mt-2 px-1 h-5">
-          {saving ? (
-            <p className="text-xs text-white/30">Salvando rascunho…</p>
-          ) : onSaveDraft ? (
-            <button
-              onClick={onSaveDraft}
-              className="text-xs text-white/25 hover:text-white/50 transition"
-            >
-              💾 Salvar rascunho
-            </button>
-          ) : (
-            <span />
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3 mt-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="flex-1 border border-white/20 text-white/60 hover:text-white rounded-xl py-3 transition"
-            >
-              ← Voltar
-            </button>
-          )}
-          {onNext && (
-            <button
-              onClick={onNext}
-              disabled={nextDisabled || loading}
-              className={cn(
-                'flex-1 rounded-xl py-3 font-semibold transition',
-                nextDisabled || loading
-                  ? 'bg-white/10 text-white/30 cursor-not-allowed'
-                  : 'bg-pink-500 hover:bg-pink-600 text-white shadow-lg shadow-pink-500/20'
-              )}
-            >
-              {loading ? 'Aguarde…' : nextLabel}
-            </button>
-          )}
         </div>
       </div>
     </div>

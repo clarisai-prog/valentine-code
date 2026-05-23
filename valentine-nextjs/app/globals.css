@@ -149,6 +149,24 @@
   --glow-primary:            rgba(74, 222, 128, 0.40);
 }
 
+/* ─── 🌸 Wizard Theme — light romantic (isolado do dark theme do app) ────── */
+/* Escopo .wizard-theme ativo via className na root do wizard               */
+.wizard-theme {
+  --wiz-bg:         #F5EDE0;
+  --wiz-card:       #FFFFFF;
+  --wiz-rose:       #C97A8E;
+  --wiz-rose-light: #F0C4CF;
+  --wiz-rose-dark:  #9E4F65;
+  --wiz-gold:       #D4A853;
+  --wiz-text:       #1A0A10;
+  --wiz-muted:      #7A7A8A;
+  --wiz-ori-bg:     #EDE8F5;
+  --wiz-border:     #E8D9CC;
+  --wiz-input-bg:   #F7F1E8;
+
+  color-scheme: light;
+}
+
 /* ─── Reset ───────────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
