@@ -51,7 +51,6 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       expira_em,
       codigo_protecao,
       marco_zero_data,
-      data_entrega,
       created_at,
       fotos(url_storage),
       playlist_items(id)
@@ -105,7 +104,7 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       expira_em: p.expira_em ?? null,
       codigo_protecao: p.codigo_protecao ?? null,
       marco_zero_data: p.marco_zero_data ?? null,
-      data_entrega: p.data_entrega ?? null,
+      data_entrega: null,
       foto_capa: fotos[0]?.url_storage ?? null,
       total_fotos: fotos.length,
       total_musicas: playlist.length,

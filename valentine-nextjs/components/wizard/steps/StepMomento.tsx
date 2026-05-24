@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
-import type { WizardData, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData } from '@/hooks/useWizard'
+import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/hooks/useWizard'
 
 interface Props {
   data: WizardData
@@ -95,7 +95,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
   return (
     <WizardShell
       step={1}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriReacaoMomento(tipo)}
       onNext={onNext}
       onBack={onBack}

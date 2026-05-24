@@ -6,7 +6,9 @@ import WizardShell from '@/components/wizard/WizardShell'
 import { useAstrologia } from '@/hooks/useAstrologia'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import { useProfile } from '@/hooks/useProfile'
-import type { WizardData } from '@/hooks/useWizard'
+import { TOTAL_STEPS, type WizardData } from '@/hooks/useWizard'
+
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
 interface Props {
   data: WizardData
@@ -58,11 +60,36 @@ const fieldStyle: React.CSSProperties = {
 
 export default function StepHistoria({ data, update, onNext, onBack, saving }: Props) {
   const profile = useProfile()
+
+  // Selects de aniversário — derivados do formato MM-DD armazenado no wizard
+  const [criMes, setCriMes] = useState(() => data.nasc_criador?.split('-')[0] ?? '')
+  const [criDia, setCriDia] = useState(() => data.nasc_criador?.split('-')[1] ?? '')
+  const [destMes, setDestMes] = useState(() => data.nasc_destinatario?.split('-')[0] ?? '')
+  const [destDia, setDestDia] = useState(() => data.nasc_destinatario?.split('-')[1] ?? '')
+
+  function handleCriMes(mes: string) {
+    setCriMes(mes)
+    update({ nasc_criador: mes && criDia ? `${mes}-${criDia}` : '' })
+  }
+  function handleCriDia(dia: string) {
+    setCriDia(dia)
+    update({ nasc_criador: criMes && dia ? `${criMes}-${dia}` : '' })
+  }
+  function handleDestMes(mes: string) {
+    setDestMes(mes)
+    update({ nasc_destinatario: mes && destDia ? `${mes}-${destDia}` : '' })
+  }
+  function handleDestDia(dia: string) {
+    setDestDia(dia)
+    update({ nasc_destinatario: destMes && dia ? `${destMes}-${dia}` : '' })
+  }
+
   const signoDest = useAstrologia(data.nasc_destinatario)
   const signoCri = useAstrologia(data.nasc_criador)
 
   const [comoConheceramCount, setComoConheceramCount] = useState(0)
   const [savedProfileMsg, setSavedProfileMsg] = useState(false)
+  const [marcoTouched, setMarcoTouched] = useState(false)
 
   // Pré-preencher do perfil ao carregar (executa uma única vez)
   const didPrefill = useRef(false)
@@ -71,7 +98,12 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     didPrefill.current = true
     const patch: Partial<WizardData> = {}
     if (!data.nome_criador && profile.fullName) patch.nome_criador = profile.fullName
-    if (!data.nasc_criador && profile.nascDiaMes) patch.nasc_criador = profile.nascDiaMes
+    if (!data.nasc_criador && profile.nascDiaMes) {
+      patch.nasc_criador = profile.nascDiaMes
+      const [mm = '', dd = ''] = profile.nascDiaMes.split('-')
+      setCriMes(mm)
+      setCriDia(dd)
+    }
     if (Object.keys(patch).length > 0) update(patch)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.loading, profile.fullName, profile.nascDiaMes])
@@ -124,7 +156,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   return (
     <WizardShell
       step={2}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriMsg}
       onNext={handleNext}
       onBack={onBack}
@@ -173,22 +205,38 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
 
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Seu aniversário <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(dia e mês, opcional)</span>
+              Seu aniversário <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
             </label>
-            <input
-              type="text"
-              placeholder="MM-DD (ex: 03-21)"
-              maxLength={5}
-              value={data.nasc_criador}
-              onChange={(e) => {
-                const v = e.target.value.replace(/[^\d-]/g, '')
-                update({ nasc_criador: v })
-              }}
-              className={inputClass + ' font-mono'}
-              style={fieldStyle}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-            />
+            <div className="flex gap-2">
+              <select
+                value={criMes}
+                onChange={(e) => handleCriMes(e.target.value)}
+                className={inputClass}
+                style={fieldStyle}
+                aria-label="Mês do seu aniversário"
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              >
+                <option value="">Mês</option>
+                {MESES.map((m, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={criDia}
+                onChange={(e) => handleCriDia(e.target.value)}
+                className={inputClass + ' w-24'}
+                style={fieldStyle}
+                aria-label="Dia do seu aniversário"
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              >
+                <option value="">Dia</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                ))}
+              </select>
+            </div>
             {signoCri && (
               <div
                 className="mt-1.5 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
@@ -270,22 +318,38 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
           {/* Data nascimento destinatário */}
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Data de nascimento <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(MM-DD, opcional)</span>
+              Aniversário <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
             </label>
-            <input
-              type="text"
-              placeholder="MM-DD"
-              maxLength={5}
-              value={data.nasc_destinatario}
-              onChange={(e) => {
-                const v = e.target.value.replace(/[^\d-]/g, '')
-                update({ nasc_destinatario: v })
-              }}
-              className={inputClass + ' font-mono'}
-              style={fieldStyle}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-            />
+            <div className="flex gap-2">
+              <select
+                value={destMes}
+                onChange={(e) => handleDestMes(e.target.value)}
+                className={inputClass}
+                style={fieldStyle}
+                aria-label="Mês de aniversário"
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              >
+                <option value="">Mês</option>
+                {MESES.map((m, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={destDia}
+                onChange={(e) => handleDestDia(e.target.value)}
+                className={inputClass + ' w-24'}
+                style={fieldStyle}
+                aria-label="Dia de aniversário"
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              >
+                <option value="">Dia</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                ))}
+              </select>
+            </div>
             {signoDest && (
               <div
                 className="mt-1.5 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
@@ -307,12 +371,13 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 className={inputClass}
                 style={{ ...fieldStyle, colorScheme: 'light' }}
                 value={data.marco_zero_data}
-                onChange={(e) => update({ marco_zero_data: e.target.value })}
+                onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
+                onBlur={() => setMarcoTouched(true)}
                 aria-required="true"
-                aria-invalid={!data.marco_zero_data}
+                aria-invalid={marcoTouched && !data.marco_zero_data}
                 aria-describedby="label-marco erro-marco"
               />
-              {!data.marco_zero_data && (
+              {marcoTouched && !data.marco_zero_data && (
                 <p id="erro-marco" className="text-xs mt-1" role="alert" style={{ color: 'var(--wiz-rose)' }}>
                   Selecione a data em que vocês se conheceram.
                 </p>
