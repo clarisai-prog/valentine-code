@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useProjects } from '@/hooks/useProjects'
+import { usePresentes } from '@/hooks/usePresentes'
 import { useAuth } from '@/hooks/useAuth'
-import ProjectCard from '@/components/dashboard/ProjectCard'
+import PresenteCard from '@/components/dashboard/PresenteCard'
 import EmptyDashboard from '@/components/dashboard/EmptyDashboard'
 import StatCard from '@/components/dashboard/StatCard'
 import AccountSettings from '@/components/dashboard/AccountSettings'
@@ -15,7 +15,7 @@ const POLL_INTERVAL_MS = 60_000
 export default function DashboardPage() {
   const router = useRouter()
   const { authenticated, loading: authLoading } = useAuth()
-  const { projects, loading, refreshing, error, refresh } = useProjects()
+  const { presentes, loading, refreshing, error, refresh } = usePresentes()
   const timerRef = useRef<number | null>(null)
 
   // Redirect anônimo para /auth com next preservado.
@@ -46,21 +46,21 @@ export default function DashboardPage() {
   }, [authenticated, refresh])
 
   // Loading inicial — skeleton evita CLS.
-  if (authLoading || (loading && projects.length === 0)) {
+  if (authLoading || (loading && presentes.length === 0)) {
     return (
       <div className="wizard-theme min-h-screen -mt-16" style={{ backgroundColor: 'var(--wiz-bg)' }}>
         {/* placeholder do header fixo */}
         <div className="h-16" style={{ backgroundColor: 'var(--wiz-card)', borderBottom: '1px solid var(--wiz-border)' }} />
         <main className="pb-32 px-4 pt-4 max-w-2xl mx-auto" aria-busy>
           <div className="h-9 w-48 rounded animate-pulse mb-8" style={{ backgroundColor: 'var(--wiz-border)' }} />
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            {Array.from({ length: 4 }).map((_, i) => (
+          <div className="grid grid-cols-3 gap-3 mb-8">
+            {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ backgroundColor: 'var(--wiz-input-bg)' }} />
             ))}
           </div>
           <div className="flex flex-col gap-5">
             {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="h-48 rounded-2xl animate-pulse" style={{ backgroundColor: 'var(--wiz-input-bg)' }} />
+              <div key={i} className="h-40 rounded-2xl animate-pulse" style={{ backgroundColor: 'var(--wiz-input-bg)' }} />
             ))}
           </div>
         </main>
@@ -68,9 +68,13 @@ export default function DashboardPage() {
     )
   }
 
-  const totalAccepted = projects.filter((p) => p.accepted).length
-  const totalOpened = projects.filter((p) => p.accepted || p.lovedSongsCount > 0 || p.quizResponsesCount > 0).length
-  const totalSongs = projects.reduce((acc, p) => acc + p.lovedSongsCount, 0)
+  const totalAccepted = presentes.filter((p) => p.accepted).length
+  const totalAtivos   = presentes.filter((p) => p.statusAtivo).length
+  const expirando     = presentes.filter((p) => {
+    if (!p.expiraEm || !p.statusAtivo) return false
+    const dias = Math.ceil((new Date(p.expiraEm).getTime() - Date.now()) / 86_400_000)
+    return dias > 0 && dias <= 30
+  }).length
 
   return (
     <div className="wizard-theme min-h-screen -mt-16" style={{ backgroundColor: 'var(--wiz-bg)' }}>
@@ -85,7 +89,7 @@ export default function DashboardPage() {
               Dashboard
             </h1>
             <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>
-              {projects.length} {projects.length === 1 ? 'experiência' : 'experiências'}
+              {presentes.length} {presentes.length === 1 ? 'experiência' : 'experiências'}
             </p>
           </div>
           <button
@@ -112,32 +116,61 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {projects.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            <StatCard emoji="👀" label="Visualizaram" value={totalOpened} sub={`de ${projects.length}`} />
-            <StatCard emoji="❤️" label="Aceitaram" value={totalAccepted} highlight={totalAccepted > 0} />
-            <StatCard emoji="🎵" label="Músicas amadas" value={totalSongs} />
-            <StatCard emoji="✨" label="Projetos" value={projects.length} />
+        {presentes.length > 0 && (
+          <div className="grid grid-cols-3 gap-3 mb-8">
+            <StatCard
+              emoji="❤️"
+              label="Aceitaram"
+              value={totalAccepted}
+              sub={totalAccepted < presentes.length ? `de ${presentes.length}` : undefined}
+              highlight={totalAccepted > 0}
+            />
+            <StatCard
+              emoji="✨"
+              label="Experiências"
+              value={presentes.length}
+              sub={presentes.length - totalAtivos > 0 ? `${presentes.length - totalAtivos} rascunho${presentes.length - totalAtivos > 1 ? 's' : ''}` : undefined}
+            />
+            {expirando > 0 ? (
+              <StatCard
+                emoji="⚠️"
+                label="Expirando"
+                value={expirando}
+                sub="em 30 dias"
+              />
+            ) : (
+              <StatCard
+                emoji="⚡"
+                label="Ativos"
+                value={totalAtivos}
+              />
+            )}
           </div>
         )}
 
-        {projects.length === 0 ? (
+        {presentes.length === 0 ? (
           <EmptyDashboard />
         ) : (
           <div className="flex flex-col gap-5">
-            {projects.map((project) => (
-              <ProjectCard
-                key={project.slug}
+            {presentes.map((presente) => (
+              <PresenteCard
+                key={presente.hash}
                 data={{
-                  slug: project.slug,
-                  senderName: project.senderName,
-                  recipientName: project.recipientName,
-                  theme: project.theme,
-                  createdAt: project.createdAt,
-                  media: project.media,
-                  accepted: project.accepted,
-                  lovedSongsCount: project.lovedSongsCount,
-                  quizResponsesCount: project.quizResponsesCount,
+                  id: presente.id,
+                  hash: presente.hash,
+                  nomeCriador: presente.nomeCriador,
+                  nomeDestinatario: presente.nomeDestinatario,
+                  universoPrincipal: presente.universoPrincipal,
+                  createdAt: presente.createdAt,
+                  media: presente.media,
+                  accepted: presente.accepted,
+                  statusAtivo: presente.statusAtivo,
+                  planoTipo: presente.planoTipo,
+                  expiraEm: presente.expiraEm,
+                  codigoProtecao: presente.codigoProtecao,
+                  fotoCapa: presente.fotoCapa,
+                  totalFotos: presente.totalFotos,
+                  totalMusicas: presente.totalMusicas,
                 }}
                 onRefresh={() => refresh()}
               />

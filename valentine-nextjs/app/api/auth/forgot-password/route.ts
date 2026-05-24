@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -12,12 +12,12 @@ const Schema = z.object({
 })
 
 export const POST = withApi('auth.forgot_password', async (req, { ip, log }) => {
-  enforceRateLimit(`auth:forgot:ip:${ip}`, 3, 15 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:forgot:ip:${ip}`, 3, 15 * 60 * 1000)
 
   const body = await readJson(req)
   const { email } = Schema.parse(body)
 
-  enforceRateLimit(`auth:forgot:email:${email}`, 2, 60 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:forgot:email:${email}`, 2, 60 * 60 * 1000)
 
   const supabase = await supabaseServer()
   await supabase.auth.resetPasswordForEmail(email, {

@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
 
 export const runtime = 'nodejs'
 // Limita explicitamente o body — protege quota de armazenamento e tempo de função.
@@ -43,7 +43,7 @@ function matchesMagic(bytes: Uint8Array, mime: string): boolean {
 
 export const POST = withApi('upload.store', async (req, { log }) => {
   const user = await requireUser()
-  enforceRateLimit(`upload:${user.id}`, 60, 60 * 60 * 1000)
+  await enforceRateLimitDistributed(`upload:${user.id}`, 60, 60 * 60 * 1000)
 
   const ctype = req.headers.get('content-type') ?? ''
   if (!ctype.startsWith('multipart/form-data')) {

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
+import { useProfile } from '@/hooks/useProfile'
 import { apiFetch, ApiClientError } from '@/lib/apiClient'
 
 const inputStyle = {
@@ -12,9 +13,30 @@ const inputStyle = {
   color: 'var(--wiz-text)',
 }
 
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+
+function maskTelefone(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 11)
+  if (!d) return ''
+  if (d.length <= 2) return `(${d}`
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
 export default function AccountSettings() {
   const router = useRouter()
   const { email, logout } = useAuth()
+  const { fullName, nascDiaMes, telefone: telPerfil, loading: loadingPerfil, refetch: refetchPerfil } = useProfile()
+
+  const [showPerfil, setShowPerfil] = useState(false)
+  const [nomePerfil, setNomePerfil] = useState('')
+  const [nascMes, setNascMes] = useState('')
+  const [nascDia, setNascDia] = useState('')
+  const [telefonePerfil, setTelefonePerfil] = useState('')
+  const [savingPerfil, setSavingPerfil] = useState(false)
+  const [perfilError, setPerfilError] = useState<string | null>(null)
+  const [perfilOk, setPerfilOk] = useState(false)
 
   const [showDelete, setShowDelete] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
@@ -29,6 +51,41 @@ export default function AccountSettings() {
   const [changePassError, setChangePassError] = useState<string | null>(null)
   const [changePassOk, setChangePassOk] = useState(false)
   const [changingPass, setChangingPass] = useState(false)
+
+  function openPerfil() {
+    setNomePerfil(fullName ?? '')
+    if (nascDiaMes) {
+      const [mm = '', dd = ''] = nascDiaMes.split('-')
+      setNascMes(mm)
+      setNascDia(dd)
+    } else {
+      setNascMes('')
+      setNascDia('')
+    }
+    setTelefonePerfil(telPerfil ? maskTelefone(telPerfil) : '')
+    setPerfilError(null)
+    setShowPerfil(true)
+  }
+
+  async function handleSavePerfil(e: React.FormEvent) {
+    e.preventDefault()
+    setPerfilError(null)
+    setSavingPerfil(true)
+    try {
+      const body: Record<string, unknown> = { full_name: nomePerfil.trim() || undefined }
+      const tel = telefonePerfil.replace(/\D/g, '')
+      body.telefone = tel || null
+      body.nasc_dia_mes = nascMes && nascDia ? `${nascMes}-${nascDia}` : null
+      await apiFetch('/api/auth/profile', { method: 'PATCH', body })
+      setPerfilOk(true)
+      refetchPerfil()
+      setTimeout(() => { setPerfilOk(false); setShowPerfil(false) }, 2000)
+    } catch (err) {
+      setPerfilError((err as ApiClientError).message ?? 'Erro ao salvar perfil')
+    } finally {
+      setSavingPerfil(false)
+    }
+  }
 
   async function handleExport() {
     setExporting(true)
@@ -107,6 +164,109 @@ export default function AccountSettings() {
       <p className="text-sm mb-5" style={{ color: 'var(--wiz-muted)' }}>{email}</p>
 
       <div className="flex flex-col gap-3">
+        {/* Meu Perfil */}
+        {!showPerfil ? (
+          <button
+            onClick={openPerfil}
+            className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80"
+            style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
+          >
+            <span className="text-xl">👤</span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Meu Perfil</p>
+              <p className="text-xs truncate" style={{ color: 'var(--wiz-muted)' }}>
+                {loadingPerfil ? 'Carregando...' : (fullName || 'Nome não configurado')}
+              </p>
+            </div>
+          </button>
+        ) : (
+          <form
+            onSubmit={handleSavePerfil}
+            className="rounded-xl p-4 flex flex-col gap-3"
+            style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
+          >
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>👤 Meu Perfil</p>
+            {perfilOk && (
+              <p className="text-sm" style={{ color: 'var(--wiz-rose)' }}>✓ Perfil atualizado!</p>
+            )}
+            <input
+              type="text"
+              required
+              placeholder="Seu nome completo"
+              value={nomePerfil}
+              onChange={(e) => { setNomePerfil(e.target.value); setPerfilError(null) }}
+              className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200"
+              style={inputStyle}
+              maxLength={100}
+              disabled={savingPerfil}
+              autoComplete="name"
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+            />
+            <div className="flex gap-2">
+              <select
+                value={nascMes}
+                onChange={(e) => setNascMes(e.target.value)}
+                disabled={savingPerfil}
+                className="flex-1 rounded-xl px-3 py-2.5 text-sm border outline-none"
+                style={inputStyle}
+                aria-label="Mês de aniversário"
+              >
+                <option value="">Mês nasc.</option>
+                {MESES.map((m, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={nascDia}
+                onChange={(e) => setNascDia(e.target.value)}
+                disabled={savingPerfil}
+                className="w-24 rounded-xl px-3 py-2.5 text-sm border outline-none"
+                style={inputStyle}
+                aria-label="Dia de aniversário"
+              >
+                <option value="">Dia</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                ))}
+              </select>
+            </div>
+            <input
+              type="tel"
+              placeholder="(11) 91234-5678"
+              value={telefonePerfil}
+              onChange={(e) => { setTelefonePerfil(maskTelefone(e.target.value)); setPerfilError(null) }}
+              className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200"
+              style={inputStyle}
+              disabled={savingPerfil}
+              inputMode="numeric"
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+            />
+            {perfilError && (
+              <p className="text-xs text-red-500">{perfilError}</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={savingPerfil || !nomePerfil.trim()}
+                className="flex-1 py-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
+                style={{ backgroundColor: 'var(--wiz-rose)' }}
+              >
+                {savingPerfil ? 'Salvando...' : 'Salvar perfil'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowPerfil(false); setPerfilError(null) }}
+                className="px-4 py-2 rounded-xl text-sm transition hover:opacity-80"
+                style={{ backgroundColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Exportar dados */}
         <button
           onClick={handleExport}

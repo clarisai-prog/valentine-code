@@ -13,37 +13,42 @@ export const GET = withApi<Params>('admin.projetos.detail', async (_req, { param
   await requireAdmin()
   const db = supabaseAdmin()
 
-  const { data: project, error } = await db
-    .from('projects')
+  const { data: presente, error } = await db
+    .from('presentes')
     .select('*')
     .eq('id', params.id)
     .single()
-  if (error || !project) throw errors.notFound('Projeto não encontrado')
+  if (error || !presente) throw errors.notFound('Presente não encontrado')
 
-  const [sectionsRes, acceptanceRes, analyticsRes] = await Promise.all([
-    db.from('project_sections').select('*').eq('project_id', params.id).order('order'),
-    db.from('project_acceptances').select('*').eq('project_id', params.id).maybeSingle(),
-    db.from('analytics_events').select('event, created_at').eq('project_id', params.id).order('created_at'),
+  const [fotosRes, playlistRes, linhaTempoRes, conquistasRes, propostasRes] = await Promise.all([
+    db.from('fotos').select('*').eq('presente_id', params.id).order('ordem'),
+    db.from('playlist_items').select('*').eq('presente_id', params.id).order('ordem'),
+    db.from('linha_tempo').select('*').eq('presente_id', params.id).order('ordem'),
+    db.from('conquistas').select('*').eq('presente_id', params.id),
+    db.from('propostas').select('*').eq('presente_id', params.id).maybeSingle(),
   ])
 
   let owner = null
-  if (project.owner_id) {
-    const { data } = await db.from('profiles').select('id, email, full_name').eq('id', project.owner_id).single()
+  if (presente.usuario_id) {
+    const { data } = await db.from('profiles').select('id, email, full_name').eq('id', presente.usuario_id).single()
     owner = data
   }
 
-  log.info('admin.projetos.detail', { projectId: params.id })
+  log.info('admin.projetos.detail', { presenteId: params.id })
   return jsonOk({
-    project,
+    presente,
     owner,
-    sections: sectionsRes.data ?? [],
-    acceptance: acceptanceRes.data ?? null,
-    analytics: analyticsRes.data ?? [],
+    fotos: fotosRes.data ?? [],
+    playlist_items: playlistRes.data ?? [],
+    linha_tempo: linhaTempoRes.data ?? [],
+    conquistas: conquistasRes.data ?? [],
+    proposta: propostasRes.data ?? null,
+    analytics: [], // legado descartado
   })
 })
 
 const patchSchema = z.object({
-  status: z.enum(['draft', 'published']).optional(),
+  status_ativo: z.boolean().optional(),
 }).strict()
 
 export const PATCH = withApi<Params>('admin.projetos.update', async (req, { params, log }) => {
@@ -54,23 +59,23 @@ export const PATCH = withApi<Params>('admin.projetos.update', async (req, { para
   const db = supabaseAdmin()
 
   const { data, error } = await db
-    .from('projects')
+    .from('presentes')
     .update({ ...payload, updated_at: new Date().toISOString() })
     .eq('id', params.id)
-    .select('id, slug, status')
+    .select('id, link_hash, status_ativo')
     .single()
   if (error) throw error
 
   // Registra a ação para auditoria
   await db.from('admin_action_logs').insert({
     admin_id: admin.id,
-    action: 'update_project',
-    target_table: 'projects',
+    action: 'update_presente',
+    target_table: 'presentes',
     target_id: params.id,
     details: payload,
   })
 
-  log.info('admin.projetos.update', { projectId: params.id, payload })
+  log.info('admin.projetos.update', { presenteId: params.id, payload })
   return jsonOk({ data })
 })
 
@@ -78,17 +83,17 @@ export const DELETE = withApi<Params>('admin.projetos.delete', async (_req, { pa
   const admin = await requireAdmin()
   const db = supabaseAdmin()
 
-  const { error } = await db.from('projects').delete().eq('id', params.id)
+  const { error } = await db.from('presentes').delete().eq('id', params.id)
   if (error) throw error
 
   await db.from('admin_action_logs').insert({
     admin_id: admin.id,
-    action: 'delete_project',
-    target_table: 'projects',
+    action: 'delete_presente',
+    target_table: 'presentes',
     target_id: params.id,
     details: null,
   })
 
-  log.info('admin.projetos.delete', { projectId: params.id })
+  log.info('admin.projetos.delete', { presenteId: params.id })
   return jsonOk({ deleted: true })
 })

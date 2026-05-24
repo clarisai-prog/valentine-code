@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'UNSUPPORTED_MEDIA'
   | 'UPSTREAM_ERROR'
   | 'NOT_IMPLEMENTED'
+  | 'GONE'
   | 'INTERNAL'
 
 export class ApiError extends Error {
@@ -45,5 +46,6 @@ export const errors = {
   upstream: (msg = 'Falha em serviço externo', details?: unknown) =>
     new ApiError('UPSTREAM_ERROR', 502, msg, details),
   notImplemented: (msg = 'Não implementado') => new ApiError('NOT_IMPLEMENTED', 501, msg),
+  gone: (msg = 'Recurso descontinuado') => new ApiError('GONE', 410, msg),
   internal: (msg = 'Erro interno') => new ApiError('INTERNAL', 500, msg),
 } as const

@@ -11,7 +11,8 @@ const Schema = z.object({
   conquistas: z.array(z.object({
     titulo_conquista: z.string().min(1).max(200),
     icone_url: z.string().url().nullable().optional(),
-  })).max(5),
+    is_personalizada: z.boolean().optional(),
+  })).max(8),
 })
 
 export const POST = withApi('wizard:conquistas', async (req: NextRequest) => {
@@ -21,19 +22,18 @@ export const POST = withApi('wizard:conquistas', async (req: NextRequest) => {
   const presente = await getPresenteById(presente_id)
   if (!presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
-  if (presente.status_ativo) throw errors.badRequest('Presente já ativado')
 
   const db = supabaseAdmin()
 
-  // Remove personalizadas e reinsere (automáticas ficam intocadas)
-  await db.from('conquistas').delete().eq('presente_id', presente_id).eq('is_personalizada', true)
+  // Pós-pagamento: remove todas (automáticas + personalizadas) e reinsere lista completa do frontend
+  await db.from('conquistas').delete().eq('presente_id', presente_id)
 
   if (conquistas.length > 0) {
     const { error } = await db.from('conquistas').insert(
       conquistas.map((c) => ({
         presente_id,
         titulo_conquista: c.titulo_conquista,
-        is_personalizada: true,
+        is_personalizada: c.is_personalizada ?? true,
         icone_url: c.icone_url ?? null,
       }))
     )

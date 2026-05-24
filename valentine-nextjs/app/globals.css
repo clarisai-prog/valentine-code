@@ -8,8 +8,45 @@
    Todos os pares validados WCAG AA/AAA
 ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ─── Fontes românticas ─────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+/* ─── Fontes Ori (Playfair Display + Inter + Dancing Script) ────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=Dancing+Script:wght@600&display=swap');
+
+/* ─── ORI BRAND TOKENS — disponíveis globalmente ────────────────────────── */
+/* Derivados da análise forense da landing page (Page-info.md / brand.ts)   */
+:root {
+  /* Backgrounds */
+  --ori-cream:           #F9F5F0;
+  --ori-cream-warm:      #F5EDE3;
+  --ori-cream-card:      #FDFBF7;
+
+  /* Rosa (CTA primário, selos, badges) */
+  --ori-rose-primary:    #D18A9E;
+  --ori-rose-dark:       #B86B8A;
+  --ori-rose-light:      #F0D5E0;
+
+  /* Mauve (logo, asterisco, itálico hero) */
+  --ori-mauve:           #C9A0B8;
+
+  /* Dourado (estrelas, detalhes) */
+  --ori-gold:            #D4AF37;
+  --ori-gold-bronze:     #C8A882;
+
+  /* Roxo (faixas temáticas) */
+  --ori-purple-band:     #7A6BA8;
+  --ori-purple-deep:     #6B5B99;
+  --ori-purple-dark:     #2E2C5E;
+  --ori-navy-robot:      #2E2B5E;
+
+  /* Texto */
+  --ori-text-primary:    #1A1A2E;
+  --ori-text-secondary:  #2D2D3A;
+  --ori-text-body:       #5A5A6E;
+  --ori-text-light:      #7A7A8A;
+
+  /* Bordas / sombras */
+  --ori-border:          #D1C7BC;
+  --ori-shadow:          #1A1A2E;
+}
 
 /* ─── Tema padrão (sem data-theme = Crimson Night) ──────────────────────── */
 :root {
@@ -151,18 +188,19 @@
 
 /* ─── 🌸 Wizard Theme — light romantic (isolado do dark theme do app) ────── */
 /* Escopo .wizard-theme ativo via className na root do wizard               */
+/* Valores alinhados com a identidade visual do Ori (brand.ts)             */
 .wizard-theme {
-  --wiz-bg:         #F5EDE0;
-  --wiz-card:       #FFFFFF;
-  --wiz-rose:       #C97A8E;
-  --wiz-rose-light: #F0C4CF;
-  --wiz-rose-dark:  #9E4F65;
-  --wiz-gold:       #D4A853;
-  --wiz-text:       #1A0A10;
-  --wiz-muted:      #7A7A8A;
-  --wiz-ori-bg:     #EDE8F5;
-  --wiz-border:     #E8D9CC;
-  --wiz-input-bg:   #F7F1E8;
+  --wiz-bg:         #F9F5F0;   /* ori-cream — fundo principal */
+  --wiz-card:       #FDFBF7;   /* ori-cream-card — card/formulário */
+  --wiz-rose:       #D18A9E;   /* ori-rose-primary — botões, destaques */
+  --wiz-rose-light: #F0D5E0;   /* ori-rose-light — chips selecionados */
+  --wiz-rose-dark:  #B86B8A;   /* ori-rose-dark — texto enfatizado */
+  --wiz-gold:       #D4AF37;   /* ori-gold — detalhes dourados */
+  --wiz-text:       #1A1A2E;   /* ori-text-primary — texto principal */
+  --wiz-muted:      #7A7A8A;   /* ori-text-light — labels, placeholders */
+  --wiz-ori-bg:     #EDE8F5;   /* fundo do painel Ori (roxo suave) */
+  --wiz-border:     #D1C7BC;   /* ori-border — bordas de inputs */
+  --wiz-input-bg:   #F5EDE3;   /* ori-cream-warm — background de inputs */
 
   color-scheme: light;
 }

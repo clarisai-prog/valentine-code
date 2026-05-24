@@ -14,6 +14,7 @@ export type Database = {
           id: string
           email: string
           full_name: string | null
+          telefone: string | null
           role: 'user' | 'admin'
           metadata: Json | null
           nasc_dia_mes: string | null
@@ -24,6 +25,7 @@ export type Database = {
           id: string
           email: string
           full_name?: string | null
+          telefone?: string | null
           role?: 'user' | 'admin'
           metadata?: Json | null
           nasc_dia_mes?: string | null
@@ -33,6 +35,7 @@ export type Database = {
         Update: {
           email?: string
           full_name?: string | null
+          telefone?: string | null
           role?: 'user' | 'admin'
           metadata?: Json | null
           nasc_dia_mes?: string | null
@@ -464,6 +467,23 @@ export type Database = {
           expira_em: string | null
           created_at: string
           updated_at: string
+          // v2 campos
+          schema_version: number
+          momento_tipo: string | null
+          momento_subtipo: string | null
+          momento_outro_texto: string | null
+          data_entrega: string | null
+          apelido_destinatario: string | null
+          cidade_encontro: string | null
+          como_conheceram: string | null
+          carta_final_texto: string | null
+          carta_final_assinatura: string | null
+          addon_ceu_estelar: boolean
+          addon_momento_final: boolean
+          momento_final_pergunta: string | null
+          momento_final_label_sim: string | null
+          momento_final_label_nao: string | null
+          status_pagamento: string
         }
         Insert: {
           id?: string
@@ -502,6 +522,23 @@ export type Database = {
           expira_em?: string | null
           created_at?: string
           updated_at?: string
+          // v2 campos
+          schema_version?: number
+          momento_tipo?: string | null
+          momento_subtipo?: string | null
+          momento_outro_texto?: string | null
+          data_entrega?: string | null
+          apelido_destinatario?: string | null
+          cidade_encontro?: string | null
+          como_conheceram?: string | null
+          carta_final_texto?: string | null
+          carta_final_assinatura?: string | null
+          addon_ceu_estelar?: boolean
+          addon_momento_final?: boolean
+          momento_final_pergunta?: string | null
+          momento_final_label_sim?: string | null
+          momento_final_label_nao?: string | null
+          status_pagamento?: string
         }
         Update: {
           nome_criador?: string
@@ -538,6 +575,23 @@ export type Database = {
           expira_em?: string | null
           created_at?: string
           updated_at?: string
+          // v2 campos
+          schema_version?: number
+          momento_tipo?: string | null
+          momento_subtipo?: string | null
+          momento_outro_texto?: string | null
+          data_entrega?: string | null
+          apelido_destinatario?: string | null
+          cidade_encontro?: string | null
+          como_conheceram?: string | null
+          carta_final_texto?: string | null
+          carta_final_assinatura?: string | null
+          addon_ceu_estelar?: boolean
+          addon_momento_final?: boolean
+          momento_final_pergunta?: string | null
+          momento_final_label_sim?: string | null
+          momento_final_label_nao?: string | null
+          status_pagamento?: string
         }
         Relationships: []
       }

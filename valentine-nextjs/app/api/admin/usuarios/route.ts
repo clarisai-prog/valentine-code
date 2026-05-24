@@ -28,23 +28,23 @@ export const GET = withApi('admin.usuarios.list', async (req, { log }) => {
   const { data: profiles, count, error } = await query
   if (error) throw error
 
-  // Contar projetos por usuário
+  // Contar presentes por usuário
   const ids = (profiles ?? []).map((p) => p.id)
-  const { data: projectCounts } = ids.length > 0
+  const { data: presenteCounts } = ids.length > 0
     ? await db
-        .from('projects')
-        .select('owner_id')
-        .in('owner_id', ids)
+        .from('presentes')
+        .select('usuario_id')
+        .in('usuario_id', ids)
     : { data: [] }
 
   const countMap = new Map<string, number>()
-  for (const p of projectCounts ?? []) {
-    if (p.owner_id) countMap.set(p.owner_id, (countMap.get(p.owner_id) ?? 0) + 1)
+  for (const p of presenteCounts ?? []) {
+    if (p.usuario_id) countMap.set(p.usuario_id, (countMap.get(p.usuario_id) ?? 0) + 1)
   }
 
   const rows = (profiles ?? []).map((p) => ({
     ...p,
-    projectCount: countMap.get(p.id) ?? 0,
+    presenteCount: countMap.get(p.id) ?? 0,
   }))
 
   log.info('admin.usuarios.list', { count })

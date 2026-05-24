@@ -62,12 +62,13 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
   }
 
   // Carregar dados completos da experiência
-  const [fotosRes, playlistRes, linhaTempoRes, conquistasRes, propostasRes] = await Promise.all([
+  const [fotosRes, playlistRes, linhaTempoRes, conquistasRes, propostasRes, respostasRes] = await Promise.all([
     db.from('fotos').select('*').eq('presente_id', presente.id).order('ordem'),
     db.from('playlist_items').select('*').eq('presente_id', presente.id).order('ordem'),
     db.from('linha_tempo').select('*').eq('presente_id', presente.id).order('ordem'),
     db.from('conquistas').select('*').eq('presente_id', presente.id),
     db.from('propostas').select('*').eq('presente_id', presente.id).maybeSingle(),
+    db.from('respostas_pergunta').select('resposta').eq('presente_id', presente.id).maybeSingle(),
   ])
 
   return jsonOk({
@@ -77,5 +78,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     linha_tempo: linhaTempoRes.data ?? [],
     conquistas: conquistasRes.data ?? [],
     proposta: propostasRes.data ?? null,
+    respostas_pergunta: respostasRes.data ?? null,
   })
 })

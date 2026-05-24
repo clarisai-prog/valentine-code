@@ -14,31 +14,29 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
 
   const [
     usersRes,
-    projectsRes,
-    publishedRes,
-    draftRes,
+    presentesRes,
+    activePresentesRes,
+    inactivePresentesRes,
     activeSubsRes,
-    acceptancesRes,
-    opensRes,
+    propostasRes,
     recentRes,
   ] = await Promise.all([
     db.from('profiles').select('*', { count: 'exact', head: true }),
-    db.from('projects').select('*', { count: 'exact', head: true }),
-    db.from('projects').select('*', { count: 'exact', head: true }).eq('status', 'published'),
-    db.from('projects').select('*', { count: 'exact', head: true }).eq('status', 'draft'),
+    db.from('presentes').select('*', { count: 'exact', head: true }),
+    db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', true),
+    db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', false),
     db.from('subscriptions').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-    db.from('project_acceptances').select('*', { count: 'exact', head: true }).eq('answer', 'yes'),
-    db.from('analytics_events').select('*', { count: 'exact', head: true }).eq('event', 'open'),
-    db.from('projects')
-      .select('created_at, status')
+    db.from('propostas').select('*', { count: 'exact', head: true }).eq('resposta', 'sim'),
+    db.from('presentes')
+      .select('created_at, status_ativo')
       .gte('created_at', sevenDaysAgo.toISOString())
       .order('created_at', { ascending: true }),
   ])
 
-  // últimos 10 projetos para tabela rápida
-  const { data: latestProjects } = await db
-    .from('projects')
-    .select('id, slug, sender_name, recipient_name, theme, status, created_at')
+  // últimos 10 presentes para tabela rápida
+  const { data: latestPresentes } = await db
+    .from('presentes')
+    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
     .order('created_at', { ascending: false })
     .limit(10)
 
@@ -47,14 +45,14 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
   return jsonOk({
     kpis: {
       totalUsers: usersRes.count ?? 0,
-      totalProjects: projectsRes.count ?? 0,
-      publishedProjects: publishedRes.count ?? 0,
-      draftProjects: draftRes.count ?? 0,
+      totalPresentes: presentesRes.count ?? 0,
+      activePresentes: activePresentesRes.count ?? 0,
+      inactivePresentes: inactivePresentesRes.count ?? 0,
       activeSubscriptions: activeSubsRes.count ?? 0,
-      totalAcceptances: acceptancesRes.count ?? 0,
-      totalOpens: opensRes.count ?? 0,
+      totalAcceptances: propostasRes.count ?? 0,
+      totalOpens: 0, // analytics_events descartado
     },
-    recentProjects: recentRes.data ?? [],
-    latestProjects: latestProjects ?? [],
+    recentPresentes: recentRes.data ?? [],
+    latestPresentes: latestPresentes ?? [],
   })
 })

@@ -13,7 +13,7 @@ export async function GET(_req: NextRequest) {
   try {
     const t0 = Date.now()
     const { error } = await supabaseAdmin()
-      .from('projects')
+      .from('profiles')
       .select('id')
       .limit(1)
       .maybeSingle()

@@ -1,0 +1,474 @@
+'use client'
+
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import WizardShell from '@/components/wizard/WizardShell'
+import type { WizardData } from '@/hooks/useWizard'
+import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presenteConfig'
+import { useOriReacoes } from '@/hooks/useOriReacoes'
+
+interface Props {
+  data: WizardData
+  update: (patch: Partial<WizardData>) => void
+  presenteId: string | null
+  onBack: () => void
+  saving?: boolean
+}
+
+type Metodo = 'pix' | 'cartao'
+
+interface PixData {
+  qr_code: string
+  qr_code_text: string
+  transacao_id: string
+  expiresAt?: string
+}
+
+interface ConfirmacaoData {
+  link_hash: string
+  codigo_protecao: string
+  transacao_id: string
+}
+
+export default function StepCheckout({ data, presenteId, onBack, saving }: Props) {
+  const [metodo, setMetodo] = useState<Metodo>('pix')
+  const [taxId, setTaxId] = useState('')
+  const [cardNumber, setCardNumber] = useState('')
+  const [cardName, setCardName] = useState('')
+  const [cardExpiry, setCardExpiry] = useState('')
+  const [cardCvv, setCardCvv] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pixData, setPixData] = useState<PixData | null>(null)
+  const [confirmacao, setConfirmacao] = useState<ConfirmacaoData | null>(null)
+  const [copiado, setCopiado] = useState<'link' | 'codigo' | 'pix' | null>(null)
+  const [codigoRevelado, setCodigoRevelado] = useState(false)
+
+  const oriMsg = useOriReacoes('checkout', data.momento_tipo)
+
+  // ── Resumo ────────────────────────────────────────────────────────────────
+  const base = PLANO_PRECOS[data.plano_tipo] ?? PLANO_PRECOS[2]
+  const inclusos = PLANO_INCLUI_ADDONS[data.plano_tipo] ?? []
+
+  const extras: { label: string; valor: number }[] = []
+  if (data.addon_jornada && !inclusos.includes('jornada'))
+    extras.push({ label: 'Jornada Jogável', valor: ADDON_PRECOS.jornada })
+  if (data.addon_ceu_estelar && !inclusos.includes('ceu_estelar'))
+    extras.push({ label: 'Céu Estelar', valor: ADDON_PRECOS.ceu_estelar })
+  if (data.addon_momento_final && !inclusos.includes('momento_final'))
+    extras.push({ label: 'Momento Final', valor: ADDON_PRECOS.momento_final })
+
+  const totalExtras = extras.reduce((s, e) => s + e.valor, 0)
+  const total = base + totalExtras
+
+  // ── Pagamento ───────────────────────────────────────────────────────────
+  async function iniciarPagamento() {
+    if (!presenteId) return
+    setLoading(true)
+    setError(null)
+    try {
+      const body: Record<string, unknown> = {
+        presenteId,
+        planoTipo: data.plano_tipo,
+        addJornada: data.addon_jornada,
+        addCeuEstelar: data.addon_ceu_estelar,
+        addMomentoFinal: data.addon_momento_final,
+        metodo,
+        taxId: taxId.replace(/\D/g, ''),
+      }
+      if (metodo === 'cartao') {
+        // TODO: integrar PagBank.js para tokenizar o cartão no browser
+        // e enviar apenas `cardId` ao invés de dados raw.
+        // Por segurança, o backend rejeita dados raw de cartão.
+        throw new Error('Pagamento com cartão requer tokenização via PagBank.js (cardId).')
+      }
+
+      const res = await fetch('/api/pagbank/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao iniciar pagamento')
+
+      if (metodo === 'pix' && json.pixQrCodeUrl) {
+        setPixData({
+          qr_code: json.pixQrCodeUrl,
+          qr_code_text: json.pixCopyPaste,
+          transacao_id: json.orderId,
+          expiresAt: json.expiresAt,
+        })
+        pollPagamento(json.orderId)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function buscarConfirmacao(transacaoId: string): Promise<ConfirmacaoData | null> {
+    try {
+      const res = await fetch(`/api/pagbank/order/${transacaoId}`)
+      const json = await res.json()
+      if (json.link_hash && json.codigo_protecao) {
+        return {
+          link_hash: json.link_hash,
+          codigo_protecao: json.codigo_protecao,
+          transacao_id: transacaoId,
+        }
+      }
+    } catch { /* ignore */ }
+    return null
+  }
+
+  function pollPagamento(transacaoId: string) {
+    let tentativas = 0
+    const timer = setInterval(async () => {
+      tentativas++
+      if (tentativas > 60) { clearInterval(timer); return }
+      const conf = await buscarConfirmacao(transacaoId)
+      if (conf) {
+        clearInterval(timer)
+        setConfirmacao(conf)
+      }
+    }, 5000)
+  }
+
+  function copiar(texto: string, tipo: 'link' | 'codigo' | 'pix') {
+    navigator.clipboard.writeText(texto).then(() => {
+      setCopiado(tipo)
+      setTimeout(() => setCopiado(null), 2000)
+    })
+  }
+
+  const origemBase = typeof window !== 'undefined' ? window.location.origin : ''
+
+  // ── Fase: confirmação ───────────────────────────────────────────────────
+  if (confirmacao) {
+    const linkPublico = `${origemBase}/p/${confirmacao.link_hash}`
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="wizard-theme min-h-screen flex flex-col items-center justify-center px-4 pb-32"
+        style={{ backgroundColor: 'var(--wiz-bg)' }}
+      >
+        <div className="w-full max-w-xl text-center space-y-6">
+          <div className="text-6xl">🎉</div>
+          <div>
+            <h1
+              className="font-display font-bold mb-2"
+              style={{ fontSize: 'clamp(1.4rem, 3vw, 2rem)', color: 'var(--wiz-text)' }}
+            >
+              Acho que alguém vai lembrar desse momento{' '}
+              <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
+                para sempre
+              </span>
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
+              Ori enviou o link e o código por e-mail. Aqui estão:
+            </p>
+          </div>
+
+          {/* Link */}
+          <div
+            className="rounded-2xl p-5 space-y-2 text-left"
+            style={{
+              backgroundColor: 'var(--wiz-card)',
+              border: '1px solid var(--wiz-border)',
+              boxShadow: '0 4px 24px rgba(201,122,142,0.10)',
+            }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+              Seu link
+            </p>
+            <p className="font-mono text-sm break-all" style={{ color: 'var(--wiz-text)' }}>{linkPublico}</p>
+            <button
+              onClick={() => copiar(linkPublico, 'link')}
+              className="text-xs transition"
+              style={{ color: 'var(--wiz-rose)' }}
+            >
+              {copiado === 'link' ? '✓ Copiado!' : 'Copiar link'}
+            </button>
+          </div>
+
+          {/* Código */}
+          <div
+            className="rounded-2xl p-5 space-y-2"
+            style={{
+              backgroundColor: 'var(--wiz-card)',
+              border: '1px solid var(--wiz-border)',
+              boxShadow: '0 4px 24px rgba(201,122,142,0.10)',
+            }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+              Código de acesso
+            </p>
+            <p className="font-mono text-xl tracking-widest" style={{ color: 'var(--wiz-text)' }}>
+              {codigoRevelado ? confirmacao.codigo_protecao : '● ● ● ● ● ● ● ●'}
+            </p>
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => setCodigoRevelado(!codigoRevelado)}
+                className="text-xs transition"
+                style={{ color: 'var(--wiz-muted)' }}
+              >
+                {codigoRevelado ? 'Ocultar' : 'Revelar'}
+              </button>
+              {codigoRevelado && (
+                <button
+                  onClick={() => copiar(confirmacao.codigo_protecao, 'codigo')}
+                  className="text-xs transition"
+                  style={{ color: 'var(--wiz-rose)' }}
+                >
+                  {copiado === 'codigo' ? '✓ Copiado!' : 'Copiar código'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
+            Envie o link e o código <strong>separadamente</strong> para manter a surpresa.
+          </p>
+
+          <a
+            href="/dashboard"
+            className="block w-full text-center rounded-xl py-3 font-semibold transition hover:-translate-y-0.5"
+            style={{
+              backgroundColor: 'var(--wiz-rose)',
+              color: '#FFFFFF',
+              boxShadow: '0 4px 16px rgba(201,122,142,0.35)',
+            }}
+          >
+            Ir para o painel →
+          </a>
+        </div>
+      </motion.div>
+    )
+  }
+
+  // ── Fase: pagamento ───────────────────────────────────────────────────────
+  return (
+    <WizardShell
+      step={7}
+      totalSteps={10}
+      oriMessage={oriMsg}
+      onBack={onBack}
+      onNext={iniciarPagamento}
+      nextLabel={loading ? 'Processando…' : 'Finalizar experiência →'}
+      loading={loading}
+      nextDisabled={
+        !taxId ||
+        (metodo === 'cartao' && (!cardNumber || !cardName || !cardExpiry || !cardCvv)) ||
+        !presenteId
+      }
+      saving={saving}
+    >
+      <div className="space-y-6">
+        {/* Preview emocional */}
+        <div
+          className="rounded-2xl p-5 text-center space-y-3"
+          style={{
+            backgroundColor: 'var(--wiz-card)',
+            border: '1px solid var(--wiz-border)',
+            boxShadow: '0 4px 24px rgba(201,122,142,0.10)',
+          }}
+        >
+          <div className="text-3xl">💝</div>
+          <h3 className="font-display font-bold text-sm" style={{ color: 'var(--wiz-text)' }}>
+            Para {data.apelido_destinatario || data.nome_destinatario || 'quem você ama'}
+          </h3>
+          <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+            {data.config_universo.universo_principal
+              ? `Universo ${data.config_universo.universo_principal}`
+              : 'Um universo sendo criado…'}
+          </p>
+        </div>
+
+        {/* Resumo */}
+        <div
+          className="rounded-xl p-4 space-y-2"
+          style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
+        >
+          <div className="flex justify-between"
+          >
+            <span className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
+              {PLANO_NOMES[data.plano_tipo] ?? 'Plano'}
+            </span>
+            <span className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
+              R$ {base}
+            </span>
+          </div>
+          {extras.map((e) => (
+            <div key={e.label} className="flex justify-between"
+            >
+              <span className="text-sm" style={{ color: 'var(--wiz-muted)' }}>+ {e.label}</span>
+              <span className="text-sm font-medium" style={{ color: 'var(--wiz-rose-dark)' }}>+R$ {e.valor}</span>
+            </div>
+          ))}
+          <div className="h-px" style={{ backgroundColor: 'var(--wiz-border)' }} />
+          <div className="flex justify-between"
+          >
+            <span className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>Total</span>
+            <span className="text-lg font-bold" style={{ color: 'var(--wiz-rose-dark)' }}>R$ {total}</span>
+          </div>
+        </div>
+
+        {/* Método de pagamento */}
+        <div className="grid grid-cols-2 gap-2"
+        >
+          {(['pix', 'cartao'] as Metodo[]).map((m) => {
+            const sel = metodo === m
+            return (
+              <button
+                key={m}
+                onClick={() => setMetodo(m)}
+                className="rounded-xl py-3 text-sm font-medium border transition-all duration-150 min-h-[44px]"
+                style={{
+                  backgroundColor: sel ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                  borderColor: sel ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                  color: sel ? 'var(--wiz-rose-dark)' : 'var(--wiz-muted)',
+                }}
+              >
+                {m === 'pix' ? '⚡ Pix (imediato)' : '💳 Cartão de crédito'}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* CPF/CNPJ */}
+        <div>
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
+            CPF ou CNPJ
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="000.000.000-00"
+            maxLength={18}
+            value={taxId}
+            onChange={(e) => setTaxId(e.target.value)}
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+            style={{
+              backgroundColor: 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-text)',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+          />
+        </div>
+
+        {/* Campos cartão */}
+        {metodo === 'cartao' && (
+          <div className="space-y-3">
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Número do cartão"
+              maxLength={19}
+              value={cardNumber}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim()
+                setCardNumber(v)
+              }}
+              className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+              style={{
+                backgroundColor: 'var(--wiz-input-bg)',
+                borderColor: 'var(--wiz-border)',
+                color: 'var(--wiz-text)',
+              }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+            />
+            <input
+              type="text"
+              placeholder="Nome no cartão"
+              maxLength={60}
+              value={cardName}
+              onChange={(e) => setCardName(e.target.value.toUpperCase())}
+              className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+              style={{
+                backgroundColor: 'var(--wiz-input-bg)',
+                borderColor: 'var(--wiz-border)',
+                color: 'var(--wiz-text)',
+              }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="MM/AA"
+                maxLength={5}
+                value={cardExpiry}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').replace(/^(\d{2})(\d)/, '$1/$2')
+                  setCardExpiry(v)
+                }}
+                className="rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                style={{
+                  backgroundColor: 'var(--wiz-input-bg)',
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-text)',
+                }}
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              />
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="CVV"
+                maxLength={4}
+                value={cardCvv}
+                onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ''))}
+                className="rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                style={{
+                  backgroundColor: 'var(--wiz-input-bg)',
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-text)',
+                }}
+                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* QR Code Pix */}
+        {pixData && (
+          <div
+            className="rounded-xl p-4 text-center space-y-3"
+            style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
+          >
+            <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>Escaneie o QR Code no seu banco</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pixData.qr_code}
+              alt="QR Code Pix"
+              className="w-40 h-40 mx-auto rounded-lg bg-white p-2"
+            />
+            <button
+              onClick={() => copiar(pixData.qr_code_text, 'pix')}
+              className="text-xs transition"
+              style={{ color: 'var(--wiz-rose)' }}
+            >
+              {copiado === 'pix' ? 'Copiado!' : 'Copiar código Pix'}
+            </button>
+            <p className="text-xs animate-pulse" style={{ color: 'var(--wiz-muted)' }}>
+              Aguardando confirmação…
+            </p>
+          </div>
+        )}
+
+        {error && <p className="text-sm text-red-500 text-center">{error}</p>}
+
+        <p className="text-xs text-center leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
+          🔒 Pagamento 100% seguro via PagBank.
+        </p>
+      </div>
+    </WizardShell>
+  )
+}

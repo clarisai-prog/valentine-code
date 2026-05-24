@@ -8,6 +8,16 @@ type PagamentoInsert = Database['public']['Tables']['pagamentos_presentes']['Ins
 
 export type { PresenteRow }
 
+export type PresenteWithRelations = PresenteRow & {
+  fotos: Database['public']['Tables']['fotos']['Row'][]
+  playlist_items: Database['public']['Tables']['playlist_items']['Row'][]
+  linha_tempo: Database['public']['Tables']['linha_tempo']['Row'][]
+  conquistas: Database['public']['Tables']['conquistas']['Row'][]
+  propostas: Database['public']['Tables']['propostas']['Row'] | null
+  respostas_pergunta: Database['public']['Tables']['respostas_pergunta']['Row'] | null
+  mensagens_finais: Database['public']['Tables']['mensagens_finais']['Row'] | null
+}
+
 // Plano → validade em meses
 const PLANO_MESES: Record<number, number> = { 1: 3, 2: 6, 3: 12 }
 
@@ -83,6 +93,64 @@ export async function updatePresente(
     .update(patch)
     .eq('id', id)
   if (error) throw error
+}
+
+export async function getPresenteByHashWithRelations(
+  hash: string
+): Promise<PresenteWithRelations | null> {
+  const result = await supabaseAdmin()
+    .from('presentes')
+    .select(
+      '*, fotos(*), playlist_items(*), linha_tempo(*), conquistas(*), propostas(*), respostas_pergunta(*), mensagens_finais(*)'
+    )
+    .eq('link_hash', hash)
+    .maybeSingle()
+  if (result.error) throw result.error
+  return (result.data as PresenteWithRelations | null) ?? null
+}
+
+export async function listPresentesForOwner(usuarioId: string): Promise<
+  Array<{
+    id: string
+    link_hash: string
+    nome_criador: string
+    nome_destinatario: string
+    config_universo: PresenteRow['config_universo']
+    status_ativo: boolean
+    created_at: string
+  }>
+> {
+  const result = await supabaseAdmin()
+    .from('presentes')
+    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+    .eq('usuario_id', usuarioId)
+    .order('created_at', { ascending: false })
+  if (result.error) throw result.error
+  return (result.data ?? []) as Array<{
+    id: string
+    link_hash: string
+    nome_criador: string
+    nome_destinatario: string
+    config_universo: PresenteRow['config_universo']
+    status_ativo: boolean
+    created_at: string
+  }>
+}
+
+export async function deletePresenteById(
+  id: string,
+  usuarioId: string
+): Promise<void> {
+  const result = await supabaseAdmin()
+    .from('presentes')
+    .delete()
+    .match({ id, usuario_id: usuarioId })
+    .select('id')
+  if (result.error) throw result.error
+  if (!result.data || result.data.length === 0) {
+    // Não havia presente pertencente a esse usuário — silencioso (idempotente).
+    return
+  }
 }
 
 // Ativa o presente após pagamento confirmado

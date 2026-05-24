@@ -6,15 +6,20 @@ export const dynamic = 'force-dynamic'
 
 interface Props { params: Promise<{ id: string }> }
 
+const universoEmoji: Record<string, string> = {
+  romantico: '🌹', luxo: '💜', vintage: '📜', cosmos: '🌑', natureza: '🌿',
+  gamer: '🎮', pet: '🐾', futebol: '⚽', anime: '🎌', musica: '🎵',
+}
+
 export default async function AdminUsuarioDetalhe({ params }: Props) {
   const { id } = await params
   const db = supabaseAdmin()
 
-  const [profileRes, projectsRes, subsRes] = await Promise.all([
+  const [profileRes, presentesRes, subsRes] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).single(),
-    db.from('projects')
-      .select('id, slug, sender_name, recipient_name, theme, status, created_at')
-      .eq('owner_id', id)
+    db.from('presentes')
+      .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+      .eq('usuario_id', id)
       .order('created_at', { ascending: false }),
     db.from('subscriptions')
       .select('id, status, plan_id, current_period_end, created_at')
@@ -24,10 +29,6 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
 
   if (!profileRes.data) notFound()
   const profile = profileRes.data
-
-  const themeEmoji: Record<string, string> = {
-    rose: '🌹', purple: '💜', sepia: '📜', dark: '🌑', garden: '🌿',
-  }
 
   return (
     <div>
@@ -44,7 +45,7 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
         {[
           { label: 'Role', value: profile.role },
           { label: 'Nome', value: profile.full_name ?? '—' },
-          { label: 'Projetos', value: String(projectsRes.data?.length ?? 0) },
+          { label: 'Presentes', value: String(presentesRes.data?.length ?? 0) },
           { label: 'Cadastrado em', value: new Date(profile.created_at).toLocaleDateString('pt-BR') },
         ].map((s) => (
           <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-4">
@@ -56,42 +57,46 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-3">
-          Projetos ({projectsRes.data?.length ?? 0})
+          Presentes ({presentesRes.data?.length ?? 0})
         </h2>
         <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
                 <th className="text-left px-4 py-3">De → Para</th>
-                <th className="text-left px-4 py-3">Tema</th>
+                <th className="text-left px-4 py-3">Universo</th>
                 <th className="text-left px-4 py-3">Status</th>
                 <th className="text-left px-4 py-3">Criado em</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
-              {(projectsRes.data ?? []).map((p) => (
-                <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-white">{p.sender_name} → {p.recipient_name}</td>
-                  <td className="px-4 py-3 text-white/50">{themeEmoji[p.theme] ?? '🎨'} {p.theme}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs
-                      ${p.status === 'published' ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link href={`/admin/projetos/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">ver →</Link>
-                  </td>
-                </tr>
-              ))}
+              {(presentesRes.data ?? []).map((p) => {
+                const config = (p.config_universo as Record<string, unknown> | null) ?? {}
+                const universo = (config.principal as string) ?? 'romantico'
+                return (
+                  <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <td className="px-4 py-3 text-white">{p.nome_criador} → {p.nome_destinatario}</td>
+                    <td className="px-4 py-3 text-white/50">{universoEmoji[universo] ?? '🎨'} {universo}</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs
+                        ${p.status_ativo ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
+                        {p.status_ativo ? 'ativo' : 'inativo'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-white/30 text-xs">
+                      {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/admin/projetos/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">ver →</Link>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
-          {(projectsRes.data ?? []).length === 0 && (
-            <p className="text-center text-white/20 py-6 text-sm">Nenhum projeto.</p>
+          {(presentesRes.data ?? []).length === 0 && (
+            <p className="text-center text-white/20 py-6 text-sm">Nenhum presente.</p>
           )}
         </div>
       </section>

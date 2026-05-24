@@ -85,11 +85,15 @@ export function useAuth() {
     }
   }, [])
 
-  const register = useCallback(async (email: string, password: string) => {
+  const register = useCallback(async (
+    email: string,
+    password: string,
+    extra?: { full_name?: string; telefone?: string }
+  ) => {
     try {
       const data = await apiFetch<RegisterResponse>('/api/auth/register', {
         method: 'POST',
-        body: { email, password },
+        body: { email, password, ...extra },
       })
       setState({ authenticated: true, email: data.email, loading: false, error: null })
       return { success: true as const, email: data.email }

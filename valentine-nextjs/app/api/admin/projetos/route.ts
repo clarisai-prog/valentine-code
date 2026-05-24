@@ -12,45 +12,46 @@ export const GET = withApi('admin.projetos.list', async (req, { log }) => {
   const { searchParams } = new URL(req.url)
   const search = searchParams.get('q') ?? ''
   const status = searchParams.get('status') ?? ''
-  const theme = searchParams.get('theme') ?? ''
   const page = Math.max(1, Number(searchParams.get('page') ?? 1))
   const limit = 50
   const offset = (page - 1) * limit
 
   let query = db
-    .from('projects')
-    .select('id, slug, sender_name, recipient_name, theme, status, created_at, owner_id', { count: 'exact' })
+    .from('presentes')
+    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at, usuario_id', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
   if (search) {
-    query = query.or(`sender_name.ilike.%${search}%,recipient_name.ilike.%${search}%,slug.ilike.%${search}%`)
+    query = query.or(`nome_criador.ilike.%${search}%,nome_destinatario.ilike.%${search}%,link_hash.ilike.%${search}%`)
   }
-  if (status) query = query.eq('status', status as 'draft' | 'published')
-  if (theme) query = query.eq('theme', theme as 'rose' | 'purple' | 'sepia' | 'dark' | 'garden')
+  if (status) {
+    const active = status === 'published' || status === 'true'
+    query = query.eq('status_ativo', active)
+  }
 
-  const { data: projects, count, error } = await query
+  const { data: presentes, count, error } = await query
   if (error) throw error
 
   // Enriquecer com email do owner e flag de aceitação
-  const ownerIds = [...new Set((projects ?? []).map((p) => p.owner_id).filter(Boolean))] as string[]
-  const projectIds = (projects ?? []).map((p) => p.id)
+  const ownerIds = [...new Set((presentes ?? []).map((p) => p.usuario_id).filter(Boolean))] as string[]
+  const presenteIds = (presentes ?? []).map((p) => p.id)
 
-  const [ownersRes, acceptancesRes] = await Promise.all([
+  const [ownersRes, propostasRes] = await Promise.all([
     ownerIds.length > 0
       ? db.from('profiles').select('id, email').in('id', ownerIds)
       : Promise.resolve({ data: [] }),
-    projectIds.length > 0
-      ? db.from('project_acceptances').select('project_id').in('project_id', projectIds).eq('answer', 'yes')
+    presenteIds.length > 0
+      ? db.from('propostas').select('presente_id').in('presente_id', presenteIds).eq('resposta', 'sim')
       : Promise.resolve({ data: [] }),
   ])
 
   const ownerMap = new Map((ownersRes.data ?? []).map((o) => [o.id, o.email]))
-  const acceptedSet = new Set((acceptancesRes.data ?? []).map((a) => a.project_id))
+  const acceptedSet = new Set((propostasRes.data ?? []).map((a) => a.presente_id))
 
-  const rows = (projects ?? []).map((p) => ({
+  const rows = (presentes ?? []).map((p) => ({
     ...p,
-    ownerEmail: p.owner_id ? ownerMap.get(p.owner_id) ?? null : null,
+    ownerEmail: p.usuario_id ? ownerMap.get(p.usuario_id) ?? null : null,
     accepted: acceptedSet.has(p.id),
   }))
 

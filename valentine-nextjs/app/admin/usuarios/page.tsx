@@ -25,15 +25,15 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   const { data: profiles, count } = await query
 
-  // Conta projetos por usuário
+  // Conta presentes por usuário
   const ids = (profiles ?? []).map((p) => p.id)
-  const { data: projects } = ids.length > 0
-    ? await db.from('projects').select('owner_id').in('owner_id', ids)
+  const { data: presentes } = ids.length > 0
+    ? await db.from('presentes').select('usuario_id').in('usuario_id', ids)
     : { data: [] }
 
   const countMap = new Map<string, number>()
-  for (const p of projects ?? []) {
-    if (p.owner_id) countMap.set(p.owner_id, (countMap.get(p.owner_id) ?? 0) + 1)
+  for (const p of presentes ?? []) {
+    if (p.usuario_id) countMap.set(p.usuario_id, (countMap.get(p.usuario_id) ?? 0) + 1)
   }
 
   const total = count ?? 0
@@ -60,7 +60,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
               <th className="text-left px-4 py-3">Email</th>
               <th className="text-left px-4 py-3">Nome</th>
               <th className="text-left px-4 py-3">Role</th>
-              <th className="text-left px-4 py-3">Projetos</th>
+              <th className="text-left px-4 py-3">Presentes</th>
               <th className="text-left px-4 py-3">Cadastro</th>
               <th className="px-4 py-3" />
             </tr>

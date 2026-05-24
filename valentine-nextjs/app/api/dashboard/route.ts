@@ -20,6 +20,16 @@ interface DashboardEntry {
   accepted: boolean
   lovedSongsCount: number
   quizResponsesCount: number
+  // Novos campos Onda A
+  status_ativo: boolean
+  plano_tipo: 1 | 2 | 3 | null
+  expira_em: string | null
+  codigo_protecao: string | null
+  marco_zero_data: string | null
+  data_entrega: string | null
+  foto_capa: string | null
+  total_fotos: number
+  total_musicas: number
 }
 
 export const GET = withApi('dashboard.read', async (_req, { log }) => {
@@ -28,59 +38,80 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
 
   const db = supabaseAdmin()
 
-  const projects = await db
-    .from('projects')
-    .select('id, slug, sender_name, recipient_name, theme, media, created_at')
-    .eq('owner_id', user.id)
+  const presentes = await db
+    .from('presentes')
+    .select(`
+      id,
+      link_hash,
+      nome_criador,
+      nome_destinatario,
+      config_universo,
+      status_ativo,
+      plano_tipo,
+      expira_em,
+      codigo_protecao,
+      marco_zero_data,
+      data_entrega,
+      created_at,
+      fotos(url_storage),
+      playlist_items(id)
+    `)
+    .eq('usuario_id', user.id)
     .order('created_at', { ascending: false })
 
-  if (projects.error) throw projects.error
-  const projectRows = projects.data ?? []
+  if (presentes.error) throw presentes.error
+  const presenteRows = presentes.data ?? []
 
-  if (projectRows.length === 0) {
+  if (presenteRows.length === 0) {
     return jsonOk({ data: {} as Record<string, DashboardEntry> })
   }
 
-  const projectIds = projectRows.map((p) => p.id)
+  const presenteIds = presenteRows.map((p) => p.id)
 
-  // Roda em paralelo. Somente colunas usadas em count → reduz transferência.
-  const [acceptances, lovedSongs, quizResponses] = await Promise.all([
-    db.from('project_acceptances').select('project_id').in('project_id', projectIds).eq('answer', 'yes'),
-    db.from('loved_songs').select('project_id').in('project_id', projectIds),
-    db.from('quiz_responses').select('project_id').in('project_id', projectIds),
-  ])
+  const propostas = await db
+    .from('propostas')
+    .select('presente_id, resposta')
+    .in('presente_id', presenteIds)
+    .eq('resposta', 'sim')
 
-  if (acceptances.error) throw acceptances.error
-  if (lovedSongs.error) throw lovedSongs.error
-  if (quizResponses.error) throw quizResponses.error
+  if (propostas.error) throw propostas.error
 
-  // O(N+M+K) com Maps em vez de filter dentro de map (O(N²) original).
-  const acceptedSet = new Set(acceptances.data!.map((a) => a.project_id))
-  const lovedCount = countBy(lovedSongs.data!, 'project_id')
-  const quizCount = countBy(quizResponses.data!, 'project_id')
+  const acceptedSet = new Set(propostas.data!.map((a) => a.presente_id))
 
   const entries: Record<string, DashboardEntry> = {}
-  for (const p of projectRows) {
-    entries[p.slug] = {
-      project: p,
+  for (const p of presenteRows) {
+    const hash = p.link_hash ?? ''
+    if (!hash) continue
+    const config = (p.config_universo as Record<string, unknown>) ?? {}
+    const fotos = (p.fotos as unknown as { url_storage: string }[] | null) ?? []
+    const playlist = (p.playlist_items as unknown as { id: string }[] | null) ?? []
+
+    entries[hash] = {
+      project: {
+        id: p.id,
+        slug: hash,
+        sender_name: p.nome_criador,
+        recipient_name: p.nome_destinatario,
+        theme: (config.principal as string) ?? 'romantico',
+        media: { photos: [], songs: [] },
+        created_at: p.created_at,
+      },
       analytics: null,
       accepted: acceptedSet.has(p.id),
-      lovedSongsCount: lovedCount.get(p.id) ?? 0,
-      quizResponsesCount: quizCount.get(p.id) ?? 0,
+      lovedSongsCount: 0,
+      quizResponsesCount: 0,
+      status_ativo: p.status_ativo ?? false,
+      plano_tipo: (p.plano_tipo as 1 | 2 | 3 | null) ?? null,
+      expira_em: p.expira_em ?? null,
+      codigo_protecao: p.codigo_protecao ?? null,
+      marco_zero_data: p.marco_zero_data ?? null,
+      data_entrega: p.data_entrega ?? null,
+      foto_capa: fotos[0]?.url_storage ?? null,
+      total_fotos: fotos.length,
+      total_musicas: playlist.length,
     }
   }
 
-  log.info('dashboard_read', { projectsCount: projectRows.length })
+  log.info('dashboard_read', { projectsCount: presenteRows.length })
   return jsonOk({ data: entries })
 })
-
-function countBy<T extends Record<K, string>, K extends string>(
-  rows: T[],
-  field: K,
-): Map<string, number> {
-  const m = new Map<string, number>()
-  for (const r of rows) {
-    m.set(r[field], (m.get(r[field]) ?? 0) + 1)
-  }
-  return m
-}

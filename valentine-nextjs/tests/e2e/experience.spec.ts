@@ -57,13 +57,13 @@ test.describe('Aceitação (yes/no proposal)', () => {
     const slug = process.env.PLAYWRIGHT_TEST_SLUG!
 
     const first = await request.post('/api/acceptance', {
-      data: { projectSlug: slug },
+      data: { slug, answer: 'yes' },
     })
     // 201 (criado) ou 409 (já existe — unique constraint)
     expect([201, 409]).toContain(first.status())
 
     const second = await request.post('/api/acceptance', {
-      data: { projectSlug: slug },
+      data: { slug, answer: 'yes' },
     })
     expect(second.status()).toBe(409)
   })

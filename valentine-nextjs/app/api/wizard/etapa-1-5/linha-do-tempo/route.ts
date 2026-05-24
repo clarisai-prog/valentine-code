@@ -26,11 +26,10 @@ export const POST = withApi('wizard:linha-do-tempo', async (req: NextRequest) =>
   const presente = await getPresenteById(presente_id)
   if (!presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
-  if (presente.status_ativo) throw errors.badRequest('Presente já ativado')
 
   const db = supabaseAdmin()
 
-  // Replace-all: simpler than upsert with temp IDs from frontend
+  // Replace-all: frontend envia lista completa (inclui auto-gerados editados + novos)
   await db.from('linha_tempo').delete().eq('presente_id', presente_id)
   const { error } = await db.from('linha_tempo').insert(
     marcos.map((m, i) => ({

@@ -19,10 +19,10 @@ export const GET = withApi<Params>('admin.usuarios.detail', async (_req, { param
     .single()
   if (error || !profile) throw errors.notFound('Usuário não encontrado')
 
-  const [projectsRes, subsRes] = await Promise.all([
-    db.from('projects')
-      .select('id, slug, sender_name, recipient_name, theme, status, created_at')
-      .eq('owner_id', params.id)
+  const [presentesRes, subsRes] = await Promise.all([
+    db.from('presentes')
+      .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+      .eq('usuario_id', params.id)
       .order('created_at', { ascending: false }),
     db.from('subscriptions')
       .select('id, status, plan_id, current_period_end, created_at')
@@ -33,7 +33,7 @@ export const GET = withApi<Params>('admin.usuarios.detail', async (_req, { param
   log.info('admin.usuarios.detail', { userId: params.id })
   return jsonOk({
     profile,
-    projects: projectsRes.data ?? [],
+    presentes: presentesRes.data ?? [],
     subscriptions: subsRes.data ?? [],
   })
 })

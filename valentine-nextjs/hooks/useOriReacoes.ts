@@ -1,0 +1,17 @@
+'use client'
+
+import { useMemo } from 'react'
+import { getOriReacao } from '@/lib/oriReacoes'
+import type { MomentoTipo } from '@/lib/wizardData'
+
+type StepId =
+  | 'inicio' | 'destino' | 'universo' | 'historia'
+  | 'cartas' | 'galeria' | 'playlist' | 'extras' | 'resumo' | 'checkout'
+
+export function useOriReacoes(step: StepId, momentoTipo?: MomentoTipo | ''): string {
+  return useMemo(
+    () => getOriReacao(step, momentoTipo),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [step, momentoTipo],
+  )
+}

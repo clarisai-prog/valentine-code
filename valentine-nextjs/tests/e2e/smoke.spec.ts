@@ -79,9 +79,9 @@ test.describe('Smoke — endpoints protegidos', () => {
 test.describe('Smoke — rate limiting público', () => {
   test('POST /api/acceptance em slug inexistente retorna 404 (não 500)', async ({ request }) => {
     const res = await request.post('/api/acceptance', {
-      data: { projectSlug: 'slug-que-nao-existe-abc123' },
+      data: { slug: 'slug-que-nao-existe-abc123', answer: 'yes' },
     })
-    // Deve ser 404 (projeto não encontrado) ou 400 (validação), nunca 500
+    // Deve ser 404 (presente não encontrado) ou 400 (validação), nunca 500
     expect(res.status()).toBeLessThan(500)
   })
 })

@@ -73,6 +73,23 @@ Obrigada por ser exatamente você.`,
   expira_em: null,
   created_at: '2024-02-14T12:00:00Z',
   updated_at: '2024-02-14T12:00:00Z',
+  // v2 campos
+  schema_version: 1,
+  momento_tipo: null,
+  momento_subtipo: null,
+  momento_outro_texto: null,
+  data_entrega: null,
+  apelido_destinatario: null,
+  cidade_encontro: null,
+  como_conheceram: null,
+  carta_final_texto: null,
+  carta_final_assinatura: null,
+  addon_ceu_estelar: false,
+  addon_momento_final: false,
+  momento_final_pergunta: null,
+  momento_final_label_sim: null,
+  momento_final_label_nao: null,
+  status_pagamento: 'PAID',
 }
 
 function foto(id: string, tipo: FotoRow['tipo'], ordem: number, legenda?: string): FotoRow {

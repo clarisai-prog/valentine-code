@@ -4,7 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server'
 import { ensureUserProfile } from '@/lib/authRepository'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
 
 export const runtime = 'nodejs'
 
@@ -15,13 +15,15 @@ const RegisterSchema = z.object({
     .min(8, 'Senha deve ter pelo menos 8 caracteres')
     .max(128, 'Senha excede o limite de 128 caracteres')
     .refine((s) => /[a-zA-Z]/.test(s) && /[0-9]/.test(s), 'Senha deve conter letras e números'),
+  full_name: z.string().min(1).max(100).transform((s) => s.trim()).optional(),
+  telefone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(),
 })
 
 export const POST = withApi('auth.register', async (req, { ip, log }) => {
-  enforceRateLimit(`auth:register:ip:${ip}`, 5, 60 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:register:ip:${ip}`, 5, 60 * 60 * 1000)
   const body = await readJson(req)
   const data = RegisterSchema.parse(body)
-  enforceRateLimit(`auth:register:email:${data.email}`, 3, 60 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:register:email:${data.email}`, 3, 60 * 60 * 1000)
 
   const supabase = await supabaseServer()
   const { data: signup, error } = await supabase.auth.signUp({
@@ -38,7 +40,20 @@ export const POST = withApi('auth.register', async (req, { ip, log }) => {
   }
   if (!signup.user) throw errors.internal('Falha ao criar usuário')
 
-  await ensureUserProfile(signup.user.id, signup.user.email ?? data.email)
+  const profile = await ensureUserProfile(signup.user.id, signup.user.email ?? data.email)
+
+  // Atualizar full_name e telefone se fornecidos
+  if (data.full_name || data.telefone) {
+    const { supabaseAdmin } = await import('@/lib/supabase/admin')
+    await supabaseAdmin()
+      .from('profiles')
+      .update({
+        ...(data.full_name ? { full_name: data.full_name } : {}),
+        ...(data.telefone ? { telefone: data.telefone } : {}),
+      })
+      .eq('id', profile.id)
+  }
+
   log.info('signup_ok', { userId: signup.user.id })
   return jsonOk({ email: signup.user.email ?? data.email })
 })

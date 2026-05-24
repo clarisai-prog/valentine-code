@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getOrder, isOrderPaid } from '@/lib/pagbank'
+import { getOrder, isOrderPaid } from '@/lib/pagbankClient'
 import { logger } from '@/lib/logger'
 import {
   getPagamentoByTransacao,
@@ -8,8 +8,10 @@ import {
   getPresenteById,
   updatePresente,
 } from '@/lib/presenteRepository'
+import { PLANO_NOMES } from '@/lib/presenteConfig'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendE1ConfirmacaoPagamento } from '@/lib/email'
+import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -108,13 +110,20 @@ async function handleOrderNotification(orderId: string): Promise<void> {
     return
   }
 
-  // Já processado (idempotência)
-  if (pagamento.status === 'aprovado') {
+  // Já processado — verificar via status_pagamento do presente (idempotência)
+  const presenteParaCheck = await getPresenteById(pagamento.presente_id)
+  if (presenteParaCheck?.status_pagamento === 'PAID') {
     log.info('webhook_already_processed', { orderId })
     return
   }
 
   await updatePagamentoStatus(orderId, 'aprovado')
+
+  // Marcar status_pagamento no presente para idempotência futura
+  await supabaseAdmin()
+    .from('presentes')
+    .update({ status_pagamento: 'PAID' })
+    .eq('id', pagamento.presente_id)
 
   const presente = await getPresenteById(pagamento.presente_id)
   if (!presente) {
@@ -144,14 +153,81 @@ async function handleOrderNotification(orderId: string): Promise<void> {
     linkHash,
   })
 
-  // Registrar o evento de ativação em analytics_events (reutiliza tabela existente)
-  await supabaseAdmin()
-    .from('analytics_events')
-    .insert({
-      project_id: pagamento.presente_id, // FK semântica — mesmo UUID
-      event: 'open',
-      properties: { tipo: 'ativacao', plano_tipo: planoTipo, codigo: codigoProtecao },
-    })
+  // ── Geração automática v2 ────────────────────────────────────────────────
+  const isV2 = presente.schema_version === 2
+  if (isV2) {
+    try {
+      await gerarLinhaDoTempo(pagamento.presente_id, presente)
+      log.info('linha_tempo_gerada', { presenteId: pagamento.presente_id })
+    } catch (err) {
+      log.error('linha_tempo_gerar_falhou', { err: (err as Error).message })
+    }
+    try {
+      await gerarConquistas(pagamento.presente_id, presente)
+      log.info('conquistas_geradas', { presenteId: pagamento.presente_id })
+    } catch (err) {
+      log.error('conquistas_gerar_falhou', { err: (err as Error).message })
+    }
+    // Se addon_momento_final, criar proposta
+    if (presente.addon_momento_final && presente.momento_final_pergunta) {
+      try {
+        await supabaseAdmin()
+          .from('propostas')
+          .insert({
+            presente_id: pagamento.presente_id,
+            pergunta: presente.momento_final_pergunta,
+            label_sim: presente.momento_final_label_sim || 'Sim',
+            label_nao: presente.momento_final_label_nao || 'Não',
+            msg_sucesso: '',
+          })
+          .select()
+          .maybeSingle()
+        log.info('proposta_criada', { presenteId: pagamento.presente_id })
+      } catch (err) {
+        log.error('proposta_criar_falhou', { err: (err as Error).message })
+      }
+    }
+
+    // Atualizar modulos_ativos para refletir addons v2
+    try {
+      const modulosAtuais = (presente.modulos_ativos as Record<string, unknown>) ?? {}
+      const modulosV2: Record<string, unknown> = { ...modulosAtuais }
+
+      // Playlist e galeria sempre ativos se houver dados
+      modulosV2.playlist = true
+      modulosV2.galeria = true
+      modulosV2.carta_final = { ativa: true, texto: presente.carta_final_texto ?? '', assinatura: presente.carta_final_assinatura ?? '' }
+      modulosV2.linha_do_tempo = true
+      modulosV2.conquistas = true
+
+      if (presente.addon_jogo) {
+        modulosV2.flip_cards = true
+      }
+      if (presente.addon_ceu_estelar) {
+        modulosV2.mapa_estrelas = true
+      }
+      if (presente.addon_momento_final && presente.momento_final_pergunta) {
+        modulosV2.pergunta_personalizada = {
+          ativa: true,
+          pergunta: presente.momento_final_pergunta,
+          formato: 'sim_nao',
+          opcoes: [
+            { texto: presente.momento_final_label_sim || 'Sim' },
+            { texto: presente.momento_final_label_nao || 'Não' },
+          ],
+          mensagem_pos: '',
+        }
+      }
+
+      await supabaseAdmin()
+        .from('presentes')
+        .update({ modulos_ativos: modulosV2 as Json })
+        .eq('id', pagamento.presente_id)
+      log.info('modulos_ativos_v2_atualizado', { presenteId: pagamento.presente_id })
+    } catch (err) {
+      log.error('modulos_ativos_v2_falhou', { err: (err as Error).message })
+    }
+  }
 
   // Buscar e-mail do criador para E1
   const { data: profile } = await supabaseAdmin()
@@ -161,7 +237,7 @@ async function handleOrderNotification(orderId: string): Promise<void> {
     .single()
 
   if (profile?.email) {
-    const nomePlano = ({ 1: 'Essencial', 2: 'Universo', 3: 'Amor Eterno' } as const)[planoTipo]
+    const nomePlano = PLANO_NOMES[planoTipo] ?? 'Plano'
     await sendE1ConfirmacaoPagamento({
       criadorEmail: profile.email,
       nomeDestinatario: presente.nome_destinatario,
@@ -170,4 +246,67 @@ async function handleOrderNotification(orderId: string): Promise<void> {
       planoNome: nomePlano,
     }).catch((err) => log.error('e1_send_failed', { err: (err as Error).message }))
   }
+}
+
+// ── Helpers: geração automática v2 ───────────────────────────────────────────
+
+async function gerarLinhaDoTempo(presenteId: string, presente: { marco_zero_data: string | null; nome_destinatario: string; momento_tipo: string | null; momento_subtipo: string | null }) {
+  const marcos: Array<{ data_marco: string; titulo_evento: string; icone: string; ordem: number }> = []
+
+  if (presente.marco_zero_data) {
+    marcos.push({
+      data_marco: presente.marco_zero_data,
+      titulo_evento: 'O início de tudo',
+      icone: '❤️',
+      ordem: 0,
+    })
+  }
+
+  if (presente.momento_tipo === 'pedido_especial' && presente.momento_subtipo === 'namoro') {
+    marcos.push({
+      data_marco: presente.marco_zero_data ?? new Date().toISOString().slice(0, 10),
+      titulo_evento: 'Quando nos tornamos um casal',
+      icone: '💑',
+      ordem: 1,
+    })
+  }
+  if (presente.momento_tipo === 'pedido_especial' && presente.momento_subtipo === 'casamento') {
+    marcos.push({
+      data_marco: presente.marco_zero_data ?? new Date().toISOString().slice(0, 10),
+      titulo_evento: 'Nosso casamento',
+      icone: '💍',
+      ordem: 1,
+    })
+  }
+
+  const anoAtual = new Date().getFullYear()
+  marcos.push({
+    data_marco: `${anoAtual}-01-01`,
+    titulo_evento: `Mais um ano de ${presente.nome_destinatario || 'você'}`,
+    icone: '🎂',
+    ordem: 2,
+  })
+
+  if (marcos.length === 0) return
+  await supabaseAdmin()
+    .from('linha_tempo')
+    .insert(marcos.map((m) => ({ ...m, presente_id: presenteId })))
+}
+
+async function gerarConquistas(presenteId: string, presente: { como_conheceram: string | null; momento_tipo: string | null; momento_subtipo: string | null }) {
+  const conquistas: Array<{ titulo_conquista: string; is_personalizada: boolean; icone_url: string }> = []
+
+  conquistas.push({ titulo_conquista: 'O início de tudo', is_personalizada: false, icone_url: '❤️' })
+
+  if (presente.momento_tipo === 'pedido_especial' && (presente.momento_subtipo === 'namoro' || presente.momento_subtipo === 'casamento')) {
+    conquistas.push({ titulo_conquista: 'Nosso amor oficial', is_personalizada: false, icone_url: '💍' })
+  }
+  if (presente.como_conheceram) {
+    conquistas.push({ titulo_conquista: 'Como tudo começou', is_personalizada: false, icone_url: '🌟' })
+  }
+
+  if (conquistas.length === 0) return
+  await supabaseAdmin()
+    .from('conquistas')
+    .insert(conquistas.map((c) => ({ ...c, presente_id: presenteId })))
 }

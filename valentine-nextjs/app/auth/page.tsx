@@ -116,6 +116,15 @@ function RegisterSuccess({ email, onStart }: { email: string; onStart: () => voi
   )
 }
 
+function maskTelefone(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 11)
+  if (!d) return ''
+  if (d.length <= 2) return `(${d}`
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
 // ─── Auth form ────────────────────────────────────────────────────────────────
 
 function AuthForm() {
@@ -135,6 +144,8 @@ function AuthForm() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
+  const [nome, setNome] = useState('')
+  const [telefone, setTelefone] = useState('')
   const [error, setError] = useState<string | null>(
     erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null
   )
@@ -146,6 +157,8 @@ function AuthForm() {
     setPassword('')
     setConfirmPassword('')
     setAcceptedPrivacy(false)
+    setNome('')
+    setTelefone('')
     if (info) setInfoMessage(info)
   }
 
@@ -154,6 +167,14 @@ function AuthForm() {
     setError(null)
     setInfoMessage(null)
 
+    if (mode === 'register' && nome.trim().length < 2) {
+      setError('Nome deve ter pelo menos 2 caracteres')
+      return
+    }
+    if (mode === 'register' && telefone.replace(/\D/g, '').length < 10) {
+      setError('Telefone inválido — ex: (11) 91234-5678')
+      return
+    }
     if (mode === 'register' && password !== confirmPassword) {
       setError('As senhas não coincidem')
       return
@@ -175,7 +196,10 @@ function AuthForm() {
         setError(friendlyLoginError(result.error))
       }
     } else if (mode === 'register') {
-      const result = await register(email, password)
+      const result = await register(email, password, {
+        full_name: nome.trim(),
+        telefone: telefone.replace(/\D/g, ''),
+      })
       if (result.success) {
         setSuccessEmail(result.email ?? email)
         setStatus('register_success')
@@ -301,6 +325,60 @@ function AuthForm() {
                   onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                 />
               </label>
+
+              <AnimatePresence>
+                {mode === 'register' && (
+                  <motion.label
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex flex-col gap-1 overflow-hidden"
+                  >
+                    <span className="sr-only">Nome completo</span>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="name"
+                      placeholder="Seu nome completo"
+                      className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                      style={inputStyle}
+                      value={nome}
+                      onChange={(e) => { setNome(e.target.value); setError(null) }}
+                      maxLength={100}
+                      disabled={isLoading}
+                      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                    />
+                  </motion.label>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {mode === 'register' && (
+                  <motion.label
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex flex-col gap-1 overflow-hidden"
+                  >
+                    <span className="sr-only">Telefone</span>
+                    <input
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      inputMode="numeric"
+                      placeholder="(11) 91234-5678"
+                      className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+                      style={inputStyle}
+                      value={telefone}
+                      onChange={(e) => { setTelefone(maskTelefone(e.target.value)); setError(null) }}
+                      disabled={isLoading}
+                      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                    />
+                  </motion.label>
+                )}
+              </AnimatePresence>
 
               {mode !== 'forgot' && (
                 <label className="flex flex-col gap-1">

@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import ExperienciaAmOri from '@/components/experiencia/ExperienciaAmOri'
+import TemplateRouter from '@/components/experiencia/templateRouter'
+import { experienciaDataToContext } from '@/components/experiencia/templates/context'
 import type { ExperienciaData } from '@/components/experiencia/types'
 
 interface Props {
@@ -10,6 +11,14 @@ interface Props {
 }
 
 export default function SimularPreviewClient({ data, universoNome }: Props) {
+  const ctx = experienciaDataToContext(data)
+
+  const callbacks = {
+    onAcceitar: async () => {},
+    onRecusar: async () => {},
+    onResponderPergunta: async (_resposta: string) => {},
+  }
+
   return (
     <div className="fixed inset-0 z-[999] overflow-y-auto bg-black">
       {/* Top bar */}
@@ -27,7 +36,7 @@ export default function SimularPreviewClient({ data, universoNome }: Props) {
 
       {/* Experience — padded top to clear the bar */}
       <div className="pt-10">
-        <ExperienciaAmOri data={data} linkHash="preview000001" />
+        <TemplateRouter ctx={ctx} callbacks={callbacks} />
       </div>
     </div>
   )

@@ -3,7 +3,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
 
 export const runtime = 'nodejs'
 
@@ -14,11 +14,11 @@ const LoginSchema = z.object({
 
 export const POST = withApi('auth.login', async (req, { ip, log }) => {
   // Camada 1: contra brute-force por IP.
-  enforceRateLimit(`auth:login:ip:${ip}`, 10, 15 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:login:ip:${ip}`, 10, 15 * 60 * 1000)
   const body = await readJson(req)
   const data = LoginSchema.parse(body)
   // Camada 2: contra credential-stuffing por conta-alvo (mesmo se atacante distribuir IPs).
-  enforceRateLimit(`auth:login:email:${data.email}`, 6, 15 * 60 * 1000)
+  await enforceRateLimitDistributed(`auth:login:email:${data.email}`, 6, 15 * 60 * 1000)
 
   const supabase = await supabaseServer()
   const { data: result, error } = await supabase.auth.signInWithPassword({

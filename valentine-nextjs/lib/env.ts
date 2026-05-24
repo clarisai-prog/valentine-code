@@ -66,7 +66,18 @@ const envSchema = z.object({
   EMAILJS_PRIVATE_KEY: z.string().optional(),
 
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-})
+}).refine(
+  (data) => {
+    if (data.NODE_ENV === 'production' && data.PAGBANK_TOKEN && !data.PAGBANK_WEBHOOK_SECRET) {
+      return false
+    }
+    return true
+  },
+  {
+    message: 'PAGBANK_WEBHOOK_SECRET é obrigatória em produção quando PAGBANK_TOKEN está configurado',
+    path: ['PAGBANK_WEBHOOK_SECRET'],
+  },
+)
 
 type Env = z.infer<typeof envSchema>
 
