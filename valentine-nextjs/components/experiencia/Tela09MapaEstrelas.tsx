@@ -87,14 +87,38 @@ export default function Tela09MapaEstrelas({ data, onContinuar }: Props) {
           </div>
         )}
 
-        {/* Erro */}
+        {/* Erro — mostra estado poético em vez de mensagem de erro */}
         {estado === 'erro' && (
           <div
-            className="rounded-2xl p-6 text-center space-y-3"
+            className="rounded-2xl p-8 text-center space-y-4"
             style={{ background: `${primaryColor}10`, border: `1px solid ${primaryColor}20` }}
           >
-            <p className="text-3xl">🌌</p>
-            <p className="text-white/40 text-sm">Não conseguimos carregar o mapa agora.</p>
+            <div className="relative mx-auto w-32 h-32">
+              {/* Estrelas decorativas */}
+              {[...Array(14)].map((_, i) => (
+                <span
+                  key={i}
+                  className="absolute text-white/30"
+                  style={{
+                    top: `${10 + Math.sin(i * 1.3) * 40 + 40}%`,
+                    left: `${10 + Math.cos(i * 1.7) * 40 + 40}%`,
+                    fontSize: i % 3 === 0 ? '10px' : '6px',
+                  }}
+                >
+                  ✦
+                </span>
+              ))}
+              <p className="absolute inset-0 flex items-center justify-center text-5xl">🌌</p>
+            </div>
+            <div>
+              <p className="text-white/70 text-sm font-medium">O céu daquela noite</p>
+              {dataFormatada && (
+                <p className="text-white/40 text-xs mt-1">{dataFormatada}</p>
+              )}
+            </div>
+            <p className="text-white/30 text-xs leading-relaxed">
+              As estrelas estavam todas no lugar certo nessa data — algumas histórias só o universo conhece de cor.
+            </p>
           </div>
         )}
 
