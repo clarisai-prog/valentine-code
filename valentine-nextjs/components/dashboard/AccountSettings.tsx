@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Mail, UserCircle, KeyRound, Package, Trash2, ShieldAlert, Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { apiFetch, ApiClientError } from '@/lib/apiClient'
@@ -156,7 +157,7 @@ export default function AccountSettings() {
         className="rounded-xl px-4 py-3 flex items-center gap-3"
         style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
       >
-        <span className="text-xl">✉️</span>
+        <Mail size={20} strokeWidth={1.5} style={{ color: 'var(--wiz-muted)' }} className="flex-shrink-0" />
         <div>
           <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>E-mail de acesso</p>
           <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>{email}</p>
@@ -173,7 +174,7 @@ export default function AccountSettings() {
             className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80"
             style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
           >
-            <span className="text-xl">👤</span>
+            <UserCircle size={20} strokeWidth={1.5} style={{ color: 'var(--wiz-muted)' }} className="flex-shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Meu Perfil</p>
               <p className="text-xs truncate" style={{ color: 'var(--wiz-muted)' }}>
@@ -187,9 +188,11 @@ export default function AccountSettings() {
             className="rounded-xl p-4 flex flex-col gap-3"
             style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
           >
-            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>👤 Meu Perfil</p>
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Meu Perfil</p>
             {perfilOk && (
-              <p className="text-sm" style={{ color: 'var(--wiz-rose)' }}>✓ Perfil atualizado!</p>
+              <p className="text-sm inline-flex items-center gap-1" style={{ color: 'var(--wiz-rose)' }}>
+                <Check size={14} strokeWidth={2.5} /> Perfil atualizado!
+              </p>
             )}
             <input
               type="text"
@@ -281,7 +284,7 @@ export default function AccountSettings() {
             className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80"
             style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
           >
-            <span className="text-xl">🔑</span>
+            <KeyRound size={20} strokeWidth={1.5} style={{ color: 'var(--wiz-muted)' }} className="flex-shrink-0" />
             <div>
               <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Alterar senha</p>
               <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Troque sua senha de acesso</p>
@@ -293,9 +296,11 @@ export default function AccountSettings() {
             className="rounded-xl p-4 flex flex-col gap-3"
             style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
           >
-            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>🔑 Alterar senha</p>
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>Alterar senha</p>
             {changePassOk && (
-              <p className="text-sm" style={{ color: 'var(--wiz-rose)' }}>✓ Senha alterada com sucesso!</p>
+              <p className="text-sm inline-flex items-center gap-1" style={{ color: 'var(--wiz-rose)' }}>
+                <Check size={14} strokeWidth={2.5} /> Senha alterada com sucesso!
+              </p>
             )}
             {(['Senha atual', 'Nova senha (mín. 8 caracteres, letras e números)', 'Confirmar nova senha'] as const).map((ph, idx) => (
               <input
@@ -359,7 +364,7 @@ export default function AccountSettings() {
           className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80 disabled:opacity-50"
           style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
         >
-          <span className="text-xl">📦</span>
+          <Package size={20} strokeWidth={1.5} style={{ color: 'var(--wiz-muted)' }} className="flex-shrink-0" />
           <div>
             <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
               {exporting ? 'Gerando arquivo...' : 'Exportar meus dados'}
@@ -378,7 +383,7 @@ export default function AccountSettings() {
             style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}
           >
             <div className="flex items-center gap-3">
-              <span className="text-xl">🗑️</span>
+              <Trash2 size={20} strokeWidth={1.5} className="text-red-400 flex-shrink-0" />
               <div>
                 <p className="text-sm font-medium text-red-600">Deletar minha conta</p>
                 <p className="text-xs text-red-400">Remove todos os dados permanentemente (LGPD Art. 17)</p>
@@ -391,7 +396,9 @@ export default function AccountSettings() {
             className="rounded-xl p-4 flex flex-col gap-3"
             style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA' }}
           >
-            <p className="text-sm font-medium text-red-600">⚠️ Esta ação é irreversível</p>
+            <p className="text-sm font-medium text-red-600 inline-flex items-center gap-1.5">
+              <ShieldAlert size={16} /> Esta ação é irreversível
+            </p>
             <p className="text-xs text-red-500">
               Todos os seus projetos, fotos e dados serão permanentemente deletados.
               Digite sua senha para confirmar.

@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePresentes } from '@/hooks/usePresentes'
 import { useAuth } from '@/hooks/useAuth'
-import PresenteCardV2 from '@/components/dashboard/PresenteCardV2'
-import EmptyDashboard from '@/components/dashboard/EmptyDashboard'
+import { RefreshCw, Heart } from 'lucide-react'
+import PresenteAtelierCard from '@/components/dashboard/PresenteAtelierCard'
+import EmptyStateV2 from '@/components/dashboard/EmptyStateV2'
 import AccountSettings from '@/components/dashboard/AccountSettings'
-import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
+import DashboardSidebar from '@/components/dashboard/DashboardSidebarV2'
 
 const POLL_INTERVAL_MS = 60_000
 
@@ -85,8 +86,9 @@ export default function DashboardPage() {
                     <p className="text-sm mt-0.5" style={{ color: 'var(--wiz-muted)' }}>
                       {presentes.length} {presentes.length === 1 ? 'experiência criada' : 'experiências criadas'}
                       {totalAccepted > 0 && (
-                        <span style={{ color: 'var(--wiz-rose)' }}>
-                          {' '}· {totalAccepted} {totalAccepted === 1 ? 'aceita' : 'aceitas'} ❤️
+                        <span style={{ color: 'var(--wiz-rose)' }} className="inline-flex items-center gap-1">
+                          {' '}· {totalAccepted} {totalAccepted === 1 ? 'aceita' : 'aceitas'}{' '}
+                          <Heart size={14} fill="currentColor" className="inline-block" />
                         </span>
                       )}
                     </p>
@@ -96,10 +98,11 @@ export default function DashboardPage() {
                   onClick={() => refresh()}
                   disabled={refreshing}
                   aria-label="Atualizar lista"
-                  className="text-xs px-3 py-2 rounded-xl border transition disabled:opacity-50 hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl border transition disabled:opacity-50 hover:opacity-80"
                   style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-card)' }}
                 >
-                  {refreshing ? '…' : '↺'}
+                  <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                  Atualizar
                 </button>
               </header>
 
@@ -117,11 +120,11 @@ export default function DashboardPage() {
 
               {/* Cards */}
               {presentes.length === 0 ? (
-                <EmptyDashboard />
+                <EmptyStateV2 />
               ) : (
                 <div className="flex flex-col gap-5">
                   {presentes.map(presente => (
-                    <PresenteCardV2
+                    <PresenteAtelierCard
                       key={presente.hash}
                       data={{
                         id: presente.id,

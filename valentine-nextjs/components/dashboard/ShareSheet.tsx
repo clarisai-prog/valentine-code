@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { Link as LinkIcon, Check, Copy, MessageCircle, Send } from 'lucide-react'
 
 interface Props {
   url: string
@@ -45,7 +46,9 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-white font-bold text-lg">📎 Compartilhar</h3>
+            <h3 className="text-white font-bold text-lg inline-flex items-center gap-2">
+              <LinkIcon size={18} /> Compartilhar
+            </h3>
             <button onClick={onClose} className="text-white/40 hover:text-white text-xl transition">×</button>
           </div>
 
@@ -65,9 +68,9 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
             <p className="text-white/60 text-xs truncate flex-1 font-mono">{url}</p>
             <button
               onClick={copy}
-              className="text-pink-300 hover:text-pink-200 text-sm flex-shrink-0 transition"
+              className="inline-flex items-center gap-1 text-pink-300 hover:text-pink-200 text-sm flex-shrink-0 transition"
             >
-              {copied ? '✔ Copiado!' : '📋 Copiar'}
+              {copied ? <><Check size={14} /> Copiado!</> : <><Copy size={14} /> Copiar</>}
             </button>
           </div>
 
@@ -79,7 +82,7 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 bg-green-500/80 hover:bg-green-500 text-white rounded-xl py-3 text-sm font-semibold transition"
             >
-              <span>💬</span> WhatsApp
+              <MessageCircle size={16} /> WhatsApp
             </a>
             <a
               href={telegram}
@@ -87,7 +90,7 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 bg-blue-500/80 hover:bg-blue-500 text-white rounded-xl py-3 text-sm font-semibold transition"
             >
-              <span>✈️</span> Telegram
+              <Send size={16} /> Telegram
             </a>
           </div>
         </motion.div>
