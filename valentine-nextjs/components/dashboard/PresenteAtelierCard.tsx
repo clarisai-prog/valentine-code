@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import { apiFetch, ApiClientError } from '@/lib/apiClient'
@@ -8,9 +8,11 @@ import { fotoUrl } from '@/lib/fotoUrl'
 import TildaIcon from './TildaIcon'
 import ShareSheet from './ShareSheet'
 import PersonalizarDrawer from './PersonalizarDrawer'
+import PagamentoDrawer from './PagamentoDrawer'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
+  Timer, CreditCard,
 } from 'lucide-react'
 
 interface PresenteCardData {
@@ -29,6 +31,8 @@ interface PresenteCardData {
   fotoCapa: string | null
   totalFotos: number
   totalMusicas: number
+  dataEntrega: string | null
+  marcaZeroData: string | null
 }
 
 interface Props {
@@ -59,9 +63,45 @@ function getTimeline(statusAtivo: boolean, accepted: boolean) {
   ]
 }
 
+function Countdown({ targetDate }: { targetDate: string }) {
+  const [remaining, setRemaining] = useState(() => getRemaining(targetDate))
+
+  useEffect(() => {
+    const id = setInterval(() => setRemaining(getRemaining(targetDate)), 60_000)
+    return () => clearInterval(id)
+  }, [targetDate])
+
+  const { days, hours, urgent } = remaining
+  if (days < 0) return null
+
+  return (
+    <div
+      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full"
+      style={{
+        backgroundColor: urgent ? '#FEE2E2' : 'var(--wiz-rose-light)',
+        color: urgent ? '#DC2626' : 'var(--wiz-rose-dark)',
+        border: `1px solid ${urgent ? '#FECACA' : 'var(--wiz-rose)'}`,
+      }}
+    >
+      <Timer size={12} />
+      {days > 0 ? `${days}d ` : ''}{hours}h restantes
+    </div>
+  )
+}
+
+function getRemaining(targetDate: string) {
+  const now = new Date()
+  const target = new Date(targetDate)
+  const diffMs = target.getTime() - now.getTime()
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+  return { days, hours, urgent: days <= 2 && diffMs > 0 }
+}
+
 export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   const [showShare, setShowShare] = useState(false)
   const [showPersonalizar, setShowPersonalizar] = useState(false)
+  const [showPagamento, setShowPagamento] = useState(false)
   const [showCodigo, setShowCodigo] = useState(false)
   const [copied, setCopied] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -180,7 +220,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               </p>
 
               {/* Badge de status */}
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 {data.accepted ? (
                   <span
                     className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full"
@@ -206,6 +246,10 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                     Rascunho
                   </span>
                 )}
+                {/* Cronômetro de contagem regressiva */}
+                {!data.statusAtivo && (data.dataEntrega || data.marcaZeroData) && (
+                  <Countdown targetDate={data.dataEntrega || data.marcaZeroData || ''} />
+                )}
               </div>
             </div>
 
@@ -229,6 +273,34 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           </div>
 
           {/* Ações em pílula */}
+          {/* Banner de pagamento quando não está ativo */}
+          {!data.statusAtivo && (
+            <div
+              className="mt-3 p-3 rounded-xl flex items-center gap-3"
+              style={{
+                backgroundColor: 'var(--wiz-rose-light)',
+                border: '1px solid var(--wiz-rose)',
+              }}
+            >
+              <TildaIcon name="present" size={24} className="text-rose-400 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold" style={{ color: 'var(--wiz-rose-dark)' }}>
+                  Presente aguardando ativação
+                </p>
+                <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+                  Finalize o pagamento para liberar o link e enviar a surpresa
+                </p>
+              </div>
+              <button
+                onClick={() => setShowPagamento(true)}
+                className="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-semibold text-white transition hover:opacity-90"
+                style={{ backgroundColor: 'var(--wiz-rose)' }}
+              >
+                Ativar
+              </button>
+            </div>
+          )}
+
           <div className="flex gap-2 mt-4 flex-wrap relative z-10">
             <a
               href={url}
@@ -438,6 +510,16 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           )}
         </div>
       </motion.article>
+
+      {showPagamento && (
+        <PagamentoDrawer
+          presenteId={data.id}
+          planoTipo={data.planoTipo}
+          nomeDestinatario={data.nomeDestinatario}
+          onClose={() => setShowPagamento(false)}
+          onPaid={() => { onRefresh(); setShowPagamento(false); }}
+        />
+      )}
 
       {showPersonalizar && (
         <PersonalizarDrawer

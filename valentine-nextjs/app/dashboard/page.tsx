@@ -6,7 +6,7 @@ import { usePresentes } from '@/hooks/usePresentes'
 import { useAuth } from '@/hooks/useAuth'
 import { RefreshCw, Heart } from 'lucide-react'
 import PresenteAtelierCard from '@/components/dashboard/PresenteAtelierCard'
-import EmptyStateV2 from '@/components/dashboard/EmptyStateV2'
+import JornadaCard from '@/components/dashboard/JornadaCard'
 import AccountSettings from '@/components/dashboard/AccountSettings'
 import DashboardSidebar from '@/components/dashboard/DashboardSidebarV2'
 
@@ -120,7 +120,7 @@ export default function DashboardPage() {
 
               {/* Cards */}
               {presentes.length === 0 ? (
-                <EmptyStateV2 />
+                <JornadaCard />
               ) : (
                 <div className="flex flex-col gap-5">
                   {presentes.map(presente => (
@@ -142,6 +142,8 @@ export default function DashboardPage() {
                         fotoCapa: presente.fotoCapa,
                         totalFotos: presente.totalFotos,
                         totalMusicas: presente.totalMusicas,
+                        dataEntrega: presente.dataEntrega,
+                        marcaZeroData: presente.marcaZeroData,
                       }}
                       onRefresh={() => refresh()}
                     />
