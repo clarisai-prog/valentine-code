@@ -3,7 +3,7 @@
 import WizardShell from '@/components/wizard/WizardShell'
 import UniverseCard from '@/components/wizard/UniverseCard'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
-import type { WizardData, UniversoId } from '@/hooks/useWizard'
+import { TOTAL_STEPS, type WizardData, type UniversoId } from '@/hooks/useWizard'
 import { UNIVERSOS, UNIVERSO_IDS } from '@/lib/universos'
 
 interface Props {
@@ -160,7 +160,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   return (
     <WizardShell
       step={3}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriMessage}
       onNext={onNext}
       onBack={onBack}

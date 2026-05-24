@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
-import { ADDON_PRECOS } from '@/lib/presenteConfig'
+import { ADDON_PRECOS, } from '@/lib/presenteConfig'
+import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
 
 interface Props {
@@ -87,7 +88,7 @@ export default function StepExpansoes({ data, update, onNext, onBack, onSaveDraf
   return (
     <WizardShell
       step={5}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriBase}
       onNext={avancar}
       onBack={voltar}

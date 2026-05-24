@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
+import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
@@ -252,7 +253,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
   return (
     <WizardShell
       step={7}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriMsg}
       onBack={onBack}
       onNext={iniciarPagamento}

@@ -3,6 +3,7 @@
 import WizardShell from '@/components/wizard/WizardShell'
 import { PLANO_PRECOS, PLANO_NOMES, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST, PLANO_PERMANENTE, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
+import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
 
 interface Props {
@@ -61,7 +62,7 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
   return (
     <WizardShell
       step={6}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriMsg}
       onNext={onNext}
       onBack={onBack}

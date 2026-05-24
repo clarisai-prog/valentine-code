@@ -8,6 +8,7 @@ import PreviewVivo from './PreviewVivo'
 import StepConstrucaoFotos from './StepConstrucaoFotos'
 import StepConstrucaoPlaylist from './StepConstrucaoPlaylist'
 import StepConstrucaoCartas from './StepConstrucaoCartas'
+import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
 
 interface Props {
@@ -55,7 +56,7 @@ export default function StepConstrucao({ data, update, presenteId, onNext, onBac
   return (
     <WizardShell
       step={4}
-      totalSteps={10}
+      totalSteps={TOTAL_STEPS}
       oriMessage={oriMsg}
       onNext={handleSubNext}
       onBack={handleSubBack}
