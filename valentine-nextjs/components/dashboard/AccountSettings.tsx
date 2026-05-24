@@ -150,20 +150,22 @@ export default function AccountSettings() {
   }
 
   return (
-    <section
-      className="rounded-2xl p-6 mt-8"
-      style={{
-        backgroundColor: 'var(--wiz-card)',
-        border: '1px solid var(--wiz-border)',
-        boxShadow: '0 2px 16px rgba(0,0,0,0.04)',
-      }}
-    >
-      <h2 className="font-semibold text-base mb-1" style={{ color: 'var(--wiz-text)' }}>
-        Minha Conta
-      </h2>
-      <p className="text-sm mb-5" style={{ color: 'var(--wiz-muted)' }}>{email}</p>
+    <div className="flex flex-col gap-4">
+      {/* Email info */}
+      <div
+        className="rounded-xl px-4 py-3 flex items-center gap-3"
+        style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
+      >
+        <span className="text-xl">✉️</span>
+        <div>
+          <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>E-mail de acesso</p>
+          <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>{email}</p>
+        </div>
+      </div>
 
-      <div className="flex flex-col gap-3">
+      {/* Seção: Perfil */}
+      <SectionTitle label="Perfil" />
+      <div className="flex flex-col gap-2">
         {/* Meu Perfil */}
         {!showPerfil ? (
           <button
@@ -267,23 +269,10 @@ export default function AccountSettings() {
           </form>
         )}
 
-        {/* Exportar dados */}
-        <button
-          onClick={handleExport}
-          disabled={exporting}
-          className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80 disabled:opacity-50"
-          style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
-        >
-          <span className="text-xl">📦</span>
-          <div>
-            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
-              {exporting ? 'Gerando arquivo...' : 'Exportar meus dados'}
-            </p>
-            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
-              Baixar JSON com todos seus dados (LGPD Art. 20)
-            </p>
-          </div>
-        </button>
+        {/* Seção: Segurança */}
+        </div>
+        <SectionTitle label="Segurança" />
+        <div className="flex flex-col gap-2">
 
         {/* Alterar senha */}
         {!showChangePass ? (
@@ -358,15 +347,28 @@ export default function AccountSettings() {
           </form>
         )}
 
-        {/* Links legais */}
-        <div className="flex gap-3 px-1">
-          <Link href="/privacy" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-muted)' }}>
-            Política de Privacidade
-          </Link>
-          <Link href="/terms" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-muted)' }}>
-            Termos de Serviço
-          </Link>
+        {/* Seção: Privacidade LGPD */}
         </div>
+        <SectionTitle label="Privacidade (LGPD)" />
+        <div className="flex flex-col gap-2">
+
+        {/* Exportar dados */}
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-xl border transition-all duration-150 hover:opacity-80 disabled:opacity-50"
+          style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)' }}
+        >
+          <span className="text-xl">📦</span>
+          <div>
+            <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
+              {exporting ? 'Gerando arquivo...' : 'Exportar meus dados'}
+            </p>
+            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+              Baixar JSON com todos seus dados (LGPD Art. 20)
+            </p>
+          </div>
+        </button>
 
         {/* Deletar conta */}
         {!showDelete ? (
@@ -428,7 +430,33 @@ export default function AccountSettings() {
             </div>
           </form>
         )}
-      </div>
-    </section>
+        </div>
+
+        {/* Rodapé legal */}
+        <div
+          className="rounded-xl px-4 py-3 flex items-center gap-4"
+          style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
+        >
+          <span className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Termos legais:</span>
+          <Link href="/privacy" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-rose-dark)' }}>
+            Política de Privacidade
+          </Link>
+          <span style={{ color: 'var(--wiz-border)' }}>|</span>
+          <Link href="/terms" className="text-xs transition hover:opacity-80" style={{ color: 'var(--wiz-rose-dark)' }}>
+            Termos de Serviço
+          </Link>
+        </div>
+    </div>
+  )
+}
+
+function SectionTitle({ label }: { label: string }) {
+  return (
+    <p
+      className="text-xs font-semibold uppercase tracking-widest px-1 pt-2"
+      style={{ color: 'var(--wiz-muted)' }}
+    >
+      {label}
+    </p>
   )
 }
