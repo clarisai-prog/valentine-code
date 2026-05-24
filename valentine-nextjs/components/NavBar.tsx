@@ -20,7 +20,8 @@ export default function NavBar() {
 
   const isExperience = pathname?.startsWith('/p/')
   const isWizard = pathname?.startsWith('/criar')
-  if (isExperience || isWizard || pathname?.startsWith('/dashboard')) return null
+  const isAuth = pathname?.startsWith('/auth')
+  if (isExperience || isWizard || isAuth || pathname?.startsWith('/dashboard')) return null
 
   const navLinks = [
     { label: 'Como funciona', href: `${LANDING_URL}#como-funciona` },

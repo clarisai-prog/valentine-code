@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { safeNextPath } from '@/lib/safeRedirect'
+import TildaIcon from '@/components/dashboard/TildaIcon'
+import { Check, Mail, KeyRound, Sparkles, ArrowRight } from 'lucide-react'
 
 type Mode = 'login' | 'register' | 'forgot'
 type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
@@ -37,10 +39,10 @@ function LoginSuccess({ email, onRedirect }: { email: string; onRedirect: () => 
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
-        className="w-16 h-16 rounded-full flex items-center justify-center text-3xl"
+        className="w-16 h-16 rounded-full flex items-center justify-center"
         style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
       >
-        ✓
+        <Check size={28} strokeWidth={2.5} style={{ color: 'var(--wiz-rose)' }} />
       </motion.div>
       <div>
         <p className="font-bold text-xl" style={{ color: 'var(--wiz-text)' }}>Bem-vindo(a) de volta!</p>
@@ -63,9 +65,10 @@ function ForgotSuccess({ email }: { email: string }) {
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
-        className="text-6xl"
+        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
+        style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
       >
-        📬
+        <Mail size={28} strokeWidth={1.5} style={{ color: 'var(--wiz-rose)' }} />
       </motion.div>
       <div>
         <p className="font-bold text-xl" style={{ color: 'var(--wiz-text)' }}>E-mail enviado!</p>
@@ -92,9 +95,10 @@ function RegisterSuccess({ email, onStart }: { email: string; onStart: () => voi
         initial={{ scale: 0, rotate: -15 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.1 }}
-        className="text-6xl"
+        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
+        style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
       >
-        🎉
+        <Sparkles size={28} strokeWidth={1.5} style={{ color: 'var(--wiz-rose)' }} />
       </motion.div>
       <div>
         <p className="font-bold text-2xl leading-tight" style={{ color: 'var(--wiz-text)' }}>Conta criada!</p>
@@ -107,10 +111,13 @@ function RegisterSuccess({ email, onStart }: { email: string; onStart: () => voi
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
         onClick={onStart}
-        className="w-full py-3 rounded-xl font-semibold text-white transition mt-2"
+        className="group w-full py-3 rounded-xl font-semibold text-white transition mt-2 inline-flex items-center justify-center gap-2"
         style={{ backgroundColor: 'var(--wiz-rose)' }}
       >
-        Começar 💌
+        Começar
+        <span className="transition-transform duration-200 group-hover:translate-x-1">
+          <ArrowRight size={16} />
+        </span>
       </motion.button>
     </motion.div>
   )
@@ -250,8 +257,22 @@ function AuthForm() {
               exit={{ opacity: 0 }}
               className="text-center mb-8"
             >
-              <div className="text-5xl mb-3" aria-hidden>
-                {mode === 'forgot' ? '🔑' : '💌'}
+              <div className="mb-3 flex justify-center" aria-hidden>
+                {mode === 'forgot' ? (
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center"
+                    style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
+                  >
+                    <KeyRound size={24} strokeWidth={1.5} style={{ color: 'var(--wiz-rose)' }} />
+                  </div>
+                ) : (
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center"
+                    style={{ backgroundColor: 'var(--wiz-rose-light)', border: '2px solid var(--wiz-rose)' }}
+                  >
+                    <TildaIcon name="loveenvelope" size={32} className="text-rose-400" />
+                  </div>
+                )}
               </div>
               <h1
                 className="font-display font-bold text-2xl"
