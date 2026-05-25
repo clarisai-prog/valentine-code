@@ -32,31 +32,16 @@ export default function WizardHeader({ step, totalSteps, onSaveDraft, onPreview,
         </svg>
       </a>
 
-      {/* Progress center */}
-      <div className="flex items-center gap-3">
-        <span className="hidden sm:inline text-xs font-medium" style={{ color: 'var(--wiz-muted, #7A7A8A)' }}>
-          Etapa {step} de {totalSteps}
-        </span>
-        <div className="flex items-center gap-1.5">
-          {Array.from({ length: totalSteps }, (_, i) => {
-            const done = i + 1 < step
-            const current = i + 1 === step
-            return (
-              <span
-                key={i}
-                className="transition-all duration-300"
-                style={{
-                  display: 'block',
-                  width: current ? 20 : 8,
-                  height: 8,
-                  borderRadius: 9999,
-                  backgroundColor: done || current
-                    ? 'var(--wiz-rose, #C97A8E)'
-                    : 'var(--wiz-border, #E8D9CC)',
-                }}
-              />
-            )
-          })}
+      {/* Progress center — barra contínua, sem números */}
+      <div className="flex items-center gap-3 w-full max-w-[200px] mx-4">
+        <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--wiz-border, #E8D9CC)' }}>
+          <div
+            className="h-full rounded-full transition-all duration-700 ease-out"
+            style={{
+              width: `${Math.min((step / totalSteps) * 100 + 12, 95)}%`,
+              background: 'linear-gradient(90deg, var(--wiz-rose, #C97A8E), var(--wiz-rose-light, #F0C4CF))',
+            }}
+          />
         </div>
       </div>
 

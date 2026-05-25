@@ -1,7 +1,7 @@
 'use client'
 
 import WizardShell from '@/components/wizard/WizardShell'
-import { PLANO_PRECOS, PLANO_NOMES, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST, PLANO_PERMANENTE, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST, PLANO_PERMANENTE, PLANO_VALIDADE, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
@@ -18,23 +18,53 @@ interface Props {
 const PLANOS = [
   {
     tipo: 1 as const,
-    nome: 'Experiência Ori',
+    nome: PLANO_NOMES[1],
     preco: PLANO_PRECOS[1],
-    desc: 'Uma experiência emocional interativa criada para transformar histórias em memórias inesquecíveis.',
     badge: null,
     fotos: PLANO_LIMITE_FOTOS[1],
     musicas: PLANO_LIMITE_PLAYLIST[1],
-    validade: '1 ano',
+    validade: PLANO_VALIDADE[1],
+    features: [
+      'Carta personalizada com ajuda do Ori',
+      `Galeria de fotos (até ${PLANO_LIMITE_FOTOS[1]})`,
+      'Playlist do casal',
+      'Contador de tempo juntos',
+      'QR Code para entrega física',
+    ],
   },
   {
     tipo: 2 as const,
-    nome: 'Experiência Ori+',
+    nome: PLANO_NOMES[2],
     preco: PLANO_PRECOS[2],
-    desc: 'A experiência completa, com momentos interativos e expansões emocionais.',
     badge: 'Mais escolhido',
     fotos: PLANO_LIMITE_FOTOS[2],
     musicas: PLANO_LIMITE_PLAYLIST[2],
-    validade: 'Permanente',
+    validade: PLANO_VALIDADE[2],
+    features: [
+      'Tudo do Essencial +',
+      'Universo temático personalizado (12 temas)',
+      'Flip Cards com memórias e declarações',
+      'Linha do tempo do relacionamento',
+      'Curiosidades da data especial',
+      'Medidor de compatibilidade',
+      `Galeria (até ${PLANO_LIMITE_FOTOS[2]} fotos)`,
+    ],
+  },
+  {
+    tipo: 3 as const,
+    nome: PLANO_NOMES[3],
+    preco: PLANO_PRECOS[3],
+    badge: null,
+    fotos: PLANO_LIMITE_FOTOS[3],
+    musicas: PLANO_LIMITE_PLAYLIST[3],
+    validade: PLANO_VALIDADE[3],
+    features: [
+      'Tudo do Universo +',
+      'Proposta Sim/Não interativa',
+      'Mapa das Estrelas',
+      `Galeria (até ${PLANO_LIMITE_FOTOS[3]} fotos)`,
+      'Aviso de aniversário do destinatário',
+    ],
   },
 ] as const
 
@@ -42,7 +72,6 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
   const planoAtual = data.plano_tipo
 
-  // Cálculo de subtotal
   const base = PLANO_PRECOS[planoAtual] ?? PLANO_PRECOS[2]
   const extras: { label: string; valor: number }[] = []
 
@@ -52,7 +81,6 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
     if (data.addon_momento_final) extras.push({ label: 'Momento Final', valor: ADDON_PRECOS.momento_final })
   }
   if (planoAtual === 2) {
-    // Jornada e Céu já inclusos — só momento_final é extra
     if (data.addon_momento_final) extras.push({ label: 'Momento Final', valor: ADDON_PRECOS.momento_final })
   }
 
@@ -72,21 +100,16 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
     >
       <div className="space-y-6">
         <h2
-          className="font-display font-bold"
-          style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
+          className="font-display font-bold text-center"
+          style={{ fontSize: 'clamp(1.6rem, 3vw, 2.4rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
         >
-          Escolha a{' '}
-          <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
-            experiência
-          </span>
+          Escolha o plano certo para o momento de vocês.
         </h2>
 
         {/* Cards dos planos */}
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-3 gap-4 items-start">
           {PLANOS.map((p) => {
             const selected = planoAtual === p.tipo
-            const inclusos = PLANO_INCLUI_ADDONS[p.tipo] ?? []
-
             return (
               <button
                 key={p.tipo}
@@ -100,59 +123,72 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
                     : '0 2px 8px rgba(0,0,0,0.04)',
                 }}
               >
-                <div className="flex items-start justify-between mb-2">
+                {/* Badge */}
+                {p.badge && (
                   <span
-                    className="font-semibold text-sm"
-                    style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+                    className="inline-block text-xs px-2.5 py-1 rounded-full font-medium mb-3"
+                    style={{
+                      backgroundColor: selected ? 'var(--wiz-rose)' : 'var(--wiz-rose-light)',
+                      color: selected ? '#FFFFFF' : 'var(--wiz-rose-dark)',
+                    }}
                   >
-                    {p.nome}
+                    ✦ {p.badge}
                   </span>
-                  {p.badge && (
-                    <span
-                      className="text-xs px-2 py-0.5 rounded-full font-medium"
-                      style={{
-                        backgroundColor: selected ? 'var(--wiz-rose)' : 'var(--wiz-rose-light)',
-                        color: selected ? '#FFFFFF' : 'var(--wiz-rose-dark)',
-                      }}
-                    >
-                      {p.badge}
-                    </span>
-                  )}
-                </div>
+                )}
 
-                <p className="text-xs mb-3 leading-relaxed" style={{ color: 'var(--wiz-muted)' }}>
-                  {p.desc}
+                {/* Título */}
+                <p
+                  className="font-semibold text-sm uppercase tracking-wider mb-1"
+                  style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+                >
+                  {p.nome}
                 </p>
 
-                <div className="space-y-1 mb-4">
-                  <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                    <span style={{ color: 'var(--wiz-rose)' }}>✓</span> Toda experiência base completa
-                  </p>
-                  <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                    <span style={{ color: 'var(--wiz-rose)' }}>✓</span> {p.fotos} fotos · {p.musicas} músicas
-                  </p>
-                  <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                    <span style={{ color: 'var(--wiz-rose)' }}>✓</span> Validade: {p.validade}
-                  </p>
-                  {inclusos.includes('jornada') && (
-                    <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                      <span style={{ color: 'var(--wiz-rose)' }}>✓</span> Jornada Jogável incluída
-                    </p>
-                  )}
-                  {inclusos.includes('ceu_estelar') && (
-                    <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                      <span style={{ color: 'var(--wiz-rose)' }}>✓</span> Céu Estelar incluído
-                    </p>
-                  )}
-                </div>
-
-                <div className="text-right">
+                {/* Preço */}
+                <div className="mb-3">
                   <span
-                    className="text-2xl font-bold"
+                    className="text-4xl font-bold"
                     style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
                   >
-                    R$ {p.preco}
+                    {p.preco}
                   </span>
+                  <span className="text-sm ml-1" style={{ color: 'var(--wiz-muted)' }}>R$</span>
+                </div>
+
+                {/* Divider */}
+                <div className="h-px mb-3" style={{ backgroundColor: 'var(--wiz-border)' }} />
+
+                {/* Features */}
+                <ul className="space-y-2">
+                  {p.features.map((f, i) => (
+                    <li key={i} className="text-xs flex items-start gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
+                      <span style={{ color: 'var(--wiz-rose)' }}>✦</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                  <li className="text-xs flex items-start gap-1.5" style={{ color: 'var(--wiz-muted)' }}>
+                    <span style={{ color: 'var(--wiz-rose)' }}>✦</span>
+                    <span>Link ativo por {p.validade}</span>
+                  </li>
+                </ul>
+
+                {/* CTA do card */}
+                <div className="mt-4">
+                  {selected ? (
+                    <span
+                      className="w-full block text-center rounded-full py-2.5 text-sm font-semibold"
+                      style={{ backgroundColor: 'var(--wiz-rose)', color: '#FFFFFF' }}
+                    >
+                      Quero esse →
+                    </span>
+                  ) : (
+                    <span
+                      className="w-full block text-center rounded-full py-2.5 text-sm font-medium border"
+                      style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
+                    >
+                      Criar agora
+                    </span>
+                  )}
                 </div>
               </button>
             )
@@ -164,8 +200,7 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
           className="rounded-xl p-4 space-y-2"
           style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
         >
-          <div className="flex justify-between items-center"
-          >
+          <div className="flex justify-between items-center">
             <span className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
               {PLANO_NOMES[planoAtual] ?? 'Plano'}
             </span>
@@ -175,8 +210,7 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
           </div>
 
           {extras.map((e) => (
-            <div key={e.label} className="flex justify-between items-center"
-            >
+            <div key={e.label} className="flex justify-between items-center">
               <span className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
                 + {e.label}
               </span>
@@ -188,8 +222,7 @@ export default function StepPlano({ data, update, onNext, onBack, onSaveDraft, s
 
           <div className="h-px" style={{ backgroundColor: 'var(--wiz-border)' }} />
 
-          <div className="flex justify-between items-center"
-          >
+          <div className="flex justify-between items-center">
             <span className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
               Total
             </span>

@@ -89,9 +89,8 @@ export default function WizardShell({
                   {onBack && (
                     <button
                       onClick={onBack}
-                      className="flex-1 rounded-xl py-3 text-sm font-medium border transition-all duration-200 hover:opacity-70"
+                      className="rounded-xl px-5 py-2.5 text-xs font-medium transition-all duration-200 hover:opacity-70"
                       style={{
-                        borderColor: 'var(--wiz-border)',
                         color: 'var(--wiz-muted)',
                         backgroundColor: 'transparent',
                       }}

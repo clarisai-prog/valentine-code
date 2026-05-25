@@ -181,6 +181,22 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   // Validação global do step
   const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0
 
+  // Avanço automático no intro (sem input)
+  useEffect(() => {
+    if (currentStepIndex === 0 && !isTyping) {
+      const timer = setTimeout(() => goToNext(), 600)
+      return () => clearTimeout(timer)
+    }
+  }, [currentStepIndex, isTyping, goToNext])
+
+  // Avanço automático quando conversação termina
+  useEffect(() => {
+    if (isComplete) {
+      const timer = setTimeout(() => handleNext(), 1200)
+      return () => clearTimeout(timer)
+    }
+  }, [isComplete])
+
   async function handleNext() {
     if (profile.email && (data.nome_criador !== profile.fullName || data.nasc_criador !== profile.nascDiaMes)) {
       try {
@@ -206,28 +222,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
 
     switch (step.id) {
       case 'intro':
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="mt-2"
-          >
-            <button
-              onClick={() => {
-                setTextInput('')
-                goToNext()
-              }}
-              className="rounded-xl px-6 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-              style={{
-                backgroundColor: 'var(--wiz-rose)',
-                boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-              }}
-            >
-              Vamos lá →
-            </button>
-          </motion.div>
-        )
+        return null
 
       case 'nome_destinatario':
         return (
@@ -235,7 +230,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-2 max-w-md"
+            className="mt-2 max-w-md"
           >
             <input
               ref={inputRef}
@@ -245,32 +240,22 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (submitAnswer(textInput)) {
-                    update({ nome_destinatario: textInput })
-                    setTextInput('')
-                  }
+                if (e.key === 'Enter' && textInput.trim().length >= 2) {
+                  update({ nome_destinatario: textInput })
+                  submitAnswer(textInput)
+                  setTextInput('')
+                }
+              }}
+              onBlur={() => {
+                if (textInput.trim().length >= 2) {
+                  update({ nome_destinatario: textInput })
+                  submitAnswer(textInput)
+                  setTextInput('')
                 }
               }}
               className={inputClass}
               style={fieldStyle}
             />
-            <button
-              onClick={() => {
-                if (submitAnswer(textInput)) {
-                  update({ nome_destinatario: textInput })
-                  setTextInput('')
-                }
-              }}
-              disabled={textInput.trim().length < 2}
-              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
-              style={{
-                backgroundColor: textInput.trim().length >= 2 ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                boxShadow: textInput.trim().length >= 2 ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
-              }}
-            >
-              Enviar
-            </button>
           </motion.div>
         )
 
@@ -280,54 +265,36 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-2 max-w-md"
+            className="mt-2 max-w-md"
           >
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder="Ex: Mozão, Amor, Princesa..."
-              maxLength={50}
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  update({ apelido_destinatario: textInput })
-                  submitAnswer(textInput || '(sem apelido)')
-                  setTextInput('')
-                }
-              }}
-              className={inputClass}
-              style={fieldStyle}
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  update({ apelido_destinatario: textInput })
-                  submitAnswer(textInput || '(sem apelido)')
-                  setTextInput('')
+            <div className="relative">
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="Ex: Mozão, Amor, Princesa..."
+                maxLength={50}
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    update({ apelido_destinatario: textInput })
+                    submitAnswer(textInput || '(sem apelido)')
+                    setTextInput('')
+                  }
                 }}
-                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--wiz-rose)',
-                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-                }}
-              >
-                Enviar
-              </button>
+                className={inputClass}
+                style={fieldStyle}
+              />
               <button
                 onClick={() => {
                   update({ apelido_destinatario: '' })
                   submitAnswer('Pular')
                   setTextInput('')
                 }}
-                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                  backgroundColor: 'transparent',
-                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
               >
-                Pular
+                pular
               </button>
             </div>
           </motion.div>
@@ -351,6 +318,13 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 style={{ ...fieldStyle, colorScheme: 'light' }}
                 value={data.marco_zero_data}
                 onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
+                onBlur={() => {
+                  if (data.marco_zero_data) {
+                    submitAnswer(data.marco_zero_data)
+                  } else {
+                    setMarcoTouched(true)
+                  }
+                }}
               />
               {marcoTouched && !data.marco_zero_data && (
                 <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
@@ -434,24 +408,6 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 </div>
               )}
             </div>
-
-            <button
-              onClick={() => {
-                if (!data.marco_zero_data) {
-                  setMarcoTouched(true)
-                  return
-                }
-                submitAnswer(data.marco_zero_data)
-              }}
-              disabled={!data.marco_zero_data}
-              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
-              style={{
-                backgroundColor: data.marco_zero_data ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                boxShadow: data.marco_zero_data ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
-              }}
-            >
-              Pronto
-            </button>
           </motion.div>
         )
 
@@ -461,54 +417,41 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-2 max-w-md"
+            className="mt-2 max-w-md"
           >
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder="Ex: São Paulo, Rio de Janeiro..."
-              maxLength={100}
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  update({ cidade_encontro: textInput })
-                  submitAnswer(textInput || '(sem cidade)')
-                  setTextInput('')
-                }
-              }}
-              className={inputClass}
-              style={fieldStyle}
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
+            <div className="relative">
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="Ex: São Paulo, Rio de Janeiro..."
+                maxLength={100}
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    update({ cidade_encontro: textInput })
+                    submitAnswer(textInput || '(sem cidade)')
+                    setTextInput('')
+                  }
+                }}
+                onBlur={() => {
                   update({ cidade_encontro: textInput })
                   submitAnswer(textInput || '(sem cidade)')
                   setTextInput('')
                 }}
-                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--wiz-rose)',
-                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-                }}
-              >
-                Enviar
-              </button>
+                className={inputClass}
+                style={fieldStyle}
+              />
               <button
                 onClick={() => {
                   update({ cidade_encontro: '' })
                   submitAnswer('Pular')
                   setTextInput('')
                 }}
-                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                  backgroundColor: 'transparent',
-                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
               >
-                Pular
+                pular
               </button>
             </div>
           </motion.div>
@@ -520,7 +463,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-2 max-w-md"
+            className="mt-2 max-w-md"
           >
             <textarea
               ref={textareaRef}
@@ -529,39 +472,34 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
               maxLength={300}
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
-              className={inputClass + ' resize-none'}
-              style={fieldStyle}
-            />
-            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{textInput.length}/300</p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
                   update({ como_conheceram: textInput })
                   submitAnswer(textInput || '(sem história)')
                   setTextInput('')
-                }}
-                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--wiz-rose)',
-                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-                }}
-              >
-                Enviar
-              </button>
+                }
+              }}
+              onBlur={() => {
+                update({ como_conheceram: textInput })
+                submitAnswer(textInput || '(sem história)')
+                setTextInput('')
+              }}
+              className={inputClass + ' resize-none'}
+              style={fieldStyle}
+            />
+            <div className="flex items-center justify-between mt-1">
+              <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{textInput.length}/300</p>
               <button
                 onClick={() => {
                   update({ como_conheceram: '' })
                   submitAnswer('Pular')
                   setTextInput('')
                 }}
-                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                  backgroundColor: 'transparent',
-                }}
+                className="text-xs px-2 py-1 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
               >
-                Pular
+                pular
               </button>
             </div>
           </motion.div>
@@ -573,71 +511,40 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-3 max-w-md"
+            className="mt-2 max-w-md"
           >
-            <input
-              type="date"
-              className={inputClass}
-              style={{ ...fieldStyle, colorScheme: 'light' }}
-              value={data.data_entrega}
-              onChange={(e) => update({ data_entrega: e.target.value })}
-            />
-            {countdown && (
-              <p className="text-xs font-medium" style={{ color: 'var(--wiz-rose)' }}>
-                {countdown.text}
-              </p>
-            )}
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
+            <div className="relative">
+              <input
+                type="date"
+                className={inputClass}
+                style={{ ...fieldStyle, colorScheme: 'light' }}
+                value={data.data_entrega}
+                onChange={(e) => update({ data_entrega: e.target.value })}
+                onBlur={() => {
                   submitAnswer(data.data_entrega || '(sem data)')
                 }}
-                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--wiz-rose)',
-                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-                }}
-              >
-                Pronto
-              </button>
+              />
               <button
                 onClick={() => {
                   update({ data_entrega: '' })
                   submitAnswer('Pular')
                 }}
-                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                  backgroundColor: 'transparent',
-                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
               >
-                Pular
+                pular
               </button>
             </div>
+            {countdown && (
+              <p className="text-xs font-medium mt-1.5" style={{ color: 'var(--wiz-rose)' }}>
+                {countdown.text}
+              </p>
+            )}
           </motion.div>
         )
 
       case 'encerramento':
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="mt-2"
-          >
-            <button
-              onClick={handleNext}
-              className="rounded-xl px-8 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-              style={{
-                backgroundColor: 'var(--wiz-rose)',
-                boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
-              }}
-            >
-              Continuar →
-            </button>
-          </motion.div>
-        )
+        return null
 
       default:
         return null
@@ -648,11 +555,8 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     <WizardShell
       step={2}
       totalSteps={TOTAL_STEPS}
-      onNext={handleNext}
       onBack={onBack}
-      nextDisabled={!isComplete || !valid}
       saving={saving}
-      nextLabel="Continuar →"
     >
       <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
         {/* Área de mensagens */}

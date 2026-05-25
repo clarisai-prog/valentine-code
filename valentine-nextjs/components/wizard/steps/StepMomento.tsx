@@ -102,7 +102,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
     }, TYPING_DELAY)
   }, [tipo])
 
-  // Encerramento quando completo
+  // Encerramento + avanço automático quando completo
   useEffect(() => {
     if (!isComplete || hasAddedEncerramento.current) return
     hasAddedEncerramento.current = true
@@ -111,8 +111,10 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
     timerRef.current = setTimeout(() => {
       setMessages((prev) => [...prev, { sender: 'ori', text: 'Perfeita escolha! Vamos em frente 💜' }])
       setIsTyping(false)
+      // Avança automaticamente após mensagem de encerramento
+      setTimeout(() => onNext(), 1200)
     }, TYPING_DELAY)
-  }, [isComplete])
+  }, [isComplete, onNext])
 
   // Scroll automático
   useEffect(() => {
@@ -291,11 +293,8 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
     <WizardShell
       step={1}
       totalSteps={TOTAL_STEPS}
-      onNext={onNext}
       onBack={onBack}
-      nextDisabled={!valid}
       saving={saving}
-      nextLabel="Continuar →"
     >
       <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
         <div ref={chatRef} className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4" style={{ scrollBehavior: 'smooth' }}>

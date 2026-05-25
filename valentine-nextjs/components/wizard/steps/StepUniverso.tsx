@@ -125,6 +125,7 @@ function MoodChip({ emoji, label, selected, onClick }: { emoji: string; label: s
 export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft, saving }: Props) {
   const chatRef = useRef<HTMLDivElement>(null)
   const [universeSelected, setUniverseSelected] = useState(false)
+  const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const valid = data.config_universo.universo_principal !== ''
   const principal = data.config_universo.universo_principal
@@ -132,16 +133,19 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   const m = data.metadados_casal ?? { personalidades: [], hobbies: [] }
 
   function togglePersonalidade(p: string) {
+    cancelAutoAdvance()
     const list = m.personalidades ?? []
     update({ metadados_casal: { ...m, personalidades: list.includes(p) ? list.filter((x) => x !== p) : [...list, p] } })
   }
 
   function toggleHobby(id: string) {
+    cancelAutoAdvance()
     const list = m.hobbies ?? []
     update({ metadados_casal: { ...m, hobbies: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } })
   }
 
   function setMeta(key: string, val: string) {
+    cancelAutoAdvance()
     update({ metadados_casal: { ...m, [key]: val } })
   }
 
@@ -151,6 +155,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   }
 
   function toggleSecundario(id: UniversoId) {
+    cancelAutoAdvance()
     if (id === principal) return
     const list = data.config_universo.universos_secundarios ?? []
     const next = list.includes(id)
@@ -210,16 +215,32 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
     }
   }
 
+  // Auto-advance após selecionar universo (3s para preencher opcionais)
+  useEffect(() => {
+    if (principal && !isTyping && currentStepIndex > 0) {
+      autoAdvanceRef.current = setTimeout(() => {
+        onNext()
+      }, 3000)
+      return () => {
+        if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current)
+      }
+    }
+  }, [principal, currentStepIndex, isTyping, onNext])
+
+  function cancelAutoAdvance() {
+    if (autoAdvanceRef.current) {
+      clearTimeout(autoAdvanceRef.current)
+      autoAdvanceRef.current = null
+    }
+  }
+
   return (
     <WizardShell
       step={3}
       totalSteps={TOTAL_STEPS}
-      onNext={onNext}
       onBack={onBack}
       onSaveDraft={onSaveDraft}
-      nextDisabled={!valid}
       saving={saving}
-      nextLabel="Continuar →"
     >
       <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
         {/* Chat */}
@@ -366,6 +387,20 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
                     ))}
                   </div>
                 </section>
+
+                {/* Link discreto para avançar imediatamente */}
+                <div className="flex justify-end pt-2">
+                  <button
+                    onClick={() => {
+                      cancelAutoAdvance()
+                      onNext()
+                    }}
+                    className="text-xs px-3 py-1.5 rounded-md transition-all hover:opacity-70"
+                    style={{ color: 'var(--wiz-rose)' }}
+                  >
+                    continuar agora →
+                  </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
