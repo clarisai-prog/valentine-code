@@ -85,7 +85,7 @@ export function useWizard() {
         savedAt: Date.now(),
       }
       localStorage.setItem(DRAFT_KEY, JSON.stringify(envelope))
-    }, 500)
+    }, 50)
     return () => clearTimeout(timer)
   }, [data, presenteId, step])
 

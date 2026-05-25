@@ -190,17 +190,17 @@
 /* Escopo .wizard-theme ativo via className na root do wizard               */
 /* Valores alinhados com a identidade visual do Ori (brand.ts)             */
 .wizard-theme {
-  --wiz-bg:         #F9F5F0;   /* ori-cream — fundo principal */
+  --wiz-bg:         #F7F1E8;   /* ori-cream — fundo principal */
   --wiz-card:       #FDFBF7;   /* ori-cream-card — card/formulário */
-  --wiz-rose:       #D18A9E;   /* ori-rose-primary — botões, destaques */
-  --wiz-rose-light: #F0D5E0;   /* ori-rose-light — chips selecionados */
-  --wiz-rose-dark:  #B86B8A;   /* ori-rose-dark — texto enfatizado */
-  --wiz-gold:       #D4AF37;   /* ori-gold — detalhes dourados */
-  --wiz-text:       #1A1A2E;   /* ori-text-primary — texto principal */
-  --wiz-muted:      #7A7A8A;   /* ori-text-light — labels, placeholders */
+  --wiz-rose:       #4B1C32;   /* ameixa — botões, destaques primários */
+  --wiz-rose-light: #F0C4CF;   /* rosa-blush — chips selecionados, bg suave */
+  --wiz-rose-dark:  #7A3050;   /* ameixa-light — texto enfatizado */
+  --wiz-gold:       #D4A853;   /* dourado — detalhes dourados */
+  --wiz-text:       #1A0A10;   /* texto principal */
+  --wiz-muted:      #7A7A8A;   /* labels, placeholders */
   --wiz-ori-bg:     #EDE8F5;   /* fundo do painel Ori (roxo suave) */
-  --wiz-border:     #D1C7BC;   /* ori-border — bordas de inputs */
-  --wiz-input-bg:   #F5EDE3;   /* ori-cream-warm — background de inputs */
+  --wiz-border:     #D1C7BC;   /* bordas de inputs */
+  --wiz-input-bg:   #EDE0D4;   /* creme-warm — background de inputs */
 
   color-scheme: light;
 }
