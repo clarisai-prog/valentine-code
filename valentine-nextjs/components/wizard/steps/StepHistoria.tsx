@@ -3,9 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
+import OriChatBubble from '@/components/wizard/OriChatBubble'
+import UserChatBubble from '@/components/wizard/UserChatBubble'
+import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
 import { useAstrologia } from '@/hooks/useAstrologia'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import { useProfile } from '@/hooks/useProfile'
+import { useConversationFlow } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData } from '@/hooks/useWizard'
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
@@ -17,14 +21,6 @@ interface Props {
   onBack: () => void
   saving?: boolean
 }
-
-const REACOES_COMO_CONHECERAM = [
-  'As melhores histórias quase sempre começam sem aviso…',
-  'Então foi aí que tudo começou.',
-  'Que início bonito de se imaginar.',
-  'Parece que o universo sabia o que estava fazendo.',
-  'Cada detalhe importa mais do que parece.',
-]
 
 function countdownInfo(dateStr: string): { text: string; urgency: 'proximo' | 'breve' | 'futuro' | null } | null {
   if (!dateStr) return null
@@ -40,17 +36,6 @@ function countdownInfo(dateStr: string): { text: string; urgency: 'proximo' | 'b
   return { text: `Em ${days} dias`, urgency: 'futuro' }
 }
 
-function oriReacaoCountdown(urgency: 'proximo' | 'breve' | 'futuro'): string {
-  switch (urgency) {
-    case 'proximo':
-      return 'Então está chegando… vamos deixar tudo pronto.'
-    case 'breve':
-      return 'Ainda dá tempo de caprichar em cada detalhe.'
-    case 'futuro':
-      return 'Temos espaço para construir algo incrível.'
-  }
-}
-
 const inputClass = 'w-full rounded-xl px-4 py-3 text-sm outline-none transition-all'
 const fieldStyle: React.CSSProperties = {
   backgroundColor: 'var(--wiz-input-bg)',
@@ -60,13 +45,56 @@ const fieldStyle: React.CSSProperties = {
 
 export default function StepHistoria({ data, update, onNext, onBack, saving }: Props) {
   const profile = useProfile()
+  const chatRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Selects de aniversário — derivados do formato MM-DD armazenado no wizard
+  // Estados locais de inputs
   const [criMes, setCriMes] = useState(() => data.nasc_criador?.split('-')[0] ?? '')
   const [criDia, setCriDia] = useState(() => data.nasc_criador?.split('-')[1] ?? '')
   const [destMes, setDestMes] = useState(() => data.nasc_destinatario?.split('-')[0] ?? '')
   const [destDia, setDestDia] = useState(() => data.nasc_destinatario?.split('-')[1] ?? '')
 
+  const [textInput, setTextInput] = useState('')
+  const [savedProfileMsg, setSavedProfileMsg] = useState(false)
+  const [marcoTouched, setMarcoTouched] = useState(false)
+
+  const signoDest = useAstrologia(data.nasc_destinatario)
+  const signoCri = useAstrologia(data.nasc_criador)
+  const countdown = useMemo(() => countdownInfo(data.data_entrega), [data.data_entrega])
+  const oriBase = useOriReacoes('historia', data.momento_tipo)
+
+  // Pré-preencher do perfil
+  const didPrefill = useRef(false)
+  useEffect(() => {
+    if (profile.loading || didPrefill.current) return
+    didPrefill.current = true
+    const patch: Partial<WizardData> = {}
+    if (!data.nome_criador && profile.fullName) patch.nome_criador = profile.fullName
+    if (!data.nasc_criador && profile.nascDiaMes) {
+      patch.nasc_criador = profile.nascDiaMes
+      const [mm = '', dd = ''] = profile.nascDiaMes.split('-')
+      setCriMes(mm)
+      setCriDia(dd)
+    }
+    if (Object.keys(patch).length > 0) update(patch)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.loading, profile.fullName, profile.nascDiaMes])
+
+  // Scroll automático do chat
+  useEffect(() => {
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight
+    }
+  }, [])
+
+  function scrollToBottom() {
+    if (chatRef.current) {
+      chatRef.current.scrollTo({ top: chatRef.current.scrollHeight, behavior: 'smooth' })
+    }
+  }
+
+  // Helpers para atualizar aniversários
   function handleCriMes(mes: string) {
     setCriMes(mes)
     update({ nasc_criador: mes && criDia ? `${mes}-${criDia}` : '' })
@@ -84,57 +112,75 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     update({ nasc_destinatario: destMes && dia ? `${destMes}-${dia}` : '' })
   }
 
-  const signoDest = useAstrologia(data.nasc_destinatario)
-  const signoCri = useAstrologia(data.nasc_criador)
+  // Configuração dos steps de conversação
+  const conversationSteps = useMemo(() => {
+    const steps = [
+      { id: 'intro', oriMessage: `${oriBase} Vamos contar essa história? 💜` },
+      {
+        id: 'nome_destinatario',
+        oriMessage: 'Como você chama essa pessoa especial?',
+        validate: (v: string) => v.trim().length >= 2,
+        errorMessage: 'Ops, preciso de pelo menos 2 letras para esse nome funcionar 💜',
+      },
+      {
+        id: 'apelido_destinatario',
+        oriMessage: 'Tem um apelido carinhoso?',
+      },
+      {
+        id: 'datas',
+        oriMessage: 'Quando tudo começou? Me conta as datas importantes de vocês.',
+        validate: (v: string) => v.trim().length > 0,
+        errorMessage: 'Preciso saber quando vocês se conheceram para contar essa história direito 💜',
+      },
+      {
+        id: 'cidade',
+        oriMessage: 'Onde vocês se conheceram?',
+      },
+      {
+        id: 'como_conheceram',
+        oriMessage: 'Conta rapidinho como foi o início…',
+      },
+      {
+        id: 'data_entrega',
+        oriMessage: 'E pra quando quer que fique pronto?',
+      },
+      {
+        id: 'encerramento',
+        oriMessage: `Perfeito${data.nome_destinatario ? ', ' + data.nome_destinatario : ''}! Sua história tá linda 💜`,
+      },
+    ]
+    return steps
+  }, [oriBase, data.nome_destinatario])
 
-  const [comoConheceramCount, setComoConheceramCount] = useState(0)
-  const [savedProfileMsg, setSavedProfileMsg] = useState(false)
-  const [marcoTouched, setMarcoTouched] = useState(false)
+  const {
+    messages,
+    currentStepIndex,
+    isTyping,
+    isComplete,
+    error,
+    submitAnswer,
+    goToNext,
+  } = useConversationFlow(conversationSteps)
 
-  // Pré-preencher do perfil ao carregar (executa uma única vez)
-  const didPrefill = useRef(false)
+  // Scroll após mudanças no chat
   useEffect(() => {
-    if (profile.loading || didPrefill.current) return
-    didPrefill.current = true
-    const patch: Partial<WizardData> = {}
-    if (!data.nome_criador && profile.fullName) patch.nome_criador = profile.fullName
-    if (!data.nasc_criador && profile.nascDiaMes) {
-      patch.nasc_criador = profile.nascDiaMes
-      const [mm = '', dd = ''] = profile.nascDiaMes.split('-')
-      setCriMes(mm)
-      setCriDia(dd)
-    }
-    if (Object.keys(patch).length > 0) update(patch)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.loading, profile.fullName, profile.nascDiaMes])
+    scrollToBottom()
+  }, [messages, currentStepIndex, isTyping])
 
-  // Reação rotativa ao como_conheceram
+  // Focus no input quando a pergunta aparece
   useEffect(() => {
-    if (!data.como_conheceram || data.como_conheceram.length < 10) return
-    const idx = data.como_conheceram.length % REACOES_COMO_CONHECERAM.length
-    setComoConheceramCount(idx)
-  }, [data.como_conheceram])
-
-  const countdown = useMemo(() => countdownInfo(data.data_entrega), [data.data_entrega])
-
-  // Construir mensagem Ori
-  const oriBase = useOriReacoes('historia', data.momento_tipo)
-  const oriMsg = useMemo(() => {
-    const parts: string[] = [oriBase]
-    if (data.como_conheceram && data.como_conheceram.length >= 10) {
-      parts.push(REACOES_COMO_CONHECERAM[comoConheceramCount])
+    if (!isTyping && !isComplete) {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus()
+        textareaRef.current?.focus()
+      }, 300)
+      return () => clearTimeout(timer)
     }
-    if (countdown?.urgency) {
-      parts.push(oriReacaoCountdown(countdown.urgency))
-    }
-    return parts.join(' ')
-  }, [oriBase, comoConheceramCount, countdown, data.como_conheceram])
+  }, [isTyping, currentStepIndex, isComplete])
 
-  const valid =
-    data.nome_destinatario.trim().length >= 2 &&
-    data.marco_zero_data.trim().length > 0
+  // Validação global do step
+  const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0
 
-  // Salvar no perfil se nome_criador ou nasc_criador foram editados
   async function handleNext() {
     if (profile.email && (data.nome_criador !== profile.fullName || data.nasc_criador !== profile.nascDiaMes)) {
       try {
@@ -153,217 +199,150 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     onNext()
   }
 
-  return (
-    <WizardShell
-      step={2}
-      totalSteps={TOTAL_STEPS}
-      oriMessage={oriMsg}
-      onNext={handleNext}
-      onBack={onBack}
-      nextDisabled={!valid}
-      saving={saving}
-      nextLabel="Continuar →"
-    >
-      <h2
-        className="font-bold mb-6"
-        style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.5rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
-      >
-        A{' '}
-        <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
-          história
-        </span>{' '}
-        de vocês
-      </h2>
+  // ─── Renderização dos inputs por step ───
+  function renderCurrentInput() {
+    const step = conversationSteps[currentStepIndex]
+    if (!step || isComplete) return null
 
-      <div className="space-y-5">
-        {/* Bloco A — Criador (pré-preenchido do perfil) */}
-        <div
-          className="rounded-xl p-4 space-y-4"
-          style={{ background: 'rgba(201,122,142,0.06)', border: '1px dashed var(--wiz-border)' }}
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--wiz-muted)' }}>
-            Sobre você
-          </p>
+    switch (step.id) {
+      case 'intro':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+            className="mt-2"
+          >
+            <button
+              onClick={() => {
+                setTextInput('')
+                goToNext()
+              }}
+              className="rounded-xl px-6 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: 'var(--wiz-rose)',
+                boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+              }}
+            >
+              Vamos lá →
+            </button>
+          </motion.div>
+        )
 
-          <div>
-            <label id="label-nome-criador" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Seu nome
-            </label>
+      case 'nome_destinatario':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2 max-w-md"
+          >
             <input
-              type="text"
-              placeholder="Como você se chama?"
-              maxLength={100}
-              value={data.nome_criador}
-              onChange={(e) => update({ nome_criador: e.target.value })}
-              className={inputClass}
-              style={fieldStyle}
-              aria-describedby="label-nome-criador"
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Seu aniversário <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-            </label>
-            <div className="flex gap-2">
-              <select
-                value={criMes}
-                onChange={(e) => handleCriMes(e.target.value)}
-                className={inputClass}
-                style={fieldStyle}
-                aria-label="Mês do seu aniversário"
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-              >
-                <option value="">Mês</option>
-                {MESES.map((m, i) => (
-                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
-                ))}
-              </select>
-              <select
-                value={criDia}
-                onChange={(e) => handleCriDia(e.target.value)}
-                className={inputClass + ' w-24'}
-                style={fieldStyle}
-                aria-label="Dia do seu aniversário"
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-              >
-                <option value="">Dia</option>
-                {Array.from({ length: 31 }, (_, i) => (
-                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
-                ))}
-              </select>
-            </div>
-            {signoCri && (
-              <div
-                className="mt-1.5 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
-                style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
-              >
-                {signoCri.emoji} {signoCri.nome}
-              </div>
-            )}
-          </div>
-
-          <AnimatePresence>
-            {savedProfileMsg && (
-              <motion.p
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-xs"
-                style={{ color: 'var(--wiz-rose)' }}
-              >
-                Perfil atualizado ✓
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Bloco B — Destinatário */}
-        <div
-          className="rounded-xl p-4 space-y-4"
-          style={{ background: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--wiz-muted)' }}>
-            Quem vai receber
-          </p>
-
-          {/* Nome */}
-          <div>
-            <label id="label-nome-dest" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Nome completo <span style={{ color: 'var(--wiz-rose)' }}>*</span>
-            </label>
-            <input
+              ref={inputRef}
               type="text"
               placeholder="Nome da pessoa especial"
               maxLength={100}
-              value={data.nome_destinatario}
-              onChange={(e) => update({ nome_destinatario: e.target.value })}
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (submitAnswer(textInput)) {
+                    update({ nome_destinatario: textInput })
+                    setTextInput('')
+                  }
+                }
+              }}
               className={inputClass}
               style={fieldStyle}
-              aria-required="true"
-              aria-invalid={data.nome_destinatario.trim().length < 2}
-              aria-describedby="label-nome-dest erro-nome-dest"
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
-            {data.nome_destinatario.trim().length > 0 && data.nome_destinatario.trim().length < 2 && (
-              <p id="erro-nome-dest" className="text-xs mt-1" role="alert" style={{ color: 'var(--wiz-rose)' }}>
-                Digite pelo menos 2 caracteres.
-              </p>
-            )}
-          </div>
+            <button
+              onClick={() => {
+                if (submitAnswer(textInput)) {
+                  update({ nome_destinatario: textInput })
+                  setTextInput('')
+                }
+              }}
+              disabled={textInput.trim().length < 2}
+              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: textInput.trim().length >= 2 ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                boxShadow: textInput.trim().length >= 2 ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
+              }}
+            >
+              Enviar
+            </button>
+          </motion.div>
+        )
 
-          {/* Apelido */}
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Apelido carinhoso <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-            </label>
+      case 'apelido_destinatario':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2 max-w-md"
+          >
             <input
+              ref={inputRef}
               type="text"
               placeholder="Ex: Mozão, Amor, Princesa..."
               maxLength={50}
-              value={data.apelido_destinatario}
-              onChange={(e) => update({ apelido_destinatario: e.target.value })}
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  update({ apelido_destinatario: textInput })
+                  submitAnswer(textInput || '(sem apelido)')
+                  setTextInput('')
+                }
+              }}
               className={inputClass}
               style={fieldStyle}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
-          </div>
-
-          {/* Data nascimento destinatário */}
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Aniversário <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-            </label>
             <div className="flex gap-2">
-              <select
-                value={destMes}
-                onChange={(e) => handleDestMes(e.target.value)}
-                className={inputClass}
-                style={fieldStyle}
-                aria-label="Mês de aniversário"
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+              <button
+                onClick={() => {
+                  update({ apelido_destinatario: textInput })
+                  submitAnswer(textInput || '(sem apelido)')
+                  setTextInput('')
+                }}
+                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+                }}
               >
-                <option value="">Mês</option>
-                {MESES.map((m, i) => (
-                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
-                ))}
-              </select>
-              <select
-                value={destDia}
-                onChange={(e) => handleDestDia(e.target.value)}
-                className={inputClass + ' w-24'}
-                style={fieldStyle}
-                aria-label="Dia de aniversário"
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                Enviar
+              </button>
+              <button
+                onClick={() => {
+                  update({ apelido_destinatario: '' })
+                  submitAnswer('Pular')
+                  setTextInput('')
+                }}
+                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
+                style={{
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-muted)',
+                  backgroundColor: 'transparent',
+                }}
               >
-                <option value="">Dia</option>
-                {Array.from({ length: 31 }, (_, i) => (
-                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
-                ))}
-              </select>
+                Pular
+              </button>
             </div>
-            {signoDest && (
-              <div
-                className="mt-1.5 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
-                style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
-              >
-                {signoDest.emoji} {signoDest.nome}
-              </div>
-            )}
-          </div>
+          </motion.div>
+        )
 
-          {/* Datas */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label id="label-marco" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
+      case 'datas':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-3 max-w-md"
+          >
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>
                 Data em que tudo começou <span style={{ color: 'var(--wiz-rose)' }}>*</span>
               </label>
               <input
@@ -372,74 +351,372 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 style={{ ...fieldStyle, colorScheme: 'light' }}
                 value={data.marco_zero_data}
                 onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
-                onBlur={() => setMarcoTouched(true)}
-                aria-required="true"
-                aria-invalid={marcoTouched && !data.marco_zero_data}
-                aria-describedby="label-marco erro-marco"
               />
               {marcoTouched && !data.marco_zero_data && (
-                <p id="erro-marco" className="text-xs mt-1" role="alert" style={{ color: 'var(--wiz-rose)' }}>
+                <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
                   Selecione a data em que vocês se conheceram.
                 </p>
               )}
             </div>
-            <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-                Data da surpresa <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-              </label>
-              <input
-                type="date"
-                className={inputClass}
-                style={{ ...fieldStyle, colorScheme: 'light' }}
-                value={data.data_entrega}
-                onChange={(e) => update({ data_entrega: e.target.value })}
-              />
-              {countdown && (
-                <p className="text-xs mt-1 font-medium" style={{ color: 'var(--wiz-rose)' }}>
-                  {countdown.text}
-                </p>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Seu aniversário (opcional)</label>
+              <div className="flex gap-2">
+                <select
+                  value={criMes}
+                  onChange={(e) => handleCriMes(e.target.value)}
+                  className={inputClass}
+                  style={fieldStyle}
+                  aria-label="Mês do seu aniversário"
+                >
+                  <option value="">Mês</option>
+                  {MESES.map((m, i) => (
+                    <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                  ))}
+                </select>
+                <select
+                  value={criDia}
+                  onChange={(e) => handleCriDia(e.target.value)}
+                  className={inputClass + ' w-24'}
+                  style={fieldStyle}
+                  aria-label="Dia do seu aniversário"
+                >
+                  <option value="">Dia</option>
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                  ))}
+                </select>
+              </div>
+              {signoCri && (
+                <div
+                  className="mt-1 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
+                  style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
+                >
+                  {signoCri.emoji} {signoCri.nome}
+                </div>
               )}
             </div>
-          </div>
 
-          {/* Cidade */}
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Cidade onde se conheceram <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-            </label>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Aniversário dele/dela (opcional)</label>
+              <div className="flex gap-2">
+                <select
+                  value={destMes}
+                  onChange={(e) => handleDestMes(e.target.value)}
+                  className={inputClass}
+                  style={fieldStyle}
+                  aria-label="Mês de aniversário"
+                >
+                  <option value="">Mês</option>
+                  {MESES.map((m, i) => (
+                    <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                  ))}
+                </select>
+                <select
+                  value={destDia}
+                  onChange={(e) => handleDestDia(e.target.value)}
+                  className={inputClass + ' w-24'}
+                  style={fieldStyle}
+                  aria-label="Dia de aniversário"
+                >
+                  <option value="">Dia</option>
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                  ))}
+                </select>
+              </div>
+              {signoDest && (
+                <div
+                  className="mt-1 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
+                  style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
+                >
+                  {signoDest.emoji} {signoDest.nome}
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => {
+                if (!data.marco_zero_data) {
+                  setMarcoTouched(true)
+                  return
+                }
+                submitAnswer(data.marco_zero_data)
+              }}
+              disabled={!data.marco_zero_data}
+              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: data.marco_zero_data ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                boxShadow: data.marco_zero_data ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
+              }}
+            >
+              Pronto
+            </button>
+          </motion.div>
+        )
+
+      case 'cidade':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2 max-w-md"
+          >
             <input
+              ref={inputRef}
               type="text"
               placeholder="Ex: São Paulo, Rio de Janeiro..."
               maxLength={100}
-              value={data.cidade_encontro}
-              onChange={(e) => update({ cidade_encontro: e.target.value })}
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  update({ cidade_encontro: textInput })
+                  submitAnswer(textInput || '(sem cidade)')
+                  setTextInput('')
+                }
+              }}
               className={inputClass}
               style={fieldStyle}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
-          </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  update({ cidade_encontro: textInput })
+                  submitAnswer(textInput || '(sem cidade)')
+                  setTextInput('')
+                }}
+                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+                }}
+              >
+                Enviar
+              </button>
+              <button
+                onClick={() => {
+                  update({ cidade_encontro: '' })
+                  submitAnswer('Pular')
+                  setTextInput('')
+                }}
+                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
+                style={{
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-muted)',
+                  backgroundColor: 'transparent',
+                }}
+              >
+                Pular
+              </button>
+            </div>
+          </motion.div>
+        )
 
-          {/* Como se conheceram */}
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Como vocês se conheceram? <span style={{ color: 'var(--wiz-muted)', fontWeight: 400 }}>(opcional)</span>
-            </label>
+      case 'como_conheceram':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2 max-w-md"
+          >
             <textarea
+              ref={textareaRef}
               rows={3}
               placeholder="Conta a história do início..."
               maxLength={300}
-              value={data.como_conheceram}
-              onChange={(e) => update({ como_conheceram: e.target.value })}
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
               className={inputClass + ' resize-none'}
               style={fieldStyle}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
-            <p className="text-xs mt-1" style={{ color: 'var(--wiz-muted)' }}>
-              {data.como_conheceram.length}/300
-            </p>
-          </div>
+            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>{textInput.length}/300</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  update({ como_conheceram: textInput })
+                  submitAnswer(textInput || '(sem história)')
+                  setTextInput('')
+                }}
+                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+                }}
+              >
+                Enviar
+              </button>
+              <button
+                onClick={() => {
+                  update({ como_conheceram: '' })
+                  submitAnswer('Pular')
+                  setTextInput('')
+                }}
+                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
+                style={{
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-muted)',
+                  backgroundColor: 'transparent',
+                }}
+              >
+                Pular
+              </button>
+            </div>
+          </motion.div>
+        )
+
+      case 'data_entrega':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-3 max-w-md"
+          >
+            <input
+              type="date"
+              className={inputClass}
+              style={{ ...fieldStyle, colorScheme: 'light' }}
+              value={data.data_entrega}
+              onChange={(e) => update({ data_entrega: e.target.value })}
+            />
+            {countdown && (
+              <p className="text-xs font-medium" style={{ color: 'var(--wiz-rose)' }}>
+                {countdown.text}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  submitAnswer(data.data_entrega || '(sem data)')
+                }}
+                className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+                }}
+              >
+                Pronto
+              </button>
+              <button
+                onClick={() => {
+                  update({ data_entrega: '' })
+                  submitAnswer('Pular')
+                }}
+                className="px-4 rounded-xl py-3 text-sm font-medium border transition-all hover:opacity-70"
+                style={{
+                  borderColor: 'var(--wiz-border)',
+                  color: 'var(--wiz-muted)',
+                  backgroundColor: 'transparent',
+                }}
+              >
+                Pular
+              </button>
+            </div>
+          </motion.div>
+        )
+
+      case 'encerramento':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+            className="mt-2"
+          >
+            <button
+              onClick={handleNext}
+              className="rounded-xl px-8 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: 'var(--wiz-rose)',
+                boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+              }}
+            >
+              Continuar →
+            </button>
+          </motion.div>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <WizardShell
+      step={2}
+      totalSteps={TOTAL_STEPS}
+      onNext={handleNext}
+      onBack={onBack}
+      nextDisabled={!isComplete || !valid}
+      saving={saving}
+      nextLabel="Continuar →"
+    >
+      <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
+        {/* Área de mensagens */}
+        <div
+          ref={chatRef}
+          className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4"
+          style={{ scrollBehavior: 'smooth' }}
+        >
+          {messages.map((msg, i) =>
+            msg.sender === 'ori' ? (
+              <OriChatBubble
+                key={i}
+                message={msg.text}
+                animate={false}
+                showAvatar={i === 0 || messages[i - 1]?.sender !== 'ori'}
+              />
+            ) : (
+              <UserChatBubble key={i} text={msg.text} />
+            )
+          )}
+
+          {isTyping && <OriTypingIndicator />}
+
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="flex gap-3 items-end max-w-[90%]"
+              >
+                <div className="w-8 flex-shrink-0" />
+                <div
+                  className="rounded-2xl rounded-tl-none px-4 py-2.5 text-sm"
+                  style={{
+                    backgroundColor: 'rgba(209, 138, 158, 0.12)',
+                    border: '1px solid var(--wiz-rose)',
+                    color: 'var(--wiz-rose-dark)',
+                  }}
+                >
+                  {error}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Área de input */}
+        <div className="pt-2 border-t" style={{ borderColor: 'var(--wiz-border)' }}>
+          {renderCurrentInput()}
+
+          <AnimatePresence>
+            {savedProfileMsg && (
+              <motion.p
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-xs mt-2"
+                style={{ color: 'var(--wiz-rose)' }}
+              >
+                Perfil atualizado ✓
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </WizardShell>

@@ -1,135 +1,185 @@
 'use client'
 
+import { useState, useMemo, useCallback } from 'react'
 import type { PresenteContext, TemplateCallbacks } from '../context'
+import { UNIVERSOS, type ConfigUniverso, type UniversoId } from '@/lib/universos'
+import OriFloating from '../../OriFloating'
 
-interface Props {
+// ── Tipos base ─────────────────────────────────────────────────────────────
+
+export interface BaseProps {
   ctx: PresenteContext
   callbacks: TemplateCallbacks
 }
 
-/**
- * Template Base — referência funcional e anotada.
- *
- * Este template demonstra como acessar cada campo do PresenteContext,
- * quando chamar cada callback, e como lidar com casos onde campos são null.
- *
- * Não tem julgamento visual — é apenas código comentado.
- */
+/** Slot de tela genérico que todo template pode montar. */
+export interface TelaSlot {
+  id: string
+  label: string
+  component: React.ComponentType<{ onContinuar: () => void }>
+}
 
-export default function TemplateBase({ ctx, callbacks }: Props) {
-  // ── Dados das pessoas ────────────────────────────────────────────────────
-  const criador = ctx.criador.nome
-  const destinatario = ctx.destinatario.nome
-  const apelido = ctx.destinatario.apelido
+// ── Hooks compartilhados ───────────────────────────────────────────────────
 
-  // ── Universo ─────────────────────────────────────────────────────────────
-  const universo = ctx.universo.principal
-  const personalidades = ctx.universo.personalidades
-  const hobbies = ctx.universo.hobbies
+/** Retorna a config do universo e cor primária derivada. */
+export function useUniversoConfig(universoPrincipal: string) {
+  const config = UNIVERSOS[universoPrincipal as UniversoId]
+  const primaryColor = config?.paleta?.botoes ?? '#ec4899'
+  const background = config?.paleta?.background ?? '#0d0d0f'
+  return { config, primaryColor, background }
+}
 
-  // ── História ─────────────────────────────────────────────────────────────
-  const marcaZero = ctx.historia.marcaZero
-  const dataEntrega = ctx.historia.dataEntrega
-  const comoConheceram = ctx.historia.comoConheceram
-  const cidade = ctx.historia.cidade
-  const momentoTipo = ctx.historia.momentoTipo
+/** Monta a lista de telas dinâmicas baseado no que o criador preencheu. */
+export function useSlots(ctx: PresenteContext) {
+  return useMemo<string[]>(() => {
+    const list: string[] = ['tela01']
+    if (ctx.carta.texto) list.push('tela02')
+    if (ctx.historia.marcaZero) list.push('tela03')
+    if (ctx.playlist.items.length > 0) list.push('tela04')
+    if (ctx.galeria.fotos.length > 0) list.push('tela05')
+    if (ctx.flipCards.length > 0) list.push('tela06')
+    if (ctx.linhaTempo.length > 0) list.push('tela07')
+    if (ctx.extras.destino.ativo) list.push('tela08')
+    if (ctx.extras.mapaEstrelas.ativo) list.push('tela09')
+    if (ctx.extras.jogo.ativo) list.push('tela10')
+    if (ctx.extras.proposta.ativo && !ctx.extras.proposta.jaRespondeu) list.push('tela11')
+    if (
+      ctx.extras.proposta.ativo &&
+      ctx.extras.proposta.tipo === 'pergunta_personalizada' &&
+      !ctx.extras.proposta.jaRespondeu
+    ) {
+      list.push('tela11b')
+    }
+    list.push('tela12')
+    return list
+  }, [ctx])
+}
 
-  // ── Conteúdo principal ───────────────────────────────────────────────────
-  const carta = ctx.carta.texto
-  const cartaFinal = ctx.cartaFinal.texto
-  const galeria = ctx.galeria.fotos
-  const playlist = ctx.playlist.items
-  const flipCards = ctx.flipCards
+/** Controle de navegação entre telas. */
+export function useTelaNavigation(slots: string[]) {
+  const [idx, setIdx] = useState(0)
+  const telaAtual = slots[idx]
+  const total = slots.length
+  const progresso = total > 0 ? ((idx + 1) / total) * 100 : 0
 
-  // ── Linha do tempo e conquistas ──────────────────────────────────────────
-  const linhaTempo = ctx.linhaTempo
-  const conquistas = ctx.conquistas
+  const avancar = useCallback(() => {
+    setIdx((i) => Math.min(i + 1, total - 1))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [total])
 
-  // ── Extras ───────────────────────────────────────────────────────────────
-  const destino = ctx.extras.destino
-  const mapaEstrelas = ctx.extras.mapaEstrelas
-  const jogo = ctx.extras.jogo
-  const proposta = ctx.extras.proposta
-  const momentoFinal = ctx.extras.momentoFinal
+  const voltar = useCallback(() => {
+    setIdx((i) => Math.max(i - 1, 0))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
-  // ── Meta ─────────────────────────────────────────────────────────────────
-  const versao = ctx.meta.versao
-  const hash = ctx.meta.hash
+  const irPara = useCallback((id: string) => {
+    const target = slots.indexOf(id)
+    if (target >= 0) setIdx(target)
+  }, [slots])
+
+  return { idx, telaAtual, total, progresso, avancar, voltar, irPara }
+}
+
+/** Constrói os dots da barra de progresso. */
+export function useDots(total: number, idx: number) {
+  return useMemo(() => {
+    return Array.from({ length: total }, (_, i) => ({
+      active: i === idx,
+      past: i < idx,
+    }))
+  }, [total, idx])
+}
+
+// ── Componentes base reutilizáveis ─────────────────────────────────────────
+
+/** Barra de progresso com dots expansíveis. */
+export function DotProgress({ dots, primaryColor }: { dots: ReturnType<typeof useDots>; primaryColor: string }) {
+  return (
+    <div
+      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-1.5 py-3 px-4"
+      style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)' }}
+    >
+      {dots.map((dot, i) => (
+        <div
+          key={i}
+          className="rounded-full transition-all duration-300"
+          style={{
+            width: dot.active ? 24 : 8,
+            height: 6,
+            background: dot.active
+              ? primaryColor
+              : dot.past
+                ? `${primaryColor}60`
+                : 'rgba(255,255,255,0.2)',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** Envolve cada tela com animação de entrada padrão. */
+export function TelaWrapper({ children, tag, progresso }: { children: React.ReactNode; tag?: string; progresso: number }) {
+  return (
+    <div className="relative min-h-screen flex flex-col overflow-hidden" style={{ background: '#0d0d0f' }}>
+      {tag && (
+        <div className="absolute top-14 left-4 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.2)' }}>
+          {tag}
+        </div>
+      )}
+      <div className="absolute top-14 left-4 right-4 h-[3px] bg-white/10 rounded">
+        <div
+          className="h-full rounded transition-all duration-500"
+          style={{ width: `${progresso}%`, background: 'linear-gradient(90deg, #7c3aed, #f59e0b)' }}
+        />
+      </div>
+      <div className="flex-1 pt-20 pb-28 px-6 flex flex-col items-center justify-center">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Botão primário padrão dos templates. */
+export function BtnContinuar({ onClick, label = 'Continuar', primaryColor }: { onClick: () => void; label?: string; primaryColor: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full py-5 rounded-2xl font-bold text-white text-lg transition-all hover:scale-105 active:scale-95 shadow-xl"
+      style={{ background: primaryColor, boxShadow: `0 8px 30px ${primaryColor}60` }}
+    >
+      {label}
+    </button>
+  )
+}
+
+/** Ori personagem base — todo template deve ter uma instância flutuante. */
+export function OriBase({ cor }: { cor: string }) {
+  return <OriFloating cor={cor} />
+}
+
+// ── Template Base (referência viva) ────────────────────────────────────────
+
+export default function TemplateBase({ ctx, callbacks }: BaseProps) {
+  const { config, primaryColor, background } = useUniversoConfig(ctx.universo.principal)
+  const slots = useSlots(ctx)
+  const { idx, telaAtual, total, progresso, avancar } = useTelaNavigation(slots)
+  const dots = useDots(total, idx)
 
   return (
-    <div className="min-h-screen p-6 space-y-8" style={{ background: '#0d0d0f', color: '#fff' }}>
-      <h1 className="text-2xl font-bold">Template Base (referência)</h1>
-      <p className="text-white/50 text-sm">Universo: {universo} | Versão: {versao} | Hash: {hash}</p>
+    <div style={{ background }}>
+      <DotProgress dots={dots} primaryColor={primaryColor} />
 
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Pessoas</h2>
-        <p>Criador: {criador}</p>
-        <p>Destinatário: {destinatario} {apelido && `(${apelido})`}</p>
-      </section>
+      <TelaWrapper tag={`0${idx + 1} / ${telaAtual}`} progresso={progresso}>
+        <div className="text-center space-y-6">
+          <h1 className="text-2xl font-bold text-white">Template Base</h1>
+          <p className="text-white/60 text-sm">Universo: {config.nome}</p>
+          <p className="text-white/60 text-sm">Tela atual: {telaAtual}</p>
+          <BtnContinuar onClick={avancar} primaryColor={primaryColor} />
+        </div>
+      </TelaWrapper>
 
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Conteúdo</h2>
-        {carta && <p>Carta de abertura: {carta.slice(0, 100)}…</p>}
-        {cartaFinal && <p>Carta final: {cartaFinal.slice(0, 100)}…</p>}
-        {galeria.length > 0 && <p>{galeria.length} fotos na galeria</p>}
-        {playlist.length > 0 && <p>{playlist.length} músicas na playlist</p>}
-        {flipCards.length > 0 && <p>{flipCards.length} flip cards</p>}
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Linha do tempo</h2>
-        {linhaTempo.length === 0 && <p className="text-white/40">Nenhum marco.</p>}
-        {linhaTempo.map((m) => (
-          <div key={m.data} className="text-sm">
-            {m.icone} {m.titulo} — {m.data}
-          </div>
-        ))}
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Conquistas</h2>
-        {conquistas.length === 0 && <p className="text-white/40">Nenhuma conquista.</p>}
-        {conquistas.map((c) => (
-          <div key={c.titulo} className="text-sm">
-            {c.icone} {c.titulo}
-          </div>
-        ))}
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Extras</h2>
-        <p>Destino: {destino.ativo ? 'Ativo' : 'Inativo'} | Signos: {destino.signoCriador ?? '?'} × {destino.signoDestinatario ?? '?'}</p>
-        <p>Mapa de estrelas: {mapaEstrelas.ativo ? 'Ativo' : 'Inativo'}</p>
-        <p>Jogo: {jogo.ativo ? 'Ativo' : 'Inativo'}</p>
-        <p>Momento final: {momentoFinal.ativo ? 'Ativo' : 'Inativo'}</p>
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Proposta / Pergunta</h2>
-        {proposta.ativo && !proposta.jaRespondeu && (
-          <div className="space-y-2">
-            <p>{proposta.texto ?? 'Você aceita?'}</p>
-            <div className="flex gap-2">
-              <button onClick={callbacks.onAcceitar} className="px-4 py-2 rounded bg-green-600">Sim</button>
-              <button onClick={callbacks.onRecusar} className="px-4 py-2 rounded bg-red-600">Não</button>
-            </div>
-          </div>
-        )}
-        {proposta.ativo && proposta.jaRespondeu && (
-          <p>Já respondido: {proposta.resposta ?? '—'}</p>
-        )}
-        {!proposta.ativo && <p className="text-white/40">Nenhuma proposta ativa.</p>}
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold mb-2">Responder pergunta personalizada</h2>
-        <button
-          onClick={() => callbacks.onResponderPergunta('Minha resposta de exemplo')}
-          className="px-4 py-2 rounded bg-blue-600"
-        >
-          Enviar resposta de teste
-        </button>
-      </section>
+      <OriBase cor={primaryColor} />
     </div>
   )
 }

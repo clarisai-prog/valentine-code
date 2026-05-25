@@ -1,8 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
+import OriChatBubble from '@/components/wizard/OriChatBubble'
+import UserChatBubble from '@/components/wizard/UserChatBubble'
+import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
+import { useConversationFlow } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/hooks/useWizard'
 
 interface Props {
@@ -14,24 +18,9 @@ interface Props {
 }
 
 const OPCOES_PRINCIPAIS: { id: MomentoTipo; emoji: string; label: string; desc: string }[] = [
-  {
-    id: 'pedido_especial',
-    emoji: '💍',
-    label: 'Pedido especial',
-    desc: 'Namoro, casamento, desculpas, reconciliação...',
-  },
-  {
-    id: 'comemorar_data',
-    emoji: '🎉',
-    label: 'Comemorar uma data',
-    desc: 'Aniversário, mêsversário, Dia dos Namorados...',
-  },
-  {
-    id: 'outro',
-    emoji: '✨',
-    label: 'Outro momento',
-    desc: 'Conta rapidamente o que torna isso especial',
-  },
+  { id: 'pedido_especial', emoji: '💍', label: 'Pedido especial', desc: 'Namoro, casamento, desculpas, reconciliação...' },
+  { id: 'comemorar_data', emoji: '🎉', label: 'Comemorar uma data', desc: 'Aniversário, mêsversário, Dia dos Namorados...' },
+  { id: 'outro', emoji: '✨', label: 'Outro momento', desc: 'Conta rapidamente o que torna isso especial' },
 ]
 
 const SUB_PEDIDO: { id: MomentoSubtipoPedido; label: string }[] = [
@@ -67,10 +56,49 @@ function oriReacaoMomento(tipo: MomentoTipo | ''): string {
 }
 
 export default function StepMomento({ data, update, onNext, onBack, saving }: Props) {
-  const [mostrandoSub, setMostrandoSub] = useState(false)
+  const chatRef = useRef<HTMLDivElement>(null)
+  const [textInput, setTextInput] = useState(data.momento_outro_texto || '')
 
   const tipo = data.momento_tipo
   const subtipo = data.momento_subtipo
+
+  const subOpcoes = tipo === 'pedido_especial' ? SUB_PEDIDO
+    : tipo === 'comemorar_data' ? SUB_DATA
+    : []
+
+  // Steps de conversação
+  const conversationSteps = [
+    { id: 'intro', oriMessage: oriReacaoMomento('') },
+    { id: 'tipo', oriMessage: 'Qual desses momentos?' },
+    ...(tipo && tipo !== 'outro' && subOpcoes.length > 0
+      ? [{ id: 'subtipo', oriMessage: oriReacaoMomento(tipo) }]
+      : []),
+    ...(tipo === 'outro'
+      ? [{
+          id: 'outro_texto',
+          oriMessage: oriReacaoMomento('outro'),
+          validate: (v: string) => v.trim().length > 0,
+          errorMessage: 'Descreva o momento para continuarmos.',
+        }]
+      : []),
+    { id: 'encerramento', oriMessage: 'Perfeito escolha! Vamos em frente 💜' },
+  ]
+
+  const {
+    messages,
+    currentStepIndex,
+    isTyping,
+    isComplete,
+    error,
+    submitAnswer,
+  } = useConversationFlow(conversationSteps)
+
+  // Scroll automático
+  useEffect(() => {
+    if (chatRef.current) {
+      chatRef.current.scrollTo({ top: chatRef.current.scrollHeight, behavior: 'smooth' })
+    }
+  }, [messages, currentStepIndex, isTyping])
 
   function selecionarTipo(t: MomentoTipo) {
     const novoTipo = tipo === t ? '' : t
@@ -79,109 +107,117 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
       momento_subtipo: '',
       momento_outro_texto: '',
     })
-    setMostrandoSub(!!novoTipo)
+    setTextInput('')
+
+    if (novoTipo) {
+      submitAnswer(OPCOES_PRINCIPAIS.find((o) => o.id === novoTipo)?.label || novoTipo)
+    }
   }
 
   function selecionarSub(s: string) {
     update({ momento_subtipo: subtipo === s ? '' : s })
+    const label = subOpcoes.find((o) => o.id === s)?.label || s
+    if (subtipo !== s) {
+      submitAnswer(label)
+    }
   }
-
-  const subOpcoes = tipo === 'pedido_especial' ? SUB_PEDIDO
-    : tipo === 'comemorar_data' ? SUB_DATA
-    : []
 
   const valid = tipo !== '' && (tipo === 'outro' ? data.momento_outro_texto.trim().length > 0 : subtipo !== '')
 
-  return (
-    <WizardShell
-      step={1}
-      totalSteps={TOTAL_STEPS}
-      oriMessage={oriReacaoMomento(tipo)}
-      onNext={onNext}
-      onBack={onBack}
-      nextDisabled={tipo !== 'outro' ? !valid : false}
-      saving={saving}
-      nextLabel="Continuar →"
-    >
-      <h2
-        className="font-bold mb-6"
-        style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.5rem)', color: 'var(--wiz-text)', lineHeight: 1.2 }}
-      >
-        Esse presente é para{' '}
-        <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
-          celebrar
-        </span>{' '}
-        algo especial…
-        <br />ou{' '}
-        <span style={{ fontFamily: 'Dancing Script, cursive', color: 'var(--wiz-rose)', fontSize: '1.1em' }}>
-          mudar
-        </span>{' '}
-        um momento importante?
-      </h2>
+  function renderCurrentInput() {
+    const step = conversationSteps[currentStepIndex]
+    if (!step || isComplete) return null
 
-      {/* Opções principais */}
-      <div className="space-y-3 mb-6">
-        {OPCOES_PRINCIPAIS.map(({ id, emoji, label, desc }) => {
-          const ativo = tipo === id
-          return (
-            <button
-              key={id}
-              onClick={() => selecionarTipo(id)}
-              className="w-full text-left rounded-xl px-5 py-4 border transition-all"
-              style={{
-                background: ativo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
-                borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-xl">{emoji}</span>
-                <div className="flex-1">
-                  <div
-                    className="text-sm font-semibold"
-                    style={{ color: ativo ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+    switch (step.id) {
+      case 'intro':
+        return (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-2 space-y-3">
+            <div className="space-y-3">
+              {OPCOES_PRINCIPAIS.map(({ id, emoji, label, desc }) => {
+                const ativo = tipo === id
+                return (
+                  <button
+                    key={id}
+                    onClick={() => selecionarTipo(id)}
+                    className="w-full text-left rounded-xl px-5 py-4 border transition-all hover:opacity-80"
+                    style={{
+                      background: ativo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                      borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                    }}
                   >
-                    {label}
-                  </div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>
-                    {desc}
-                  </div>
-                </div>
-                <div
-                  className="w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0"
-                  style={{
-                    borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                    background: ativo ? 'var(--wiz-rose)' : 'transparent',
-                  }}
-                >
-                  {ativo && <span className="text-white text-xs">✓</span>}
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">{emoji}</span>
+                      <div className="flex-1">
+                        <div className="text-sm font-semibold" style={{ color: ativo ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>{label}</div>
+                        <div className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{desc}</div>
+                      </div>
+                      <div
+                        className="w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0"
+                        style={{
+                          borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                          background: ativo ? 'var(--wiz-rose)' : 'transparent',
+                        }}
+                      >
+                        {ativo && <span className="text-white text-xs">✓</span>}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </motion.div>
+        )
 
-      {/* Sub-opções condicionais */}
-      <AnimatePresence>
-        {mostrandoSub && tipo !== 'outro' && subOpcoes.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <p className="text-xs font-medium mb-2" style={{ color: 'var(--wiz-muted)' }}>
-              Qual desses momentos?
-            </p>
-            <div className="grid grid-cols-2 gap-2 mb-6">
+      case 'tipo':
+        return (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="mt-2 space-y-3">
+            <div className="space-y-3">
+              {OPCOES_PRINCIPAIS.map(({ id, emoji, label, desc }) => {
+                const ativo = tipo === id
+                return (
+                  <button
+                    key={id}
+                    onClick={() => selecionarTipo(id)}
+                    className="w-full text-left rounded-xl px-5 py-4 border transition-all hover:opacity-80"
+                    style={{
+                      background: ativo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                      borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">{emoji}</span>
+                      <div className="flex-1">
+                        <div className="text-sm font-semibold" style={{ color: ativo ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>{label}</div>
+                        <div className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{desc}</div>
+                      </div>
+                      <div
+                        className="w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0"
+                        style={{
+                          borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                          background: ativo ? 'var(--wiz-rose)' : 'transparent',
+                        }}
+                      >
+                        {ativo && <span className="text-white text-xs">✓</span>}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </motion.div>
+        )
+
+      case 'subtipo':
+        return (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="mt-2 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
               {subOpcoes.map(({ id, label }) => {
                 const ativo = subtipo === id
                 return (
                   <button
                     key={id}
                     onClick={() => selecionarSub(id)}
-                    className="py-2.5 px-3 rounded-xl text-xs font-medium border text-left transition-all"
+                    className="py-2.5 px-3 rounded-xl text-xs font-medium border text-left transition-all hover:opacity-80"
                     style={{
                       background: ativo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
                       borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
@@ -194,46 +230,118 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
                 )
               })}
             </div>
+            {subtipo && (
+              <button
+                onClick={() => submitAnswer(subOpcoes.find((o) => o.id === subtipo)?.label || subtipo)}
+                className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(209, 138, 158, 0.35)',
+                }}
+              >
+                Confirmar
+              </button>
+            )}
           </motion.div>
-        )}
+        )
 
-        {tipo === 'outro' && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <label id="momento-outro-label" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
-              Me conta rapidamente <span style={{ color: 'var(--wiz-rose)' }}>*</span>
-            </label>
+      case 'outro_texto':
+        return (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="mt-2 space-y-2 max-w-md">
             <input
               type="text"
               placeholder="Ex: uma despedida, um reencontro, um sonho realizado..."
               maxLength={200}
-              value={data.momento_outro_texto}
-              onChange={(e) => update({ momento_outro_texto: e.target.value })}
-              className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all mb-2"
+              value={textInput}
+              onChange={(e) => {
+                setTextInput(e.target.value)
+                update({ momento_outro_texto: e.target.value })
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && textInput.trim().length > 0) {
+                  submitAnswer(textInput)
+                }
+              }}
+              className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
               style={{
-                background: 'var(--wiz-input-bg)',
+                backgroundColor: 'var(--wiz-input-bg)',
                 border: '1.5px solid var(--wiz-border)',
                 color: 'var(--wiz-text)',
               }}
-              aria-required="true"
-              aria-invalid={data.momento_outro_texto.trim().length === 0}
-              aria-describedby="momento-outro-label momento-outro-erro"
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
             />
-            {data.momento_outro_texto.trim().length === 0 && (
-              <p id="momento-outro-erro" className="text-xs mb-6" role="alert" style={{ color: 'var(--wiz-rose)' }}>
-                Descreva o momento para continuarmos.
-              </p>
-            )}
+            <button
+              onClick={() => { if (textInput.trim().length > 0) submitAnswer(textInput) }}
+              disabled={textInput.trim().length === 0}
+              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: textInput.trim().length > 0 ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                boxShadow: textInput.trim().length > 0 ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
+              }}
+            >
+              Enviar
+            </button>
           </motion.div>
-        )}
-      </AnimatePresence>
+        )
+
+      case 'encerramento':
+        return (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-2">
+            <button
+              onClick={onNext}
+              disabled={!valid}
+              className="rounded-xl px-8 py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
+              style={{
+                backgroundColor: valid ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                boxShadow: valid ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
+              }}
+            >
+              Continuar →
+            </button>
+          </motion.div>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <WizardShell
+      step={1}
+      totalSteps={TOTAL_STEPS}
+      onNext={onNext}
+      onBack={onBack}
+      nextDisabled={!valid}
+      saving={saving}
+      nextLabel="Continuar →"
+    >
+      <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
+        <div ref={chatRef} className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4" style={{ scrollBehavior: 'smooth' }}>
+          {messages.map((msg, i) =>
+            msg.sender === 'ori' ? (
+              <OriChatBubble key={i} message={msg.text} animate={false} showAvatar={i === 0 || messages[i - 1]?.sender !== 'ori'} />
+            ) : (
+              <UserChatBubble key={i} text={msg.text} type="choice" />
+            )
+          )}
+          {isTyping && <OriTypingIndicator />}
+
+          <AnimatePresence>
+            {error && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex gap-3 items-end max-w-[90%]">
+                <div className="w-8 flex-shrink-0" />
+                <div className="rounded-2xl rounded-tl-none px-4 py-2.5 text-sm" style={{ backgroundColor: 'rgba(209, 138, 158, 0.12)', border: '1px solid var(--wiz-rose)', color: 'var(--wiz-rose-dark)' }}>
+                  {error}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="pt-2 border-t" style={{ borderColor: 'var(--wiz-border)' }}>
+          {renderCurrentInput()}
+        </div>
+      </div>
     </WizardShell>
   )
 }

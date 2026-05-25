@@ -6,9 +6,10 @@ interface Props {
   text: string
   speed?: number
   onComplete?: () => void
+  className?: string
 }
 
-export default function TypewriterText({ text, speed = 35, onComplete }: Props) {
+export default function TypewriterText({ text, speed = 35, onComplete, className }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
   const onCompleteRef = useRef(onComplete)
@@ -44,7 +45,7 @@ export default function TypewriterText({ text, speed = 35, onComplete }: Props) 
   }, [text, speed])
 
   return (
-    <p className="text-white/90 text-lg leading-relaxed whitespace-pre-line font-light">
+    <p className={className || 'text-white/90 text-lg leading-relaxed whitespace-pre-line font-light'}>
       <span aria-live="polite">{displayed}</span>
       {!done && (
         <span
