@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { Mail, Diamond, HeartCrack, Handshake, Gift, Pencil, CalendarHeart, Calendar, Cake, Heart, Plane, MapPin, Sparkles } from 'lucide-react'
 import WizardShell from '@/components/wizard/WizardShell'
 import OriChatBubble from '@/components/wizard/OriChatBubble'
 import UserChatBubble from '@/components/wizard/UserChatBubble'
@@ -16,29 +17,29 @@ interface Props {
   saving?: boolean
 }
 
-const OPCOES_PRINCIPAIS: { id: MomentoTipo; emoji: string; label: string; desc: string }[] = [
-  { id: 'pedido_especial', emoji: '💍', label: 'Pedido especial', desc: 'Namoro, casamento, desculpas, reconciliação...' },
-  { id: 'comemorar_data', emoji: '🎉', label: 'Comemorar uma data', desc: 'Aniversário, mêsversário, Dia dos Namorados...' },
-  { id: 'outro', emoji: '✨', label: 'Outro momento', desc: 'Conta rapidamente o que torna isso especial' },
+const OPCOES_PRINCIPAIS: { id: MomentoTipo; icon: React.ReactNode; label: string; desc: string }[] = [
+  { id: 'pedido_especial', icon: <Heart className="w-5 h-5" />, label: 'Pedido especial', desc: 'Namoro, casamento, desculpas, reconciliação...' },
+  { id: 'comemorar_data', icon: <CalendarHeart className="w-5 h-5" />, label: 'Comemorar uma data', desc: 'Aniversário, mêsversário, Dia dos Namorados...' },
+  { id: 'outro', icon: <Sparkles className="w-5 h-5" />, label: 'Outro momento', desc: 'Conta rapidamente o que torna isso especial' },
 ]
 
-const SUB_PEDIDO: { id: MomentoSubtipoPedido; label: string }[] = [
-  { id: 'namoro', label: '💌 Pedido de namoro' },
-  { id: 'casamento', label: '💍 Proposta de casamento' },
-  { id: 'desculpas', label: '🙏 Pedido de desculpas' },
-  { id: 'reconciliacao', label: '🤝 Reconciliação' },
-  { id: 'surpresa', label: '🎁 Surpresa especial' },
-  { id: 'outro', label: '✏️ Outro' },
+const SUB_PEDIDO: { id: MomentoSubtipoPedido; icon: React.ReactNode; label: string }[] = [
+  { id: 'namoro', icon: <Mail className="w-4 h-4" />, label: 'Pedido de namoro' },
+  { id: 'casamento', icon: <Diamond className="w-4 h-4" />, label: 'Proposta de casamento' },
+  { id: 'desculpas', icon: <HeartCrack className="w-4 h-4" />, label: 'Pedido de desculpas' },
+  { id: 'reconciliacao', icon: <Handshake className="w-4 h-4" />, label: 'Reconciliação' },
+  { id: 'surpresa', icon: <Gift className="w-4 h-4" />, label: 'Surpresa especial' },
+  { id: 'outro', icon: <Pencil className="w-4 h-4" />, label: 'Outro' },
 ]
 
-const SUB_DATA: { id: MomentoSubtipoData; label: string }[] = [
-  { id: 'aniversario_namoro', label: '💑 Aniversário de namoro' },
-  { id: 'mesversario', label: '📅 Mêsversário' },
-  { id: 'aniversario_pessoa', label: '🎂 Aniversário dela(dele)' },
-  { id: 'dia_namorados', label: '💝 Dia dos Namorados' },
-  { id: 'primeira_viagem', label: '✈️ Primeira viagem juntos' },
-  { id: 'data_especial', label: '📌 Data especial do casal' },
-  { id: 'outro', label: '✏️ Outra data' },
+const SUB_DATA: { id: MomentoSubtipoData; icon: React.ReactNode; label: string }[] = [
+  { id: 'aniversario_namoro', icon: <CalendarHeart className="w-4 h-4" />, label: 'Aniversário de namoro' },
+  { id: 'mesversario', icon: <Calendar className="w-4 h-4" />, label: 'Mêsversário' },
+  { id: 'aniversario_pessoa', icon: <Cake className="w-4 h-4" />, label: 'Aniversário dela(dele)' },
+  { id: 'dia_namorados', icon: <Heart className="w-4 h-4" />, label: 'Dia dos Namorados' },
+  { id: 'primeira_viagem', icon: <Plane className="w-4 h-4" />, label: 'Primeira viagem juntos' },
+  { id: 'data_especial', icon: <MapPin className="w-4 h-4" />, label: 'Data especial do casal' },
+  { id: 'outro', icon: <Pencil className="w-4 h-4" />, label: 'Outra data' },
 ]
 
 function oriReacaoMomento(tipo: MomentoTipo | ''): string {
@@ -188,7 +189,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
     if (!tipo) {
       return (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-2 space-y-3">
-          {OPCOES_PRINCIPAIS.map(({ id, emoji, label, desc }) => {
+          {OPCOES_PRINCIPAIS.map(({ id, icon, label, desc }) => {
             const ativo = false // nenhum selecionado ainda
             return (
               <button
@@ -201,7 +202,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
                 }}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">{emoji}</span>
+                  <span style={{ color: 'var(--wiz-rose)' }}>{icon}</span>
                   <div className="flex-1">
                     <div className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>{label}</div>
                     <div className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{desc}</div>
@@ -263,13 +264,13 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
       return (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} className="mt-2 space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            {subOpcoes.map(({ id, label }) => {
+            {subOpcoes.map(({ id, icon, label }) => {
               const ativo = subtipo === id
               return (
                 <button
                   key={id}
                   onClick={() => selecionarSub(id)}
-                  className="py-2.5 px-3 rounded-xl text-xs font-medium border text-left transition-all hover:opacity-80"
+                  className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-medium border text-left transition-all hover:opacity-80"
                   style={{
                     background: ativo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
                     borderColor: ativo ? 'var(--wiz-rose)' : 'var(--wiz-border)',
@@ -277,6 +278,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
                     fontWeight: ativo ? 600 : 400,
                   }}
                 >
+                  <span style={{ color: ativo ? 'var(--wiz-rose)' : 'var(--wiz-muted)' }}>{icon}</span>
                   {label}
                 </button>
               )
