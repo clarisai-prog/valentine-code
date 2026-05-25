@@ -25,6 +25,20 @@ export interface MarcoLinha {
   icone?: string | null
 }
 
+export interface ChatMessage {
+  sender: 'ori' | 'user'
+  text: string
+}
+
+export interface ChatEstado {
+  messages: ChatMessage[]
+  currentStepIndex: number
+  isComplete: boolean
+  // Campos extras para steps com lógica customizada
+  reactedTo?: string
+  encerrado?: boolean
+}
+
 export interface WizardData {
   schema_version: 2
 
@@ -68,6 +82,13 @@ export interface WizardData {
     tipo_relacao?: 'namoro' | 'casamento' | 'amizade' | 'familia' | 'outro'
     apelido?: string
     chamada_diaria?: string
+  }
+
+  // Estado de conversação persistente (sobrevive a voltar/avancar)
+  chat_estado?: {
+    momento?: ChatEstado
+    historia?: ChatEstado
+    universo?: ChatEstado
   }
 
   // ETAPA 4 — Construção
@@ -211,6 +232,9 @@ export const DEFAULT_WIZARD: WizardData = {
   // Etapa 3
   config_universo: { universo_principal: '', universos_secundarios: [] },
   metadados_casal: { personalidades: [], hobbies: [] },
+
+  // Estado de conversação
+  chat_estado: {},
 
   // Etapa 4
   fotos_ids: [],

@@ -8,6 +8,7 @@ import OriChatBubble from '@/components/wizard/OriChatBubble'
 import UserChatBubble from '@/components/wizard/UserChatBubble'
 import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
 import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/hooks/useWizard'
+import type { ChatEstado } from '@/lib/wizardData'
 
 interface Props {
   data: WizardData
@@ -65,12 +66,15 @@ const TYPING_DELAY = 500
 export default function StepMomento({ data, update, onNext, onBack, saving }: Props) {
   const chatRef = useRef<HTMLDivElement>(null)
   const [textInput, setTextInput] = useState(data.momento_outro_texto || '')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [isTyping, setIsTyping] = useState(true)
+
+  // Restaura estado da conversação do WizardData (persiste ao voltar)
+  const saved = data.chat_estado?.momento
+  const [messages, setMessages] = useState<ChatMessage[]>(saved?.messages ?? [])
+  const [isTyping, setIsTyping] = useState((saved?.messages?.length ?? 0) === 0)
   const [error, setError] = useState<string | null>(null)
+  const [reactedTo, setReactedTo] = useState<string>(saved?.reactedTo ?? '')
+  const [encerrado, setEncerrado] = useState<boolean>(saved?.encerrado ?? false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const hasAddedReaction = useRef(false)
-  const hasAddedEncerramento = useRef(false)
 
   const tipo = data.momento_tipo
   const subtipo = data.momento_subtipo
@@ -82,40 +86,63 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
   const valid = tipo !== '' && (tipo === 'outro' ? data.momento_outro_texto.trim().length > 0 : subtipo !== '')
   const isComplete = valid
 
-  // Mensagem introdutória da Ori
+  // Persiste estado da conversação no WizardData
+  function persistChat(nextMessages: ChatMessage[], nextReactedTo?: string, nextEncerrado?: boolean) {
+    const payload: ChatEstado = {
+      messages: nextMessages,
+      currentStepIndex: 0, // StepMomento não usa stepIndex
+      isComplete: nextEncerrado ?? encerrado,
+      reactedTo: nextReactedTo ?? reactedTo,
+      encerrado: nextEncerrado ?? encerrado,
+    }
+    update({ chat_estado: { ...data.chat_estado, momento: payload } })
+  }
+
+  // Mensagem introdutória da Ori (só se ainda não persistida)
   useEffect(() => {
+    if (saved?.messages && saved.messages.length > 0) return
     timerRef.current = setTimeout(() => {
-      setMessages([{ sender: 'ori', text: oriReacaoMomento('') }])
+      const intro = [{ sender: 'ori' as const, text: oriReacaoMomento('') }]
+      setMessages(intro)
       setIsTyping(false)
+      persistChat(intro)
     }, TYPING_DELAY)
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Reação da Ori quando tipo é selecionado
   useEffect(() => {
-    if (!tipo || hasAddedReaction.current) return
-    hasAddedReaction.current = true
+    if (!tipo || reactedTo === tipo) return
+    setReactedTo(tipo)
 
     setIsTyping(true)
     timerRef.current = setTimeout(() => {
-      setMessages((prev) => [...prev, { sender: 'ori', text: oriReacaoMomento(tipo) }])
+      setMessages((prev) => {
+        const next = [...prev, { sender: 'ori' as const, text: oriReacaoMomento(tipo) }]
+        persistChat(next, tipo)
+        return next
+      })
       setIsTyping(false)
     }, TYPING_DELAY)
   }, [tipo])
 
   // Encerramento + avanço automático quando completo
   useEffect(() => {
-    if (!isComplete || hasAddedEncerramento.current) return
-    hasAddedEncerramento.current = true
+    if (!isComplete || encerrado) return
+    setEncerrado(true)
 
     setIsTyping(true)
     timerRef.current = setTimeout(() => {
-      setMessages((prev) => [...prev, { sender: 'ori', text: 'Perfeita escolha! Vamos em frente 💜' }])
+      setMessages((prev) => {
+        const next = [...prev, { sender: 'ori' as const, text: 'Perfeita escolha! Vamos em frente 💜' }]
+        persistChat(next, undefined, true)
+        return next
+      })
       setIsTyping(false)
-      // Avança automaticamente após mensagem de encerramento
       setTimeout(() => onNext(), 1200)
     }, TYPING_DELAY)
-  }, [isComplete, onNext])
+  }, [isComplete])
 
   // Scroll automático
   useEffect(() => {
@@ -125,7 +152,11 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
   }, [messages, isTyping])
 
   function addUserMessage(text: string) {
-    setMessages((prev) => [...prev, { sender: 'user', text }])
+    setMessages((prev) => {
+      const next = [...prev, { sender: 'user' as const, text }]
+      persistChat(next)
+      return next
+    })
     setError(null)
   }
 
@@ -142,9 +173,12 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
       const label = OPCOES_PRINCIPAIS.find((o) => o.id === novoTipo)?.label || novoTipo
       addUserMessage(label)
     } else {
-      // Resetar flags se desselecionar
-      hasAddedReaction.current = false
-      hasAddedEncerramento.current = false
+      // Resetar conversação se desselecionar
+      setMessages([])
+      setReactedTo('')
+      setEncerrado(false)
+      setIsTyping(true)
+      persistChat([], '', false)
     }
   }
 
@@ -167,23 +201,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
 
   // Determina qual input mostrar baseado no estado dos dados
   function renderCurrentInput() {
-    if (isComplete) {
-      return (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-2">
-          <button
-            onClick={onNext}
-            disabled={!valid}
-            className="rounded-xl px-8 py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-[0.98]"
-            style={{
-              backgroundColor: valid ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-              boxShadow: valid ? '0 4px 16px rgba(209, 138, 158, 0.35)' : 'none',
-            }}
-          >
-            Continuar →
-          </button>
-        </motion.div>
-      )
-    }
+    if (isComplete) return null
 
     // Sem tipo selecionado → cards principais
     if (!tipo) {

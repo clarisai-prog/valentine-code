@@ -177,13 +177,23 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
       : []),
   ]
 
+  // Restaura estado persistido da conversação
+  const savedChat = data.chat_estado?.universo
+
   const {
     messages,
     currentStepIndex,
     isTyping,
     isComplete,
     submitAnswer,
-  } = useConversationFlow(conversationSteps)
+  } = useConversationFlow(conversationSteps, savedChat)
+
+  // Persiste estado da conversação no WizardData
+  useEffect(() => {
+    const estado = { messages, currentStepIndex, isComplete }
+    update({ chat_estado: { ...data.chat_estado, universo: estado } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, currentStepIndex, isComplete])
 
   useEffect(() => {
     if (chatRef.current) {
@@ -191,21 +201,19 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
     }
   }, [messages, currentStepIndex, isTyping])
 
-  // Quando o universo é selecionado, submete a resposta
+  // Quando o universo é selecionado, submete a resposta (só se não estiver restaurado)
   useEffect(() => {
     if (principal && !universeSelected) {
-      // Já foi selecionado via load de rascunho
       setUniverseSelected(true)
     }
-    if (principal && currentStepIndex === 0 && !isTyping) {
-      // Se estamos no step intro e um universo já foi escolhido (rascunho), avança
+    if (principal && currentStepIndex === 0 && !isTyping && !savedChat) {
       const timer = setTimeout(() => {
         submitAnswer(UNIVERSOS[principal].nome)
       }, 500)
       return () => clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [principal, currentStepIndex, isTyping])
+  }, [principal, currentStepIndex, isTyping, savedChat])
 
   function handleUniversoClick(id: UniversoId) {
     const isNew = principal !== id

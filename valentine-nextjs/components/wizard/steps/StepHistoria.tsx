@@ -152,6 +152,8 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     return steps
   }, [oriBase, data.nome_destinatario])
 
+  // Restaura estado persistido da conversação
+  const savedChat = data.chat_estado?.historia
   const {
     messages,
     currentStepIndex,
@@ -160,7 +162,14 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     error,
     submitAnswer,
     goToNext,
-  } = useConversationFlow(conversationSteps)
+  } = useConversationFlow(conversationSteps, savedChat)
+
+  // Persiste estado da conversação no WizardData
+  useEffect(() => {
+    const estado = { messages, currentStepIndex, isComplete }
+    update({ chat_estado: { ...data.chat_estado, historia: estado } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, currentStepIndex, isComplete])
 
   // Scroll após mudanças no chat
   useEffect(() => {
@@ -181,13 +190,13 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   // Validação global do step
   const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0
 
-  // Avanço automático no intro (sem input)
+  // Avanço automático no intro (sem input) — só se não estiver restaurado
   useEffect(() => {
-    if (currentStepIndex === 0 && !isTyping) {
+    if (currentStepIndex === 0 && !isTyping && !savedChat) {
       const timer = setTimeout(() => goToNext(), 600)
       return () => clearTimeout(timer)
     }
-  }, [currentStepIndex, isTyping, goToNext])
+  }, [currentStepIndex, isTyping, goToNext, savedChat])
 
   // Avanço automático quando conversação termina
   useEffect(() => {

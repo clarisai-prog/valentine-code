@@ -28,12 +28,18 @@ interface UseConversationFlowReturn {
 
 const TYPING_DELAY = 600 // ms que a Ori "fica digitando" antes de mostrar a mensagem
 
+interface InitialState {
+  messages?: ChatMessage[]
+  currentStepIndex?: number
+}
+
 export function useConversationFlow(
-  steps: ConversationStep[]
+  steps: ConversationStep[],
+  initialState?: InitialState
 ): UseConversationFlowReturn {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [currentStepIndex, setCurrentStepIndex] = useState(0)
-  const [isTyping, setIsTyping] = useState(true)
+  const [messages, setMessages] = useState<ChatMessage[]>(initialState?.messages ?? [])
+  const [currentStepIndex, setCurrentStepIndex] = useState(initialState?.currentStepIndex ?? 0)
+  const [isTyping, setIsTyping] = useState((initialState?.messages?.length ?? 0) === 0)
   const [error, setError] = useState<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
