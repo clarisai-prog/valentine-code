@@ -23,6 +23,14 @@ function formatDateDisplay(iso: string): string {
   return `${parseInt(day, 10)} ${MESES_BR[m - 1]}`
 }
 
+function formatBirthdayDisplay(mmdd: string): string {
+  if (!mmdd) return 'Pular'
+  const [mm, dd] = mmdd.split('-')
+  const m = parseInt(mm, 10)
+  if (!m || !dd) return 'Pular'
+  return `${parseInt(dd, 10)} ${MESES_BR[m - 1]}`
+}
+
 interface Props {
   data: WizardData
   update: (patch: Partial<WizardData>) => void
@@ -136,10 +144,18 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
         oriMessage: 'Tem um apelido carinhoso?',
       },
       {
-        id: 'datas',
-        oriMessage: 'Quando tudo começou? Me conta as datas importantes de vocês.',
+        id: 'marco_zero',
+        oriMessage: 'Quando tudo começou entre vocês?',
         validate: (v: string) => v.trim().length > 0,
         errorMessage: 'Preciso saber quando vocês se conheceram para contar essa história direito 💜',
+      },
+      {
+        id: 'nasc_criador',
+        oriMessage: 'Qual é o seu aniversário?',
+      },
+      {
+        id: 'nasc_destinatario',
+        oriMessage: `E o aniversário de ${data.nome_destinatario || 'seu amor'}?`,
       },
       {
         id: 'cidade',
@@ -336,123 +352,163 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
           </motion.div>
         )
 
-      case 'datas':
+      case 'marco_zero':
         return (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="mt-2 space-y-3 max-w-md"
+            className="mt-2 space-y-2.5 max-w-md"
           >
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>
-                Data em que tudo começou <span style={{ color: 'var(--wiz-rose)' }}>*</span>
-              </label>
-              <input
-                type="date"
-                className={inputClass}
-                style={{ ...fieldStyle, colorScheme: 'light' }}
-                value={data.marco_zero_data}
-                onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
-              />
-              {marcoTouched && !data.marco_zero_data && (
-                <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
-                  Selecione a data em que vocês se conheceram.
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Seu aniversário (opcional)</label>
-              <div className="flex gap-2">
-                <select
-                  value={criMes}
-                  onChange={(e) => handleCriMes(e.target.value)}
-                  className={inputClass}
-                  style={fieldStyle}
-                  aria-label="Mês do seu aniversário"
-                >
-                  <option value="">Mês</option>
-                  {MESES.map((m, i) => (
-                    <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
-                  ))}
-                </select>
-                <select
-                  value={criDia}
-                  onChange={(e) => handleCriDia(e.target.value)}
-                  className={inputClass + ' w-24'}
-                  style={fieldStyle}
-                  aria-label="Dia do seu aniversário"
-                >
-                  <option value="">Dia</option>
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
-                  ))}
-                </select>
-              </div>
-              {signoCri && (
-                <div
-                  className="mt-1 inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
-                  style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
-                >
-                  {signoCri.nome}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Aniversário dele/dela (opcional)</label>
-              <div className="flex gap-2">
-                <select
-                  value={destMes}
-                  onChange={(e) => handleDestMes(e.target.value)}
-                  className={inputClass}
-                  style={fieldStyle}
-                  aria-label="Mês de aniversário"
-                >
-                  <option value="">Mês</option>
-                  {MESES.map((m, i) => (
-                    <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
-                  ))}
-                </select>
-                <select
-                  value={destDia}
-                  onChange={(e) => handleDestDia(e.target.value)}
-                  className={inputClass + ' w-24'}
-                  style={fieldStyle}
-                  aria-label="Dia de aniversário"
-                >
-                  <option value="">Dia</option>
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
-                  ))}
-                </select>
-              </div>
-              {signoDest && (
-                <div
-                  className="mt-1 inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
-                  style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
-                >
-                  {signoDest.nome}
-                </div>
-              )}
-            </div>
-
+            <input
+              type="date"
+              className={inputClass}
+              style={{ ...fieldStyle, colorScheme: 'light' }}
+              value={data.marco_zero_data}
+              onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
+            />
+            {marcoTouched && !data.marco_zero_data && (
+              <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
+                Selecione a data em que vocês se conheceram.
+              </p>
+            )}
             <button
               onClick={() => {
                 if (!data.marco_zero_data) { setMarcoTouched(true); return }
                 submitAnswer(formatDateDisplay(data.marco_zero_data))
               }}
               disabled={!data.marco_zero_data}
-              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5"
+              className="w-full rounded-xl py-3 text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5"
               style={{
                 backgroundColor: data.marco_zero_data ? 'var(--wiz-rose)' : 'var(--wiz-border)',
                 color: data.marco_zero_data ? '#FFFFFF' : 'var(--wiz-muted)',
                 boxShadow: data.marco_zero_data ? '0 4px 16px rgba(201, 122, 142, 0.35)' : 'none',
               }}
             >
-              Confirmar datas →
+              Confirmar →
             </button>
+          </motion.div>
+        )
+
+      case 'nasc_criador':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2.5 max-w-md"
+          >
+            <div className="flex gap-2">
+              <select
+                value={criMes}
+                onChange={(e) => handleCriMes(e.target.value)}
+                className={inputClass}
+                style={fieldStyle}
+                aria-label="Mês do seu aniversário"
+              >
+                <option value="">Mês</option>
+                {MESES.map((m, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={criDia}
+                onChange={(e) => handleCriDia(e.target.value)}
+                className={inputClass + ' w-24'}
+                style={fieldStyle}
+                aria-label="Dia do seu aniversário"
+              >
+                <option value="">Dia</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                ))}
+              </select>
+            </div>
+            {signoCri && (
+              <div className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
+                style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}>
+                {signoCri.nome}
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => { update({ nasc_criador: '' }); setCriMes(''); setCriDia(''); submitAnswer('Pular') }}
+                className="text-xs px-3 py-1.5 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
+              >
+                pular
+              </button>
+              {criMes && criDia && (
+                <button
+                  onClick={() => submitAnswer(formatBirthdayDisplay(data.nasc_criador))}
+                  className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
+                  style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 16px rgba(201,122,142,0.35)' }}
+                >
+                  Confirmar →
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )
+
+      case 'nasc_destinatario':
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="mt-2 space-y-2.5 max-w-md"
+          >
+            <div className="flex gap-2">
+              <select
+                value={destMes}
+                onChange={(e) => handleDestMes(e.target.value)}
+                className={inputClass}
+                style={fieldStyle}
+                aria-label="Mês de aniversário"
+              >
+                <option value="">Mês</option>
+                {MESES.map((m, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={destDia}
+                onChange={(e) => handleDestDia(e.target.value)}
+                className={inputClass + ' w-24'}
+                style={fieldStyle}
+                aria-label="Dia de aniversário"
+              >
+                <option value="">Dia</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>
+                ))}
+              </select>
+            </div>
+            {signoDest && (
+              <div className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
+                style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}>
+                {signoDest.nome}
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => { update({ nasc_destinatario: '' }); setDestMes(''); setDestDia(''); submitAnswer('Pular') }}
+                className="text-xs px-3 py-1.5 rounded-md transition-all hover:opacity-70"
+                style={{ color: 'var(--wiz-muted)' }}
+              >
+                pular
+              </button>
+              {destMes && destDia && (
+                <button
+                  onClick={() => submitAnswer(formatBirthdayDisplay(data.nasc_destinatario))}
+                  className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
+                  style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 16px rgba(201,122,142,0.35)' }}
+                >
+                  Confirmar →
+                </button>
+              )}
+            </div>
           </motion.div>
         )
 

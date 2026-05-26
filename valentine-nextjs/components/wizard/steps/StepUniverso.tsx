@@ -250,9 +250,9 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
       onSaveDraft={onSaveDraft}
       saving={saving}
     >
-      <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
-        {/* Chat */}
-        <div ref={chatRef} className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4" style={{ scrollBehavior: 'smooth' }}>
+      <div className="space-y-4">
+        {/* Chat — compacto, sem altura fixa */}
+        <div ref={chatRef} className="space-y-3 pb-2">
           {messages.map((msg, i) =>
             msg.sender === 'ori' ? (
               <OriChatBubble key={i} message={msg.text} animate={false} showAvatar={i === 0 || messages[i - 1]?.sender !== 'ori'} />
@@ -263,7 +263,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
           {isTyping && <OriTypingIndicator />}
         </div>
 
-        {/* Input area — universo principal */}
+        {/* Input area — rola com a página, sem overflow além do wizard-theme */}
         <div className="pt-2 border-t space-y-6" style={{ borderColor: 'var(--wiz-border)' }}>
           <AnimatePresence>
             {(!principal || !isComplete) && (
