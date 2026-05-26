@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview — Viagem na Itália — AmOri</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --uni-primary: #C9A86C;
+      --uni-secondary: #3D3229;
+      --uni-accent: #8B9D77;
+      --uni-neutral: rgba(232, 218, 195, 0.4);
+      --uni-bg: #12120E;
+      --uni-font-display: 'Cinzel', Georgia, serif;
+      --uni-font-body: 'EB Garamond', Garamond, serif;
+      --uni-font-accent: 'Pinyon Script', cursive;
+      --uni-font-mono: 'Space Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: #0a0908;
+      color: #F5E6C8;
+      font-family: var(--uni-font-body);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── Grain Texture ── */
+    .grain-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.04;
+    }
+
+    /* ── Progress Bar ── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px;
+      background: var(--uni-primary);
+      width: 0%; z-index: 10000; transition: width 0.1s linear;
+    }
+
+    /* ── Layout ── */
+    .container { max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
+    .section {
+      min-height: 80vh;
+      padding: 6rem 0;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative;
+      border-bottom: 1px solid rgba(201,168,108,0.08);
+    }
+
+    /* ── Scroll Reveal ── */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.2s; }
+    .delay-3 { transition-delay: 0.3s; }
+    .delay-4 { transition-delay: 0.4s; }
+
+    /* ── Typography Hierarchy ── */
+    .label {
+      font-family: var(--uni-font-mono);
+      font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--uni-primary); margin-bottom: 1.5rem;
+    }
+    .heading {
+      font-family: var(--uni-font-display); font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700; color: #fff; line-height: 1.15; margin-bottom: 1rem;
+    }
+    .body-text {
+      font-family: var(--uni-font-body); font-size: 1.05rem;
+      color: rgba(245,230,200,0.75); line-height: 1.8; max-width: 540px;
+    }
+    .accent-text {
+      font-family: var(--uni-font-accent); font-size: 1.5rem;
+      color: rgba(245,230,200,0.6); line-height: 1.4;
+    }
+
+    /* ── Paper Card ── */
+    .paper-card {
+      background: var(--uni-secondary);
+      border: 1px solid rgba(201,168,108,0.15);
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 2px 4px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      width: 100%; padding: 1rem; border-radius: 0.875rem; border: none;
+      font-family: var(--uni-font-body); font-weight: 600; font-size: 1rem;
+      color: #12120E; background: var(--uni-primary); cursor: pointer;
+      box-shadow: 0 8px 30px rgba(201,168,108,0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover { transform: scale(1.02); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0.75rem 1.25rem; border-radius: 0.75rem;
+      border: 1px solid rgba(245,230,200,0.15); background: transparent;
+      color: rgba(245,230,200,0.5); font-family: var(--uni-font-body); font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* ── Avatar Ori ── */
+    .ori-avatar {
+      width: 6rem; height: 6rem; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(201,168,108,0.12); border: 2px solid rgba(201,168,108,0.35);
+      box-shadow: 0 0 40px rgba(201,168,108,0.15); color: var(--uni-primary);
+    }
+    .ori-avatar svg { width: 2.2rem; height: 2.2rem; stroke-width: 1.5; }
+
+    /* ── Particles ── */
+    .particle {
+      position: absolute; width: 3px; height: 3px; border-radius: 50%;
+      background: var(--uni-primary); opacity: 0.25; pointer-events: none;
+      animation: floatDrift 4s ease-in-out infinite;
+    }
+    @keyframes floatDrift {
+      0%, 100% { transform: translateY(0); opacity: 0.25; }
+      50% { transform: translateY(-12px); opacity: 0.5; }
+    }
+
+    /* ── Specific Sections ── */
+    .hero-center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+    .dots { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; }
+    .dot { height: 4px; border-radius: 2px; background: rgba(245,230,200,0.15); }
+    .dot.active { width: 18px; background: var(--uni-primary); }
+    .dot:not(.active) { width: 6px; }
+
+    .counter-value {
+      font-family: var(--uni-font-mono); font-size: 2.5rem; font-weight: 700;
+      color: var(--uni-primary); letter-spacing: -0.02em; line-height: 1;
+    }
+    .counter-label {
+      font-family: var(--uni-font-mono); font-size: 0.6rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: rgba(245,230,200,0.35);
+    }
+
+    .timeline-line {
+      position: absolute; left: 1.25rem; top: 0; bottom: 0; width: 1px;
+      background: rgba(201,168,108,0.25);
+    }
+    .timeline-dot {
+      width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--uni-primary);
+      background: var(--uni-bg); box-shadow: 0 0 8px rgba(201,168,108,0.4);
+      position: absolute; left: calc(1.25rem - 4.5px); top: 1.5rem;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      font-size: 0.65rem; padding: 0.35rem 0.7rem; border-radius: 0.5rem;
+      background: rgba(201,168,108,0.12); color: var(--uni-primary);
+      border: 1px solid rgba(201,168,108,0.25); font-family: var(--uni-font-mono);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Balões Ori ── */
+    .ori-balao {
+      display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem;
+    }
+    .ori-balao .ori-avatar { width: 3rem; height: 3rem; flex-shrink: 0; }
+    .ori-balao .ori-avatar svg { width: 1.3rem; height: 1.3rem; }
+    .frase-balao {
+      background: rgba(201,168,108,0.08); border: 1px solid rgba(201,168,108,0.18);
+      border-radius: 1rem; border-top-left-radius: 0.25rem;
+      padding: 0.85rem 1.1rem; font-size: 0.9rem; color: rgba(245,230,200,0.75);
+      line-height: 1.6; max-width: 480px; font-family: var(--uni-font-body);
+    }
+    .frase-contexto {
+      font-family: var(--uni-font-mono); font-size: 0.6rem;
+      color: rgba(245,230,200,0.25); margin-top: 0.3rem; letter-spacing: 0.08em;
+    }
+
+    /* ── Motion Demo ── */
+    .motion-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+    .motion-card {
+      padding: 1.5rem; border-radius: 1rem; background: rgba(245,230,200,0.03);
+      border: 1px solid rgba(245,230,200,0.07); text-align: center;
+    }
+    .motion-type {
+      font-family: var(--uni-font-mono); font-size: 0.6rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--uni-primary); margin-bottom: 0.5rem;
+    }
+    .motion-name { font-family: var(--uni-font-mono); font-size: 0.8rem; color: rgba(245,230,200,0.5); }
+    .motion-demo {
+      width: 40px; height: 40px; border-radius: 0.5rem; margin: 1rem auto 0;
+      background: rgba(201,168,108,0.25);
+    }
+    .motion-demo.fade-up { animation: fadeUp 2s ease-in-out infinite; }
+    .motion-demo.dissolve { animation: dissolveAnim 2.5s ease-in-out infinite; }
+    .motion-demo.particles { animation: pulseGold 1.8s ease-in-out infinite; border-radius: 50%; }
+    @keyframes fadeUp {
+      0%, 100% { opacity: 0; transform: translateY(12px); }
+      50% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes dissolveAnim {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); opacity: 0.5; box-shadow: 0 0 0 rgba(201,168,108,0); }
+      50% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 20px rgba(201,168,108,0.4); }
+    }
+
+    /* ── Tokens JSON Block ── */
+    .tokens-json {
+      background: rgba(245,230,200,0.02); border: 1px solid rgba(245,230,200,0.06);
+      border-radius: 1rem; padding: 1.5rem; font-family: var(--uni-font-mono);
+      font-size: 0.75rem; color: rgba(245,230,200,0.4); line-height: 1.8;
+      overflow-x: auto; white-space: pre;
+    }
+
+    /* ── Aprovação ── */
+    .aprovacao {
+      position: sticky; bottom: 1.5rem;
+      background: rgba(18,18,14,0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(201,168,108,0.15); border-radius: 1.25rem;
+      padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; margin: 4rem 0 2rem;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #fbbf24;
+      animation: pulseGold 2s ease-in-out infinite;
+    }
+    .status-texto { font-size: 0.8rem; color: rgba(245,230,200,0.5); font-family: var(--uni-font-mono); }
+    .aprovacao-acoes { display: flex; gap: 0.75rem; }
+    .btn-ajuste {
+      padding: 0.6rem 1.25rem; border-radius: 0.75rem;
+      border: 1px solid rgba(245,230,200,0.15); background: transparent;
+      color: rgba(245,230,200,0.5); font-family: var(--uni-font-body); font-size: 0.8rem; cursor: pointer;
+    }
+    .btn-aprovar {
+      padding: 0.6rem 1.5rem; border-radius: 0.75rem; border: none;
+      background: var(--uni-primary); color: #12120E;
+      font-family: var(--uni-font-body); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(201,168,108,0.3);
+    }
+
+    /* ── SVG Icons ── */
+    .icon { width: 1rem; height: 1rem; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke: currentColor; }
+    .icon-lg { width: 1.5rem; height: 1.5rem; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .section { padding: 4rem 0; min-height: 70vh; }
+      .heading { font-size: 2rem; }
+      .motion-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="progress-bar"></div>
+<div class="grain-overlay"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header style="padding: 3rem 0 2rem; text-align: center; border-bottom: 1px solid rgba(201,168,108,0.08); margin-bottom: 2rem;">
+    <div class="label" style="margin-bottom: 0.75rem;">AmOri — Preview de Identidade Visual</div>
+    <div class="heading" style="font-size: clamp(1.5rem, 4vw, 2.5rem); margin-bottom: 0.5rem;">
+      Universo: <span style="color: var(--uni-primary);">Viagem na Itália</span>
+    </div>
+    <div style="font-family: var(--uni-font-mono); font-size: 0.7rem; color: rgba(245,230,200,0.25);">
+      Iteração 1 · 2026-05-24
+    </div>
+  </header>
+
+  <!-- 1. DESBLOQUEIO -->
+  <section id="desbloqueio" class="section reveal">
+    <div class="hero-center">
+      <div class="label">Desbloqueio</div>
+      <div class="ori-avatar">
+        <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+      </div>
+      <div>
+        <p class="body-text" style="text-align: center; margin-bottom: 0.5rem; color: rgba(245,230,200,0.5);">Alguém preparou uma surpresa para você nas colinas da Toscana,</p>
+        <p class="heading" style="font-size: 2rem;">Marco.</p>
+      </div>
+      <div class="paper-card" style="max-width: 320px; width: 100%; padding: 1rem 1.25rem;">
+        <input type="text" placeholder="Digite o código" readonly
+          style="width: 100%; background: transparent; border: 1px solid rgba(201,168,108,0.2); border-radius: 0.5rem; padding: 0.75rem; color: rgba(245,230,200,0.6); font-family: var(--uni-font-mono); font-size: 0.8rem; text-align: center; outline: none;">
+      </div>
+      <button class="btn-primary" style="max-width: 320px;">
+        Abrir meu presente
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+      <!-- Partículas decorativas -->
+      <div class="particle" style="left: 10%; top: 20%; animation-delay: 0s;"></div>
+      <div class="particle" style="left: 85%; top: 30%; animation-delay: 1.2s;"></div>
+      <div class="particle" style="left: 50%; top: 15%; animation-delay: 2.4s;"></div>
+    </div>
+  </section>
+
+  <!-- 2. TELA 01 — ABERTURA -->
+  <section id="tela01" class="section reveal">
+    <div class="hero-center">
+      <div class="dots">
+        <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="label">01 — Abertura</div>
+      <div class="ori-avatar">
+        <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+      </div>
+      <div>
+        <p class="body-text" style="text-align: center; margin-bottom: 0.5rem; color: rgba(245,230,200,0.5);">Alguém criou algo especial para você,</p>
+        <p class="heading" style="font-size: 2.5rem;">Marco.</p>
+      </div>
+      <p class="body-text" style="text-align: center; font-style: italic; color: rgba(245,230,200,0.5);">
+        &ldquo;As colunas do tempo guardam essa história. Bem-vindo à pátria do amor eterno.&rdquo;
+      </p>
+      <button class="btn-primary" style="max-width: 320px;">
+        Abrir meu universo
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. TELA 02 — CARTA -->
+  <section id="tela02" class="section reveal">
+    <div class="dots" style="justify-content: center; margin-bottom: 2rem;">
+      <div class="dot"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="label" style="text-align: center;">02 — Carta</div>
+    <div class="paper-card reveal delay-1" style="max-width: 520px; margin: 0 auto;">
+      <p class="body-text" style="font-size: 1.05rem; color: rgba(245,230,200,0.8); margin-bottom: 1.5rem;">
+        Algumas histórias começam sem um roteiro claro. A nossa foi assim — espontânea, impossível de prever, e completamente nossa. Como as estradas antigas da Toscana que levam a vinhedos escondidos.
+      </p>
+      <p class="body-text" style="font-size: 1.05rem; color: rgba(245,230,200,0.8); margin-bottom: 1.5rem;">
+        Cada curva, cada subida, cada vista que se abria era uma surpresa. E assim é estar ao seu lado: nunca sei o que vem depois, mas sei que quero percorrer cada milha.
+      </p>
+      <div style="text-align: right; margin-top: 1rem;">
+        <p class="accent-text">Com amor, Giulia</p>
+      </div>
+    </div>
+    <div style="text-align: center; margin-top: 2rem;">
+      <button class="btn-primary" style="max-width: 320px;">
+        Continuar
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. TELA 03 — CONTADOR -->
+  <section id="tela03" class="section reveal">
+    <div class="dots" style="justify-content: center; margin-bottom: 2rem;">
+      <div class="dot"></div><div class="dot"></div><div class="dot active"></div><div class="dot"></div>
+    </div>
+    <div class="label" style="text-align: center;">03 — Contador</div>
+    <div class="heading" style="text-align: center; margin-bottom: 2.5rem;">Percorso della Nostra Storia</div>
+    <div class="paper-card reveal delay-1" style="max-width: 420px; margin: 0 auto;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(201,168,108,0.12);">
+        <div class="counter-value">02</div>
+        <div class="counter-label">Anos</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(201,168,108,0.12);">
+        <div class="counter-value">07</div>
+        <div class="counter-label">Meses</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <div class="counter-value">14</div>
+        <div class="counter-label">Dias</div>
+      </div>
+    </div>
+    <p class="body-text" style="text-align: center; margin-top: 1.5rem; font-style: italic;">
+      &ldquo;Cada dia ao seu lado é uma estrada que vale a pena percorrer.&rdquo;
+    </p>
+    <div style="text-align: center; margin-top: 2rem;">
+      <button class="btn-primary" style="max-width: 320px;">
+        Continuar
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 5. TELA 04 — PLAYLIST -->
+  <section id="tela04" class="section reveal">
+    <div class="label">04 — Playlist</div>
+    <div class="heading" style="margin-bottom: 0.5rem;">Canzoni della Nostra Strada</div>
+    <p class="body-text" style="margin-bottom: 2rem;">A trilha sonora das suas memórias, compilada com o mesmo cuidado de um vinil raro encontrado numa loja de Florença.</p>
+    <div class="paper-card reveal delay-1" style="max-width: 520px; margin: 0 auto; text-align: center; padding: 3rem 2rem;">
+      <svg class="icon" style="width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; color: var(--uni-primary);" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <p style="font-family: var(--uni-font-body); color: rgba(245,230,200,0.6); font-size: 0.95rem;">Spotify Embed</p>
+      <p style="font-family: var(--uni-font-mono); color: rgba(245,230,200,0.3); font-size: 0.7rem; margin-top: 0.5rem;">Playlist selecionada pelo criador</p>
+    </div>
+    <div style="text-align: center; margin-top: 2rem;">
+      <button class="btn-primary" style="max-width: 320px;">
+        Continuar
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 6. TELA 05 — GALERIA -->
+  <section id="tela05" class="section reveal">
+    <div class="label">05 — Galeria</div>
+    <div class="heading" style="margin-bottom: 0.5rem;">Cartoline</div>
+    <p class="body-text" style="margin-bottom: 2rem;">Cartões postais de momentos que não cabem em envelopes — apenas no coração.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; max-width: 700px; margin: 0 auto;">
+      <div class="paper-card reveal delay-1" style="aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center;">
+        <svg class="icon" style="width: 2rem; height: 2rem; color: rgba(245,230,200,0.2);" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+      <div class="paper-card reveal delay-2" style="aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center;">
+        <svg class="icon" style="width: 2rem; height: 2rem; color: rgba(245,230,200,0.2);" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+      <div class="paper-card reveal delay-3" style="aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center;">
+        <svg class="icon" style="width: 2rem; height: 2rem; color: rgba(245,230,200,0.2);" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. TELA 06 — FLIP CARDS -->
+  <section id="tela06" class="section reveal">
+    <div class="label">06 — Flip Cards</div>
+    <div class="heading" style="margin-bottom: 0.5rem;">Segreti del Cuore</div>
+    <p class="body-text" style="margin-bottom: 2rem;">Segredos do coração, escondidos como pergaminhos antigos. Toque para revelar.</p>
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; max-width: 400px; margin: 0 auto;">
+      <div class="paper-card reveal delay-1" style="aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(201,168,108,0.3);">
+        <span style="font-family: var(--uni-font-display); font-size: 1.5rem; color: rgba(201,168,108,0.4);">?</span>
+      </div>
+      <div class="paper-card reveal delay-2" style="aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(201,168,108,0.3);">
+        <span style="font-family: var(--uni-font-display); font-size: 1.5rem; color: rgba(201,168,108,0.4);">?</span>
+      </div>
+      <div class="paper-card reveal delay-3" style="aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--uni-primary); background: rgba(201,168,108,0.12);">
+        <p class="body-text" style="font-size: 0.85rem; text-align: center; color: rgba(245,230,200,0.8);">O primeiro encontro de vocês foi como descobrir uma cidade perdida.</p>
+      </div>
+      <div class="paper-card reveal delay-4" style="aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(201,168,108,0.3);">
+        <span style="font-family: var(--uni-font-display); font-size: 1.5rem; color: rgba(201,168,108,0.4);">?</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. TELA 07 — LINHA DO TEMPO -->
+  <section id="tela07" class="section reveal">
+    <div class="label">07 — Linha do Tempo</div>
+    <div class="heading" style="margin-bottom: 2rem;">Percorso della Nostra Storia</div>
+    <div style="max-width: 520px; margin: 0 auto; position: relative; padding-left: 2.5rem;">
+      <div class="timeline-line"></div>
+
+      <div class="paper-card reveal delay-1" style="margin-bottom: 1.5rem; position: relative;">
+        <div class="timeline-dot"></div>
+        <div class="label" style="margin-bottom: 0.5rem;">Março 2023</div>
+        <p class="body-text" style="font-size: 0.95rem; margin: 0;">Primeiro encontro — como dois viajantes que se cruzam numa praça romana.</p>
+      </div>
+
+      <div class="paper-card reveal delay-2" style="margin-bottom: 1.5rem; position: relative;">
+        <div class="timeline-dot" style="top: 3.5rem;"></div>
+        <div class="label" style="margin-bottom: 0.5rem;">Junho 2023</div>
+        <p class="body-text" style="font-size: 0.95rem; margin: 0;">Primeira viagem juntos. Uma Toscana particular, feita de risos e mapas dobrados.</p>
+      </div>
+
+      <div class="paper-card reveal delay-3" style="position: relative;">
+        <div class="timeline-dot" style="top: 5.5rem;"></div>
+        <div class="label" style="margin-bottom: 0.5rem;">Hoje</div>
+        <p class="body-text" style="font-size: 0.95rem; margin: 0;">O presente que você está abrindo agora — mais um marco no império de memórias.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. TELA 08 — MODO DESTINO -->
+  <section id="tela08" class="section reveal">
+    <div class="label">08 — Modo Destino</div>
+    <div class="heading" style="margin-bottom: 2rem; text-align: center;">Sintonia Astral</div>
+    <div class="hero-center" style="gap: 1.5rem;">
+      <div style="display: flex; align-items: center; gap: 1.5rem; justify-content: center;">
+        <div class="paper-card reveal delay-1" style="width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;">
+          <svg class="icon" style="width: 2rem; height: 2rem; color: var(--uni-primary);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        </div>
+        <svg class="icon" style="width: 1.2rem; height: 1.2rem; color: var(--uni-primary);" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <div class="paper-card reveal delay-2" style="width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;">
+          <svg class="icon" style="width: 2rem; height: 2rem; color: var(--uni-primary);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        </div>
+      </div>
+      <div style="width: 100%; max-width: 320px; height: 6px; background: rgba(201,168,108,0.15); border-radius: 3px; overflow: hidden;">
+        <div style="width: 92%; height: 100%; background: var(--uni-primary); border-radius: 3px;"></div>
+      </div>
+      <p class="body-text" style="text-align: center; font-style: italic;">92% de sintonia — um destino escrito nas estrelas antes de vocês se conhecerem.</p>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;">
+        <span class="badge reveal delay-1">Aventura</span>
+        <span class="badge reveal delay-2">Companheirismo</span>
+        <span class="badge reveal delay-3">Lealdade</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. TELA 09 — MAPA DAS ESTRELAS -->
+  <section id="tela09" class="section reveal">
+    <div class="label">09 — Mapa das Estrelas</div>
+    <div class="heading" style="margin-bottom: 2rem; text-align: center;">Cartas Celestiais</div>
+    <div class="paper-card reveal delay-1" style="max-width: 520px; margin: 0 auto; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #12120E, #1A1815);">
+      <svg class="icon" style="width: 3rem; height: 3rem; color: rgba(201,168,108,0.25);" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+    <p class="body-text" style="text-align: center; margin-top: 1.5rem;">A constelação do céu na noite em que tudo começou. Guardada para sempre.</p>
+    <div style="text-align: center; margin-top: 1.5rem;">
+      <button class="btn-ghost">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Baixar mapa
+      </button>
+    </div>
+  </section>
+
+  <!-- 11. TELA 10 — JOGO -->
+  <section id="tela10" class="section reveal">
+    <div class="label">10 — Jogo</div>
+    <div class="heading" style="margin-bottom: 2rem; text-align: center;">Aventura</div>
+    <div class="paper-card reveal delay-1" style="max-width: 480px; margin: 0 auto; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; background: #0D0C0A;">
+      <div style="text-align: center;">
+        <svg class="icon" style="width: 2.5rem; height: 2.5rem; color: var(--uni-primary); margin-bottom: 1rem;" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M6 12h12M12 6v12"/></svg>
+        <p style="font-family: var(--uni-font-mono); color: rgba(245,230,200,0.4); font-size: 0.75rem;">Canvas do Jogo</p>
+      </div>
+    </div>
+    <p class="body-text" style="text-align: center; margin-top: 1.5rem; font-style: italic;">
+      &ldquo;Como os antigos romanos, vocês constroem um império de memórias.&rdquo;
+    </p>
+    <div style="text-align: center; margin-top: 1.5rem;">
+      <button class="btn-primary" style="max-width: 320px;">Iniciar aventura</button>
+    </div>
+  </section>
+
+  <!-- 12. TELA 11 — PROPOSTA -->
+  <section id="tela11" class="section reveal">
+    <div class="label">11 — Proposta</div>
+    <div class="hero-center" style="gap: 2rem;">
+      <svg class="icon" style="width: 3rem; height: 3rem; color: var(--uni-primary);" viewBox="0 0 24 24"><path d="M6 2L2 8l10 14 10-14-4-6z"/></svg>
+      <div class="heading" style="font-size: 1.8rem; text-align: center; max-width: 420px;">
+        Você aceita construir esse império de memórias comigo para sempre?
+      </div>
+      <button class="btn-primary" style="max-width: 320px; font-size: 1.15rem; padding: 1.1rem;">
+        Sim
+        <svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+      <button class="btn-ghost">Ainda não</button>
+    </div>
+  </section>
+
+  <!-- 13. TELA 12 — FINAL -->
+  <section id="tela12" class="section reveal">
+    <div class="label">12 — Final</div>
+    <div class="hero-center" style="gap: 2rem;">
+      <div class="ori-avatar" style="width: 7rem; height: 7rem;">
+        <svg viewBox="0 0 24 24" style="width: 2.5rem; height: 2.5rem;"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+      </div>
+      <p class="body-text" style="text-align: center; font-style: italic; max-width: 420px;">
+        &ldquo;Essa jornada foi abençoada pelos deuses. E ainda tem muito Vaticano pela frente.&rdquo;
+      </p>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;">
+        <span class="badge reveal delay-1">
+          <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Abriu o universo
+        </span>
+        <span class="badge reveal delay-2">Memorie Conquistate</span>
+      </div>
+      <div class="paper-card reveal delay-3" style="max-width: 420px; width: 100%;">
+        <p class="body-text" style="font-size: 0.9rem; text-align: center; margin: 0;">
+          Uma última carta, selada com cera de ouro.
+        </p>
+      </div>
+      <button class="btn-primary" style="max-width: 320px;">
+        Criar minha surpresa
+        <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ORI — POOL DE FRASES -->
+  <section id="ori" class="section reveal">
+    <div class="label">Ori — Pool de Frases</div>
+    <div class="heading" style="margin-bottom: 2rem;">A Voz do Guia</div>
+    <div style="max-width: 560px; margin: 0 auto;">
+      <div class="ori-balao reveal delay-1">
+        <div class="ori-avatar">
+          <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+        </div>
+        <div>
+          <div class="frase-balao">"As colunas do tempo guardam essa história. Bem-vindo à pátria do amor eterno."</div>
+          <div class="frase-contexto">Abertura — TelaDesbloqueio / Tela01</div>
+        </div>
+      </div>
+      <div class="ori-balao reveal delay-2">
+        <div class="ori-avatar">
+          <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+        </div>
+        <div>
+          <div class="frase-balao">"Cada dia ao seu lado é uma estrada que vale a pena percorrer."</div>
+          <div class="frase-contexto">Contador — Tela03</div>
+        </div>
+      </div>
+      <div class="ori-balao reveal delay-3">
+        <div class="ori-avatar">
+          <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+        </div>
+        <div>
+          <div class="frase-balao">"Como os antigos romanos, vocês constroem um império de memórias."</div>
+          <div class="frase-contexto">Jogo — Tela10</div>
+        </div>
+      </div>
+      <div class="ori-balao reveal delay-4">
+        <div class="ori-avatar">
+          <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+        </div>
+        <div>
+          <div class="frase-balao">"Essa jornada foi abençoada pelos deuses. E ainda tem muito Vaticano pela frente."</div>
+          <div class="frase-contexto">Celebração — Tela11 / Tela12</div>
+        </div>
+      </div>
+      <div class="ori-balao reveal delay-1">
+        <div class="ori-avatar">
+          <svg viewBox="0 0 24 24" class="icon-lg"><path d="M4 22h16"/><path d="M6 22V10l-2-2h16l-2 2v12"/><path d="M10 22V10"/><path d="M14 22V10"/></svg>
+        </div>
+        <div>
+          <div class="frase-balao">"Entre vinhedos e colunatas, existe um segredo que só você pode revelar."</div>
+          <div class="frase-contexto">Mistério</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOTION -->
+  <section id="motion" class="section reveal">
+    <div class="label">06 — Motion</div>
+    <div class="heading" style="margin-bottom: 0.5rem;">Sistema de Animação</div>
+    <p class="body-text" style="margin-bottom: 2rem;">Movimentos que evocam a passagem do tempo e a gravidade da história.</p>
+    <div class="motion-grid" style="max-width: 600px; margin: 0 auto;">
+      <div class="motion-card reveal delay-1">
+        <div class="motion-type">Entrada de tela</div>
+        <div class="motion-name">fade-up</div>
+        <div class="motion-demo fade-up"></div>
+      </div>
+      <div class="motion-card reveal delay-2">
+        <div class="motion-type">Transição</div>
+        <div class="motion-name">dissolve</div>
+        <div class="motion-demo dissolve"></div>
+      </div>
+      <div class="motion-card reveal delay-3">
+        <div class="motion-type">Celebração</div>
+        <div class="motion-name">particles</div>
+        <div class="motion-demo particles"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOKENS JSON -->
+  <section id="tokens" class="section reveal">
+    <div class="label">07 — Tokens Técnicos</div>
+    <div class="heading" style="margin-bottom: 1.5rem;">Referência de Tokens</div>
+    <div class="tokens-json">
+{
+  "universo": "italia",
+  "cor": {
+    "primaria": "#C9A86C",
+    "secundaria": "#3D3229",
+    "acento": "#8B9D77",
+    "neutro": "rgba(232, 218, 195, 0.4)",
+    "background": "#12120E",
+    "gradiente": ["#12120E", "#2D2419"]
+  },
+  "fonte": {
+    "display": "Cinzel",
+    "body": "EB Garamond",
+    "acento": "Pinyon Script",
+    "mono": "Space Mono"
+  },
+  "textura": { "tipo": "grain", "opacidade": 0.04, "animacao": "drift" },
+  "grafismo": {
+    "padrao": "louro-romano",
+    "borda": "rounded-2xl",
+    "sombra": "paper",
+    "iconeSeta": "seta-svg"
+  },
+  "mascote": {
+    "emoji": "✦",
+    "nome": "Ori",
+    "frases": [ "..." ]
+  },
+  "motion": {
+    "entrada": "fade-up",
+    "transicao": "dissolve",
+    "celebracao": "particles"
+  }
+}
+    </div>
+  </section>
+
+  <!-- APROVAÇÃO -->
+  <div class="aprovacao reveal">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <div class="status-dot"></div>
+      <div class="status-texto">
+        <strong style="color: #fbbf24;">Aguardando aprovação</strong>
+        <span style="margin-left: 0.5rem;">Iteração 1 · 2026-05-24</span>
+      </div>
+    </div>
+    <div class="aprovacao-acoes">
+      <button class="btn-ajuste" onclick="alert('Descreva o ajuste desejado no chat com a skill.')">Solicitar ajuste</button>
+      <button class="btn-aprovar" onclick="alert('Diga \\'aprovado\\' no chat para a skill implementar.')">Aprovar identidade</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Scroll Reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Progress Bar
+  const progressBar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    progressBar.style.width = progress + '%';
+  });
+</script>
+</body>
+</html>

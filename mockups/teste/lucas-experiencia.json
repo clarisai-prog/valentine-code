@@ -1,0 +1,169 @@
+{
+  "_meta": {
+    "origem": "normalizarAIParaExperiencia(lucas.json, uploadMap)",
+    "uploadMap": {
+      "foto_livraria_primeiro_encontro": "./81dd87c4-64b0-4f76-bb6c-93fd2ef55c82.png",
+      "foto_calcada_cafe_primeiro_dia":  "./331f0a47-6efa-4992-8067-d3620ee8d0ee.png",
+      "foto_florianopolis_kombi_estrada":    "",
+      "foto_florianopolis_praia_por_do_sol": "",
+      "foto_cozinha_apartamento_novo":       "",
+      "foto_dia_chuva_sofa":                 "",
+      "foto_primeiro_apartamento_mudança":   "",
+      "foto_aniversario_um_ano":             "",
+      "foto_cotidiano_domingo_manha":        ""
+    },
+    "telasAtivas": ["tela01", "tela02", "tela03", "tela04", "tela07", "tela12"],
+    "telasBloqueadas": {
+      "tela05": "galeria — só 2 fotos, mínimo 5 (faltam 7 uploads do Lucas)",
+      "tela06": "flipCards — não ativado no presente",
+      "tela08": "destino — não ativado",
+      "tela09": "mapaEstrelas — não ativado",
+      "tela10": "jogo — não ativado",
+      "tela11": "proposta — não ativado"
+    }
+  },
+
+  "criador": { "nome": "Lucas" },
+  "destinatario": { "nome": "Ana", "apelido": "Aninha" },
+  "universo": { "principal": "romantico" },
+
+  "historia": {
+    "marcaZero": "2022-07-15",
+    "cidade": "São Paulo",
+    "comoConheceram": "Numa livraria da Vila Madalena, os dois pegaram o último exemplar de 'Cem Anos de Solidão' ao mesmo tempo. Ela cedeu o livro. Ele pediu o número prometendo devolver depois. Nunca devolveu — e ela nunca mais cobrou.",
+    "periodo": "inverno de 2022"
+  },
+
+  "carta": {
+    "texto": "Tem coisas que a gente não sabe explicar direito. Como aquela tarde de julho, frio de São Paulo, dentro de uma livraria que nenhum dos dois tinha entrado antes. Você foi a pessoa mais inesperada que eu já encontrei — e a mais certa.\n\nLembro do cheiro de café que vinha do boteco do lado quando a gente ficou duas horas na calçada depois da livraria, nenhum dos dois querendo pegar o metrô de volta. Lembro daquela viagem para Florianópolis quando a Kombi velha quebrou na Serra e você caiu de rir tanto que escorregou no barranco de grama — a gente ficou três horas esperando o guincho e foi a melhor tarde do ano inteiro. Lembro de você na cozinha do apartamento novo, improvisando receita com metade dos ingredientes que faltavam, cantarolando fora do tom, e o resultado ficou melhor que qualquer restaurante que a gente já foi. Lembro do dia de chuva pesada que virou maratona de filmes, você adormeceu no meu ombro no segundo filme, e eu fiquei parado com medo de te acordar, assistindo três filmes que nunca escolheria sozinho — e não me arrependo de nenhum. Cada uma dessas cenas parece pequena contada assim, mas é exatamente por isso que eu sei: a nossa história está no miúdo, no detalhe que ninguém mais viu.\n\nVocê mudou o que eu entendia por escolher. Toda vez que aparece uma bifurcação, você é a primeira coisa que eu penso — não como âncora, mas como direção. Obrigado por ter me deixado ficar com o livro. Obrigado por ficar também."
+  },
+
+  "cartaFinal": {
+    "texto": "De todos os universos possíveis, esse aqui — com você — é o que eu escolheria de novo.",
+    "assinatura": "Lucas"
+  },
+
+  "galeria": {
+    "fotos": [
+      {
+        "url": "./81dd87c4-64b0-4f76-bb6c-93fd2ef55c82.png",
+        "orientacao": "vertical",
+        "papel": "hero",
+        "momento": "primeiro_encontro",
+        "pesoEmocional": 3,
+        "legenda": null
+      },
+      {
+        "url": "./331f0a47-6efa-4992-8067-d3620ee8d0ee.png",
+        "orientacao": "horizontal",
+        "papel": "polaroid",
+        "momento": "primeiro_encontro",
+        "pesoEmocional": 3,
+        "legenda": "2h na calçada. Nenhum dos dois quis ir embora."
+      }
+    ]
+  },
+
+  "playlist": {
+    "items": [
+      {
+        "titulo": "Era Uma Vez",
+        "artista": "NX Zero",
+        "motivo": "Tocava no rádio do boteco ao lado da livraria quando a gente ficou na calçada naquela primeira tarde. Virou a música do começo de tudo — sempre que toca, a gente para."
+      },
+      {
+        "titulo": "Perfect",
+        "artista": "Ed Sheeran",
+        "motivo": "Aquela noite fria em Florianópolis, dançando na varanda do chalé sem que ninguém pedisse pra dançar. Foi espontâneo, foi perfeito, foi a primeira vez que eu soube que era sério."
+      },
+      {
+        "titulo": "Gravity",
+        "artista": "John Mayer",
+        "motivo": "A música do apartamento em silêncio. Representa tudo que a gente construiu devagar, sem pressa, sem alardes — e que ficou sólido exatamente por isso."
+      },
+      {
+        "titulo": "Trem-Bala",
+        "artista": "Ana Vilela",
+        "motivo": "Você colocou essa música um domingo de manhã e disse que era o que você queria da vida. Nunca mais ouvi sem pensar nessa cena: você, o café, a janela aberta, aquela frase."
+      },
+      {
+        "titulo": "Como Nossos Pais",
+        "artista": "Elis Regina",
+        "motivo": "A música que a gente descobriu junto num almoço de família e que de algum jeito já parecia nossa antes de terminar de tocar. Virou referência de como a gente quer envelhecer."
+      }
+    ]
+  },
+
+  "flipCards": [],
+
+  "linhaTempo": [
+    {
+      "titulo": "O livro que virou desculpa",
+      "data": "15/07/2022",
+      "descricao": "Numa livraria da Vila Madalena, os dois pegaram o último exemplar de 'Cem Anos de Solidão' ao mesmo tempo. Ela cedeu. Ele pediu o número prometendo devolver. Nunca devolveu — e ela nunca mais cobrou.",
+      "icone": "📖"
+    },
+    {
+      "titulo": "A tarde que não queria acabar",
+      "data": "15/07/2022",
+      "descricao": "Depois da livraria, o café virou duas horas na calçada. Nenhum metrô pegado no horário. Cada um voltou pra casa mais tarde, mais leve, pensando no outro o caminho inteiro.",
+      "icone": "☕"
+    },
+    {
+      "titulo": "A Kombi e o barranco de grama",
+      "data": "12/11/2022",
+      "descricao": "Primeira viagem juntos para Florianópolis. O carro quebrou na Serra. A gente ficou três horas sentado na grama rindo de tudo. O guincho atrasou. Nenhum dos dois ligou pro problema — só pro outro.",
+      "icone": "🚗"
+    },
+    {
+      "titulo": "As chaves do apartamento",
+      "data": "03/04/2023",
+      "descricao": "A cama não chegou no dia da mudança. A gente dormiu no chão, rindo do caos, rodeados de caixas. Foi quando ficou claro que o lar é a pessoa, não o lugar.",
+      "icone": "🔑"
+    },
+    {
+      "titulo": "Um ano — o mesmo café, a mesma calçada",
+      "data": "15/07/2023",
+      "descricao": "O jantar de aniversário foi no mesmo café da Vila Madalena. A gente pediu mesa do lado de fora, na calçada. O garçom não sabia o porquê dos sorrisos. Só nós dois sabíamos.",
+      "icone": "🥂"
+    },
+    {
+      "titulo": "Hoje",
+      "data": "26/05/2026",
+      "descricao": "Cada dia que passa, fica mais claro que a melhor decisão daquela tarde foi ficar na calçada por mais um pouco. Isso aqui é o que acontece quando a gente escolhe ficar.",
+      "icone": "✨"
+    }
+  ],
+
+  "conquistas": [
+    {
+      "titulo": "Sobrevivemos à Kombi — e rimos por 3 horas",
+      "descricao": "Na primeira viagem juntos, o carro quebrou na beira da Serra. Em vez de estresse, a tarde virou uma das melhores memórias que a gente tem. Prova de que funciona bem mesmo quando tudo vai errado.",
+      "icone": "🛠️"
+    },
+    {
+      "titulo": "Dormimos no chão e foi ótimo",
+      "descricao": "A cama atrasou no dia da mudança pro apartamento novo. A gente acampou no chão da sala rodeado de caixas e acordou rindo. Ficou como símbolo de que a gente não precisa de muito para estar bem.",
+      "icone": "🏠"
+    },
+    {
+      "titulo": "A receita sem receita que ficou perfeita",
+      "descricao": "Uma noite com geladeira pela metade e nenhuma receita seguida — e o jantar ficou melhor que qualquer coisa que a gente já pediu. Virou prova de como a gente improvisa junto sem entrar em colapso.",
+      "icone": "🍳"
+    },
+    {
+      "titulo": "Um ano inteiro sem perder o humor",
+      "descricao": "Doze meses de convivência real — discussões, cansaço, dias difíceis, noites sem sono — e a gente chegou ao aniversário ainda escolhendo um ao outro. Isso não é sorte. É construção.",
+      "icone": "🎂"
+    }
+  ],
+
+  "extras": {
+    "destino":      { "ativo": false, "signoCriador": "", "signoDestinatario": "" },
+    "mapaEstrelas": { "ativo": false, "data": "" },
+    "jogo":         { "ativo": false },
+    "proposta":     { "ativo": false, "texto": "", "tipo": "sim_nao" }
+  },
+
+  "meta": { "hash": "lucas-ana-test-001" }
+}

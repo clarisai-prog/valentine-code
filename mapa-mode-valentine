@@ -1,0 +1,20 @@
+valentine-nextjs/
+├── app/                    ← Rotas Next.js (App Router)
+├── components/
+│   ├── experiencia/        ← Coração do produto (telas + animações)
+│   │   ├── Tela01–12       ← 13 telas da jornada do usuário
+│   │   ├── TelaDesbloqueio ← Tela de senha/acesso
+│   │   ├── JogoCanvas.tsx  ← Mini-jogo (Canvas API — 8.9kb!)
+│   │   ├── OriFloating.tsx ← Partícula decorativa flutuante
+│   │   ├── templateRouter  ← Seletor dinâmico de template
+│   │   └── templates/
+│   │       ├── _base/      ← Template base orquestrador
+│   │       ├── romantico/  ← 1º tema (17.9kb — o maior do projeto!)
+│   │       └── context.ts  ← Dados dinâmicos de cada presente
+│   ├── admin/              ← Painel de administração
+│   ├── dashboard/          ← Dashboard do criador
+│   ├── wizard/             ← Fluxo de criação passo-a-passo
+│   └── ui/                 ← Componentes shadcn/ui
+├── supabase/               ← Schema e migrations do banco
+├── middleware.ts           ← Controle de acesso/rotas
+└── TypewriterText.tsx      ← Componente de texto animado

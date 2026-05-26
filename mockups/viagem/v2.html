@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AmOri — Viagem & Aventuras</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;500;600&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: #0D2E4C;
+    color: #F5EDD6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .font-display { font-family: 'Playfair Display', serif; }
+  .font-hand { font-family: 'Dancing Script', cursive; }
+
+  /* Canvas de partículas */
+  #particles-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Barra de progresso suave */
+  #progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #F4C56A, #2E9E94);
+    z-index: 100;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 8px rgba(244,197,106,0.4);
+  }
+
+  /* Seções */
+  .section {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  /* Parallax layers */
+  .parallax-bg {
+    position: absolute;
+    inset: -20%;
+    z-index: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  /* Animações de entrada */
+  .reveal {
+    opacity: 0;
+    transform: translateY(60px);
+    transition: all 1s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.15s; }
+  .reveal-delay-2 { transition-delay: 0.3s; }
+  .reveal-delay-3 { transition-delay: 0.5s; }
+  .reveal-delay-4 { transition-delay: 0.7s; }
+
+  /* Movimento contínuo */
+  @keyframes float-gentle {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(2deg); }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  @keyframes drift {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .float { animation: float-gentle 4s ease-in-out infinite; }
+  .float-delay { animation: float-gentle 4s ease-in-out 1s infinite; }
+  .shimmer { animation: shimmer 3s ease-in-out infinite; }
+
+  /* Card glass */
+  .glass {
+    background: rgba(27, 79, 114, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(244, 197, 106, 0.15);
+    border-radius: 16px;
+  }
+
+  /* Bússola */
+  .compass-container {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+  }
+  .compass-ring {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid rgba(244, 197, 106, 0.3);
+    border-radius: 50%;
+    animation: pulse-ring 3s ease-out infinite;
+  }
+  .compass-ring:nth-child(2) { animation-delay: 1s; }
+  .compass-ring:nth-child(3) { animation-delay: 2s; }
+
+  /* Linha do tempo */
+  .timeline-line {
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #F4C56A, #2E9E94, transparent);
+  }
+
+  /* Scroll hint */
+  .scroll-arrow {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: float-gentle 2s ease-in-out infinite;
+    opacity: 0.5;
+  }
+
+  /* Galeria grid */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .photo-item {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 3/4;
+    transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .photo-item:hover { transform: scale(1.03) rotate(-1deg); }
+  .photo-item:nth-child(even):hover { transform: scale(1.03) rotate(1deg); }
+
+  /* Botões */
+  .btn-primary {
+    display: inline-block;
+    padding: 16px 40px;
+    background: linear-gradient(135deg, #2E9E94, #1B6B5E);
+    color: white;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 15px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(46, 158, 148, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(46, 158, 148, 0.4);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* Badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: rgba(244, 197, 106, 0.1);
+    border: 1px solid rgba(244, 197, 106, 0.25);
+    border-radius: 30px;
+    font-size: 13px;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .section { padding: 60px 20px; }
+    .font-display { font-size: 1.75rem !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Partículas Canvas -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- Progresso -->
+<div id="progress-bar" style="width: 0%;"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 01 — ABERTURA                      -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="parallax-bg" data-speed="0.3">
+    <div class="absolute top-[20%] left-[10%] w-1 h-1 rounded-full bg-[#F4C56A] shimmer"></div>
+    <div class="absolute top-[60%] right-[15%] w-1.5 h-1.5 rounded-full bg-[#2E9E94] shimmer" style="animation-delay: 1s;"></div>
+    <div class="absolute top-[40%] left-[80%] w-1 h-1 rounded-full bg-[#F5EDD6] shimmer" style="animation-delay: 2s;"></div>
+  </div>
+
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <div class="compass-container reveal">
+      <div class="compass-ring"></div>
+      <div class="compass-ring"></div>
+      <div class="compass-ring"></div>
+      <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full float">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#F4C56A" stroke-width="1" opacity="0.5"/>
+        <path d="M50 15 L54 42 L50 38 L46 42 Z" fill="#F4C56A"/>
+        <path d="M50 85 L54 58 L50 62 L46 58 Z" fill="#2E9E94" opacity="0.5"/>
+        <text x="50" y="30" text-anchor="middle" fill="#F5EDD6" font-size="7" font-family="Poppins" opacity="0.6">N</text>
+        <text x="50" y="75" text-anchor="middle" fill="#F5EDD6" font-size="7" font-family="Poppins" opacity="0.3">S</text>
+      </svg>
+    </div>
+
+    <p class="reveal reveal-delay-1 text-xs tracking-[0.35em] uppercase text-[#F4C56A] mt-8 mb-3">Rota Iniciada</p>
+
+    <h1 class="reveal reveal-delay-2 font-display text-3xl md:text-4xl leading-tight mb-4">
+      A aventura de vocês<br>começou antes de<br>vocês perceberem
+    </h1>
+
+    <p class="reveal reveal-delay-3 text-sm text-[#F5EDD6]/50 leading-relaxed mb-6">
+      Cada memória é uma parada.<br>Cada foto, um cartão-postal.
+    </p>
+
+    <div class="reveal reveal-delay-4 badge">
+      Para: <span class="text-[#F4C56A] font-semibold">Maria</span>
+    </div>
+
+    <div class="scroll-arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F5EDD6" stroke-width="1.5" opacity="0.4">
+        <path d="M12 5v14M5 12l7 7 7-7"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 02 — CARTA POSTAL                   -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #0A2235);">
+  <div class="parallax-bg" data-speed="0.2">
+    <svg class="absolute top-[10%] right-[-10%] w-64 h-64 opacity-5" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="40" fill="none" stroke="#F4C56A" stroke-width="0.5"/>
+      <circle cx="50" cy="50" r="30" fill="none" stroke="#F4C56A" stroke-width="0.3"/>
+    </svg>
+  </div>
+
+  <div class="relative z-10 w-full max-w-sm">
+    <p class="reveal text-center text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-6">Cartão Postal</p>
+
+    <div class="reveal reveal-delay-1 glass p-6 relative">
+      <!-- Selo postal -->
+      <div class="absolute top-4 right-4 float-delay">
+        <div class="w-14 h-16 border-2 border-[#F4C56A]/40 rounded-sm flex items-center justify-center" style="background: rgba(244,197,106,0.08);">
+          <span class="text-2xl">✈️</span>
+        </div>
+      </div>
+
+      <div class="space-y-1 border-b border-[#F4C56A]/15 pb-3 mb-4">
+        <p class="text-xs text-[#F5EDD6]/40">DE: <span class="text-[#F5EDD6]/70">João</span></p>
+        <p class="text-xs text-[#F5EDD6]/40">PARA: <span class="text-[#F5EDD6]/70">Maria</span></p>
+      </div>
+
+      <p class="font-hand text-xl text-[#F4C56A] mb-3">Querida Maria,</p>
+
+      <p class="text-sm leading-relaxed text-[#F5EDD6]/80 mb-4">
+        Quando eu te conheci, não sabia que estávamos embarcando na viagem mais importante da minha vida. Cada dia com você é um novo destino.
+      </p>
+
+      <p class="text-xs text-[#F5EDD6]/30 italic">— Com carinho, João</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 03 — CONTADOR                       -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-8">Rota Percorrida</p>
+
+    <div class="reveal reveal-delay-1 mb-10">
+      <p class="font-display text-7xl text-[#F4C56A] leading-none" style="text-shadow: 0 0 40px rgba(244,197,106,0.15);">847</p>
+      <p class="text-sm text-[#F5EDD6]/40 mt-2">dias de jornada juntos</p>
+    </div>
+
+    <div class="reveal reveal-delay-2 grid grid-cols-3 gap-3">
+      <div class="glass p-4 text-center float">
+        <p class="text-2xl font-display text-[#2E9E94]">12</p>
+        <p class="text-[10px] text-[#F5EDD6]/30 mt-1 uppercase tracking-wider">cidades</p>
+      </div>
+      <div class="glass p-4 text-center float-delay">
+        <p class="text-2xl font-display text-[#2E9E94]">3</p>
+        <p class="text-[10px] text-[#F5EDD6]/30 mt-1 uppercase tracking-wider">países</p>
+      </div>
+      <div class="glass p-4 text-center float">
+        <p class="text-2xl font-display text-[#F4C56A]">∞</p>
+        <p class="text-[10px] text-[#F5EDD6]/30 mt-1 uppercase tracking-wider">memórias</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 04 — PLAYLIST                       -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #0A2235);">
+  <div class="relative z-10 w-full max-w-sm">
+    <p class="reveal text-center text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-6">Trilha da Viagem</p>
+
+    <div class="reveal reveal-delay-1 glass p-4 mb-4">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-xl flex items-center justify-center text-xl shimmer" style="background: linear-gradient(135deg, #2E9E94, #F4C56A);">🎵</div>
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-sm truncate">Nossa Playlist</p>
+          <p class="text-xs text-[#F5EDD6]/40">12 faixas · 48 min</p>
+        </div>
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs" style="background: #F4C56A; color: #0D2E4C;">▶</div>
+      </div>
+      <div class="mt-3"><div class="h-1 rounded-full bg-white/5"><div class="h-full rounded-full bg-[#F4C56A] shimmer" style="width: 35%;"></div></div></div>
+    </div>
+
+    <div class="reveal reveal-delay-2 space-y-2">
+      <div class="glass p-3 flex items-center gap-3 hover:bg-[rgba(27,79,114,0.5)] transition-colors cursor-pointer">
+        <span class="text-[#F4C56A] text-xs">▶</span>
+        <div class="flex-1"><p class="text-sm font-medium">Come Away With Me</p><p class="text-xs text-[#F5EDD6]/30">Norah Jones</p></div>
+        <span class="text-xs text-[#F5EDD6]/20">3:37</span>
+      </div>
+      <div class="glass p-3 flex items-center gap-3 hover:bg-[rgba(27,79,114,0.5)] transition-colors cursor-pointer">
+        <span class="text-[#F5EDD6]/15 text-xs">▶</span>
+        <div class="flex-1"><p class="text-sm font-medium">Vienna</p><p class="text-xs text-[#F5EDD6]/30">Billy Joel</p></div>
+        <span class="text-xs text-[#F5EDD6]/20">3:33</span>
+      </div>
+      <div class="glass p-3 flex items-center gap-3 hover:bg-[rgba(27,79,114,0.5)] transition-colors cursor-pointer">
+        <span class="text-[#F5EDD6]/15 text-xs">▶</span>
+        <div class="flex-1"><p class="text-sm font-medium">Here Comes The Sun</p><p class="text-xs text-[#F5EDD6]/30">The Beatles</p></div>
+        <span class="text-xs text-[#F5EDD6]/20">3:05</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 05 — GALERIA                        -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="relative z-10 w-full max-w-sm">
+    <p class="reveal text-center text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-6">Cartões-Postais</p>
+
+    <div class="reveal reveal-delay-1 photo-grid">
+      <div class="photo-item" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);">
+        <div class="absolute inset-0 flex items-center justify-center text-4xl">🏖️</div>
+        <div class="absolute bottom-0 inset-x-0 p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);">
+          <p class="text-[10px] text-white/70">Praia do Rosa, 2023</p>
+        </div>
+      </div>
+      <div class="photo-item" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);">
+        <div class="absolute inset-0 flex items-center justify-center text-4xl">🏔️</div>
+        <div class="absolute bottom-0 inset-x-0 p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);">
+          <p class="text-[10px] text-white/70">Serra Gaúcha, 2024</p>
+        </div>
+      </div>
+      <div class="photo-item" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);">
+        <div class="absolute inset-0 flex items-center justify-center text-4xl">🌅</div>
+        <div class="absolute bottom-0 inset-x-0 p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);">
+          <p class="text-[10px] text-white/70">Pôr do sol, Jeri</p>
+        </div>
+      </div>
+      <div class="photo-item" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);">
+        <div class="absolute inset-0 flex items-center justify-center text-4xl">✈️</div>
+        <div class="absolute bottom-0 inset-x-0 p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);">
+          <p class="text-[10px] text-white/70">Nosso primeiro voo</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 06 — FLIP CARDS                     -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #0A2235);">
+  <div class="relative z-10 w-full max-w-sm">
+    <p class="reveal text-center text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-2">Postais do Coração</p>
+    <p class="reveal reveal-delay-1 text-center text-sm text-[#F5EDD6]/40 mb-6">Mensagens guardadas da nossa viagem</p>
+
+    <div class="reveal reveal-delay-2 space-y-4">
+      <div class="glass p-5 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-[#F4C56A]/5 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700"></div>
+        <p class="text-xs text-[#F4C56A] mb-2 uppercase tracking-wider">O que aprendemos</p>
+        <p class="text-sm leading-relaxed text-[#F5EDD6]/80">Que o melhor lugar do mundo é ao lado de quem a gente ama. Não importa o destino.</p>
+      </div>
+
+      <div class="glass p-5 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-[#2E9E94]/5 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700"></div>
+        <p class="text-xs text-[#2E9E94] mb-2 uppercase tracking-wider">Dica de viagem</p>
+        <p class="text-sm leading-relaxed text-[#F5EDD6]/80">Sempre deixe espaço na mala para memórias inesperadas. E na vida, para quem importa.</p>
+      </div>
+
+      <div class="glass p-5 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-[#F4C56A]/5 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700"></div>
+        <p class="text-xs text-[#F4C56A] mb-2 uppercase tracking-wider">Lembrança favorita</p>
+        <p class="text-sm leading-relaxed text-[#F5EDD6]/80">Aquele pôr do sol em Jeri, quando a gente prometeu que ia ver todos juntos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 07 — LINHA DO TEMPO                 -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="relative z-10 w-full max-w-sm">
+    <p class="reveal text-center text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-8">Mapa da Nossa Jornada</p>
+
+    <div class="reveal reveal-delay-1 relative pl-8 space-y-8">
+      <div class="timeline-line"></div>
+
+      <div class="relative">
+        <div class="absolute -left-[21px] top-1 w-3 h-3 rounded-full bg-[#F4C56A] ring-4 ring-[#0D2E4C]"></div>
+        <p class="text-xs text-[#F4C56A] font-medium">12 de junho, 2023</p>
+        <p class="text-base font-medium mt-1">O primeiro encontro</p>
+        <p class="text-xs text-[#F5EDD6]/40 mt-1">Café da esquina, chuva de verão. Vocês nem imaginavam...</p>
+      </div>
+
+      <div class="relative">
+        <div class="absolute -left-[21px] top-1 w-3 h-3 rounded-full bg-[#2E9E94] ring-4 ring-[#0D2E4C]"></div>
+        <p class="text-xs text-[#2E9E94] font-medium">15 de agosto, 2023</p>
+        <p class="text-base font-medium mt-1">Primeira viagem juntos</p>
+        <p class="text-xs text-[#F5EDD6]/40 mt-1">Praia do Rosa, SC. A primeira vez que vimos o mar juntos.</p>
+      </div>
+
+      <div class="relative">
+        <div class="absolute -left-[21px] top-1 w-3 h-3 rounded-full bg-[#F4C56A] ring-4 ring-[#0D2E4C]"></div>
+        <p class="text-xs text-[#F4C56A] font-medium">Hoje</p>
+        <p class="text-base font-medium mt-1">Essa história continua...</p>
+        <p class="text-xs text-[#F5EDD6]/40 mt-1">E cada dia é uma nova aventura.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 08 — MODO DESTINO                   -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #0A2235);">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-8">Destino em Comum</p>
+
+    <div class="reveal reveal-delay-1 flex justify-center gap-8 mb-6">
+      <div class="text-center">
+        <div class="w-20 h-20 rounded-full border-2 border-[#2E9E94] flex items-center justify-center text-3xl mx-auto mb-2 float" style="background: rgba(46,158,148,0.08);">👦🏻</div>
+        <p class="text-sm font-medium">João</p>
+        <p class="text-xs text-[#2E9E94]">Áries ♈</p>
+      </div>
+      <div class="text-center">
+        <div class="w-20 h-20 rounded-full border-2 border-[#F4C56A] flex items-center justify-center text-3xl mx-auto mb-2 float-delay" style="background: rgba(244,197,106,0.08);">👧🏻</div>
+        <p class="text-sm font-medium">Maria</p>
+        <p class="text-xs text-[#F4C56A]">Libra ♎</p>
+      </div>
+    </div>
+
+    <div class="reveal reveal-delay-2 mb-4">
+      <p class="font-display text-5xl text-[#F4C56A]">94%</p>
+      <p class="text-xs text-[#F5EDD6]/30 uppercase tracking-[0.3em] mt-2">Sintonia</p>
+    </div>
+
+    <p class="reveal reveal-delay-3 text-sm text-[#F5EDD6]/50">Destinos que se cruzaram por um propósito.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 09 — MAPA ESTRELAS                  -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-6">O Céu daquela Noite</p>
+
+    <div class="reveal reveal-delay-1 relative h-64 rounded-2xl overflow-hidden mb-6">
+      <!-- SVG do mapa estelar -->
+      <svg class="absolute inset-0 w-full h-full" style="background: linear-gradient(to bottom, #0B1B2D, #0D2E4C);">
+        <defs>
+          <radialGradient id="star-glow" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#F4C56A" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#F4C56A" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Constelação -->
+        <circle cx="35%" cy="30%" r="3" fill="#F4C56A"><animate attributeName="opacity" values="0.4;1;0.4" dur="3s" repeatCount="indefinite"/></circle>
+        <circle cx="55%" cy="25%" r="2.5" fill="#F5EDD6"><animate attributeName="opacity" values="0.3;0.9;0.3" dur="4s" repeatCount="indefinite"/></circle>
+        <circle cx="70%" cy="40%" r="3" fill="#2E9E94"><animate attributeName="opacity" values="0.5;1;0.5" dur="3.5s" repeatCount="indefinite"/></circle>
+        <circle cx="45%" cy="55%" r="2" fill="#F5EDD6" opacity="0.5"/>
+        <circle cx="60%" cy="60%" r="2.5" fill="#F4C56A"><animate attributeName="opacity" values="0.4;1;0.4" dur="2.5s" repeatCount="indefinite"/></circle>
+        <circle cx="30%" cy="65%" r="2" fill="#F5EDD6" opacity="0.4"/>
+
+        <!-- Linhas conectando -->
+        <line x1="35%" y1="30%" x2="55%" y2="25%" stroke="rgba(244,197,106,0.2)" stroke-width="1"/>
+        <line x1="55%" y1="25%" x2="70%" y2="40%" stroke="rgba(46,158,148,0.2)" stroke-width="1"/>
+        <line x1="55%" y1="25%" x2="45%" y2="55%" stroke="rgba(244,197,106,0.15)" stroke-width="1"/>
+        <line x1="45%" y1="55%" x2="60%" y2="60%" stroke="rgba(244,197,106,0.15)" stroke-width="1"/>
+        <line x1="60%" y1="60%" x2="30%" y2="65%" stroke="rgba(46,158,148,0.1)" stroke-width="1"/>
+
+        <!-- Data central -->
+        <text x="50%" y="45%" text-anchor="middle" fill="#F4C56A" font-size="28" font-family="Playfair Display" opacity="0.9">12.06</text>
+        <text x="50%" y="53%" text-anchor="middle" fill="#F5EDD6" font-size="10" font-family="Poppins" opacity="0.5">2023 · 22:47</text>
+      </svg>
+    </div>
+
+    <p class="reveal reveal-delay-2 text-sm text-[#F5EDD6]/50 leading-relaxed">As estrelas brilhavam diferente na noite em que vocês se encontraram.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 10 — JOGO                           -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #0A2235);">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-6">Próxima Parada</p>
+
+    <div class="reveal reveal-delay-1 glass p-5">
+      <p class="text-base font-medium mb-4">Que memória é essa?</p>
+
+      <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden" style="background: linear-gradient(135deg, #0B1B2D, #0D2E4C);">
+        <div class="text-5xl float">🏖️</div>
+        <div class="absolute bottom-3 right-3 text-[10px] text-[#F5EDD6]/30">Dica: Primeira viagem</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button class="py-3 px-4 rounded-xl text-sm font-medium transition-all active:scale-95 hover:brightness-110" style="background: rgba(46,158,148,0.2); border: 1px solid rgba(46,158,148,0.3);">
+          Praia do Rosa
+        </button>
+        <button class="py-3 px-4 rounded-xl text-sm font-medium transition-all active:scale-95 hover:brightness-110" style="background: rgba(244,197,106,0.1); border: 1px solid rgba(244,197,106,0.2);">
+          Jericoacoara
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 11 — PROPOSTA                       -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" data-color="#0D2E4C">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-4">Próxima Parada</p>
+
+    <h1 class="reveal reveal-delay-1 font-display text-3xl leading-tight mb-4">
+      João tem um convite<br>para você
+    </h1>
+
+    <p class="reveal reveal-delay-2 text-base text-[#F5EDD6]/70 leading-relaxed mb-8">
+      Quer embarcar comigo<br>na maior aventura de todas?
+    </p>
+
+    <div class="reveal reveal-delay-3 space-y-3">
+      <button class="btn-primary w-full">Sim — Bora viajar juntos ✈️</button>
+      <button class="w-full py-3 rounded-xl text-sm text-[#F5EDD6]/25 transition active:scale-95 border border-white/5 hover:border-white/10">
+        Ainda guardando a resposta 💭
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SEÇÃO 12 — FINAL                          -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" style="background: linear-gradient(to bottom, #0D2E4C, #081A2E);">
+  <div class="relative z-10 w-full max-w-sm text-center">
+    <p class="reveal text-xs tracking-[0.35em] uppercase text-[#F4C56A] mb-4">A Jornada Continua</p>
+
+    <h1 class="reveal reveal-delay-1 font-display text-3xl leading-tight mb-4">
+      Essa foi só mais<br>uma parada
+    </h1>
+
+    <p class="reveal reveal-delay-2 text-sm text-[#F5EDD6]/50 leading-relaxed mb-8">
+      O destino final de vocês<br>ainda está sendo escrito.
+    </p>
+
+    <div class="reveal reveal-delay-3 glass p-6 space-y-3 mb-8">
+      <p class="text-center text-xs tracking-widest text-[#F4C56A] uppercase">Rota Completa</p>
+      <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/40">Dias juntos</span><span class="text-[#F4C56A] font-semibold">847</span></div>
+      <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/40">Cidades</span><span class="text-[#F4C56A] font-semibold">12</span></div>
+      <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/40">Memórias</span><span class="text-[#F4C56A] font-semibold">∞</span></div>
+    </div>
+
+    <div class="reveal reveal-delay-4">
+      <p class="font-hand text-2xl text-[#F4C56A] mb-2">João ♥ Maria</p>
+      <p class="text-xs text-[#F5EDD6]/20">Obrigado por fazer parte dessa história</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SCRIPTS                                   -->
+<!-- ═══════════════════════════════════════════ -->
+<script>
+  // ── Partículas Canvas ──────────────────────────────────────────
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let mouseX = 0, mouseY = 0;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  class Particle {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.size = Math.random() * 2 + 0.5;
+      this.speedX = (Math.random() - 0.5) * 0.3;
+      this.speedY = (Math.random() - 0.5) * 0.3;
+      this.opacity = Math.random() * 0.5 + 0.1;
+      this.color = Math.random() > 0.6 ? '#F4C56A' : (Math.random() > 0.3 ? '#2E9E94' : '#F5EDD6');
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      // Repelir levemente do mouse
+      const dx = this.x - mouseX;
+      const dy = this.y - mouseY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 100) {
+        this.x += dx * 0.005;
+        this.y += dy * 0.005;
+      }
+      if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+        this.reset();
+      }
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = this.opacity;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  for (let i = 0; i < 60; i++) {
+    particles.push(new Particle());
+  }
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+  document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+  document.addEventListener('touchmove', (e) => {
+    mouseX = e.touches[0].clientX;
+    mouseY = e.touches[0].clientY;
+  });
+
+  // ── Parallax ───────────────────────────────────────────────────
+  const parallaxElements = document.querySelectorAll('.parallax-bg');
+  let scrollY = 0;
+  let ticking = false;
+
+  function updateParallax() {
+    scrollY = window.scrollY;
+    parallaxElements.forEach(el => {
+      const speed = parseFloat(el.dataset.speed) || 0.3;
+      const rect = el.parentElement.getBoundingClientRect();
+      const offset = (rect.top + scrollY) * speed;
+      el.style.transform = `translateY(${offset * 0.1}px)`;
+    });
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(updateParallax);
+      ticking = true;
+    }
+  });
+
+  // ── Reveal on scroll ─────────────────────────────────────────
+  const revealElements = document.querySelectorAll('.reveal');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+
+  revealElements.forEach(el => revealObserver.observe(el));
+
+  // ── Progress bar ─────────────────────────────────────────────
+  const progressBar = document.getElementById('progress-bar');
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = (scrollTop / docHeight) * 100;
+    progressBar.style.width = progress + '%';
+  }
+  window.addEventListener('scroll', updateProgress);
+  updateProgress();
+</script>
+
+</body>
+</html>

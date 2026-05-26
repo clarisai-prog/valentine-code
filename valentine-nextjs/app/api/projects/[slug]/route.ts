@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { cacheTags } from '@/lib/cacheTags'
 import { enforceRateLimit } from '@/lib/rateLimit'
+import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'
 
@@ -89,9 +90,9 @@ export const PATCH = withApi<Params>('projects.update', async (req, { params, lo
   if (!presente) throw errors.notFound('Projeto nao encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
 
-  // parse leve — so permite theme e media (campos que o frontend legado envia)
+  // parse leve — so permite theme (campo que o frontend legado envia)
   const body = await req.json().catch(() => ({}))
-  const payload: Record<string, unknown> = {}
+  const payload: { config_universo?: Json } = {}
 
   if (body.theme) {
     const reverseMap: Record<string, string> = {
@@ -100,7 +101,6 @@ export const PATCH = withApi<Params>('projects.update', async (req, { params, lo
     const universo = reverseMap[body.theme] ?? 'romantico'
     payload.config_universo = { principal: universo }
   }
-  if (body.media) payload.media = body.media // mantem como jsonb generico se existir
 
   if (Object.keys(payload).length === 0) {
     throw errors.badRequest('Nenhum campo valido para atualizar')
@@ -108,7 +108,7 @@ export const PATCH = withApi<Params>('projects.update', async (req, { params, lo
 
   const { data: updated, error } = await db
     .from('presentes')
-    .update(payload as any)
+    .update(payload)
     .eq('id', presente.id)
     .select('*, fotos(url_storage), playlist_items(config)')
     .single()

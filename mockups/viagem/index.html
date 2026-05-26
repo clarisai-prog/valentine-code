@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mockup Viagem — Experiência Fluida (Scroll)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;600;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Poppins', sans-serif; background: #0D2E4C; }
+  .font-display { font-family: 'Playfair Display', serif; }
+  .font-hand { font-family: 'Dancing Script', cursive; }
+
+  /* Scroll snap container */
+  .snap-container { scroll-snap-type: y mandatory; overflow-y: scroll; height: 100vh; }
+  .snap-section { scroll-snap-align: start; min-height: 100vh; position: relative; }
+
+  /* Partículas */
+  .particle { position: fixed; width: 3px; height: 3px; border-radius: 50%; pointer-events: none; z-index: 0; }
+  .particle { animation: float 8s ease-in-out infinite; opacity: 0; }
+  .particle:nth-child(1) { left: 10%; top: 20%; animation-delay: 0s; background: #F4C56A; }
+  .particle:nth-child(2) { left: 30%; top: 60%; animation-delay: 2s; background: #2E9E94; }
+  .particle:nth-child(3) { left: 70%; top: 30%; animation-delay: 4s; background: #F5EDD6; }
+  .particle:nth-child(4) { left: 85%; top: 70%; animation-delay: 1s; background: #F4C56A; }
+  .particle:nth-child(5) { left: 50%; top: 10%; animation-delay: 3s; background: #2E9E94; }
+  .particle:nth-child(6) { left: 20%; top: 80%; animation-delay: 5s; background: #F4C56A; }
+  .particle:nth-child(7) { left: 60%; top: 50%; animation-delay: 6s; background: #F5EDD6; }
+
+  @keyframes float { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 15% { opacity: 0.6; } 85% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-100px) scale(1); } }
+
+  /* Animações base (sem delay, serão ativadas por Intersection Observer) */
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  @keyframes slideFromLeft { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideFromRight { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes compassSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } }
+  @keyframes stampDrop { 0% { opacity: 0; transform: translateY(-30px) rotate(-15deg); } 100% { opacity: 1; transform: translateY(0) rotate(-5deg); } }
+  @keyframes roadGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes scrollBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+
+  .anim { opacity: 0; }
+  .anim.visible { animation-fill-mode: forwards; }
+  .anim-fadeInUp.visible { animation: fadeInUp 0.8s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+  .anim-fadeIn.visible { animation: fadeIn 1s ease-out forwards; }
+  .anim-scaleIn.visible { animation: scaleIn 1s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+  .anim-slideLeft.visible { animation: slideFromLeft 1s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+  .anim-slideRight.visible { animation: slideFromRight 1s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+  .anim-d1 { animation-delay: 0.1s; }
+  .anim-d2 { animation-delay: 0.25s; }
+  .anim-d3 { animation-delay: 0.45s; }
+  .anim-d4 { animation-delay: 0.7s; }
+  .anim-d5 { animation-delay: 1.0s; }
+
+  /* Dots */
+  .dot { width: 6px; height: 6px; border-radius: 50%; transition: all 0.4s; background: rgba(245,237,214,0.2); }
+  .dot.active { background: #F4C56A !important; box-shadow: 0 0 8px #F4C56A; transform: scale(1.3); }
+  .dot.past { background: rgba(244,197,106,0.5); }
+
+  /* Scroll indicator */
+  .scroll-hint { animation: scrollBounce 2s ease-in-out infinite; }
+
+  /* Card styles */
+  .card-viagem { background: rgba(27,79,114,0.5); border: 1px solid rgba(46,158,148,0.25); border-radius: 12px; backdrop-filter: blur(6px); }
+
+  /* Hide scrollbar */
+  .snap-container::-webkit-scrollbar { display: none; }
+  .snap-container { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="text-[#F5EDD6] m-0 p-0 overflow-hidden">
+
+<!-- Partículas globais -->
+<div class="fixed inset-0 pointer-events-none z-0">
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div>
+</div>
+
+<!-- Dot Progress (fixed) -->
+<div id="dot-bar" class="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 py-3 px-4 transition-all" style="background: linear-gradient(to bottom, rgba(13,46,76,0.8), transparent);">
+  <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+</div>
+
+<!-- ═══ CONTAINER COM SCROLL SNAP ═══ -->
+<div class="snap-container" id="container">
+
+  <!-- T01 — ABERTURA -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="0">
+    <div class="z-10 w-full max-w-sm text-center space-y-8">
+      <div class="anim anim-fadeIn relative mx-auto w-32 h-32">
+        <svg viewBox="0 0 100 100" class="w-full h-full" style="animation: compassSpin 12s linear infinite;">
+          <circle cx="50" cy="50" r="45" fill="none" stroke="#F4C56A" stroke-width="1.5" opacity="0.6"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#2E9E94" stroke-width="0.5" opacity="0.4"/>
+          <path d="M50 12 L55 40 L50 35 L45 40 Z" fill="#F4C56A"/>
+          <path d="M50 88 L55 60 L50 65 L45 60 Z" fill="#2E9E94" opacity="0.5"/>
+          <text x="50" y="25" text-anchor="middle" fill="#F5EDD6" font-size="8" font-family="Poppins" opacity="0.7">N</text>
+        </svg>
+      </div>
+      <div class="space-y-3">
+        <p class="anim anim-fadeInUp text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Rota Iniciada</p>
+        <h1 class="anim anim-fadeInUp anim-d1 font-display text-3xl leading-snug" style="text-shadow: 0 2px 20px rgba(0,0,0,0.3);">
+          A aventura de vocês<br>começou antes de<br>vocês perceberem
+        </h1>
+        <p class="anim anim-fadeIn anim-d2 text-sm text-[#F5EDD6]/60 leading-relaxed">
+          Cada memória é uma parada.<br>Cada foto, um cartão-postal.
+        </p>
+      </div>
+      <div class="anim anim-scaleIn anim-d3 inline-block px-5 py-2 rounded-full border border-[#F4C56A]/30 text-sm">
+        Para: <span class="text-[#F4C56A] font-semibold">Maria</span>
+      </div>
+      <div class="anim anim-fadeInUp anim-d4 pt-4">
+        <div class="scroll-hint flex flex-col items-center gap-2 text-[#F5EDD6]/40 text-xs">
+          <span>Rolar para explorar</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- T02 — CARTA (Envelope) -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A253D);" data-idx="1">
+    <div class="z-10 w-full max-w-sm space-y-6">
+      <p class="anim anim-fadeIn text-center text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Cartão Postal</p>
+      <div class="anim anim-scaleIn card-viagem p-6 space-y-4 relative overflow-hidden">
+        <div class="absolute top-4 right-4 anim anim-stampDrop anim-d2" style="animation: stampDrop 0.6s cubic-bezier(0.19,1,0.22,1) 0.5s forwards; opacity:0;">
+          <div class="w-14 h-18 border-2 border-[#F4C56A]/40 rounded-sm flex items-center justify-center" style="background: rgba(244,197,106,0.1);">
+            <span class="text-xl">✈️</span>
+          </div>
+        </div>
+        <div class="space-y-1 border-b border-[#F4C56A]/20 pb-3">
+          <p class="text-xs text-[#F5EDD6]/50">DE: João</p>
+          <p class="text-xs text-[#F5EDD6]/50">PARA: Maria</p>
+          <p class="font-hand text-lg text-[#F4C56A]">Querida Maria,</p>
+        </div>
+        <p class="text-sm leading-relaxed text-[#F5EDD6]/80">
+          Quando eu te conheci, não sabia que estávamos embarcando na viagem mais importante da minha vida. Cada dia com você é um novo destino.
+        </p>
+        <p class="text-xs text-[#F5EDD6]/40 italic">— Com carinho, João</p>
+      </div>
+      <div class="anim anim-fadeInUp anim-d3 flex justify-center">
+        <div class="scroll-hint text-[#F5EDD6]/40">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- T03 — CONTADOR -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="2">
+    <div class="z-10 w-full max-w-sm text-center space-y-8">
+      <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Rota Percorrida</p>
+      <div class="space-y-6">
+        <div class="anim anim-scaleIn">
+          <p class="font-display text-6xl text-[#F4C56A]" style="text-shadow: 0 0 30px rgba(244,197,106,0.2);">847</p>
+          <p class="text-sm text-[#F5EDD6]/50 mt-1">dias de jornada juntos</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3 anim anim-fadeInUp anim-d1">
+          <div class="card-viagem p-3 text-center"><p class="text-2xl font-display text-[#2E9E94]">12</p><p class="text-[10px] text-[#F5EDD6]/40">cidades</p></div>
+          <div class="card-viagem p-3 text-center"><p class="text-2xl font-display text-[#2E9E94]">3</p><p class="text-[10px] text-[#F5EDD6]/40">países</p></div>
+          <div class="card-viagem p-3 text-center"><p class="text-2xl font-display text-[#F4C56A]">∞</p><p class="text-[10px] text-[#F5EDD6]/40">memórias</p></div>
+        </div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d2 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T04 — PLAYLIST -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A253D);" data-idx="3">
+    <div class="z-10 w-full max-w-sm space-y-6">
+      <p class="anim anim-fadeIn text-center text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Trilha da Viagem</p>
+      <div class="anim anim-scaleIn rounded-xl overflow-hidden card-viagem">
+        <div class="p-4 flex items-center gap-4">
+          <div class="w-14 h-14 rounded-lg flex items-center justify-center text-xl" style="background: linear-gradient(135deg, #2E9E94, #F4C56A);">🎵</div>
+          <div class="flex-1 min-w-0"><p class="font-bold text-sm">Nossa Playlist</p><p class="text-xs text-[#F5EDD6]/50">12 faixas · 48 min</p></div>
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background: #F4C56A; color: #0D2E4C;">▶</div>
+        </div>
+        <div class="px-4 pb-3"><div class="h-1 rounded-full bg-white/10"><div class="h-full rounded-full bg-[#F4C56A]" style="width: 35%;"></div></div></div>
+      </div>
+      <div class="space-y-2 anim anim-fadeInUp anim-d1">
+        <div class="flex items-center gap-3 p-3 rounded-lg card-viagem">
+          <span class="text-[#F4C56A] text-xs">▶</span>
+          <div class="flex-1"><p class="text-sm font-medium">Come Away With Me</p><p class="text-xs text-[#F5EDD6]/40">Norah Jones</p></div>
+          <span class="text-xs text-[#F5EDD6]/30">3:37</span>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-lg card-viagem">
+          <span class="text-[#F5EDD6]/20 text-xs">▶</span>
+          <div class="flex-1"><p class="text-sm font-medium">Vienna</p><p class="text-xs text-[#F5EDD6]/40">Billy Joel</p></div>
+          <span class="text-xs text-[#F5EDD6]/30">3:33</span>
+        </div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d2 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T05 — GALERIA -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="4">
+    <div class="z-10 w-full max-w-sm space-y-6">
+      <p class="anim anim-fadeIn text-center text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Cartões-Postais</p>
+      <div class="grid grid-cols-2 gap-3 anim anim-scaleIn">
+        <div class="rounded-lg overflow-hidden aspect-[4/5] relative" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);"><div class="absolute inset-0 flex items-center justify-center text-4xl">🏖️</div><p class="absolute bottom-2 left-2 text-[10px] text-[#F5EDD6]/60">Praia, 2023</p></div>
+        <div class="rounded-lg overflow-hidden aspect-[4/5] relative" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);"><div class="absolute inset-0 flex items-center justify-center text-4xl">🏔️</div><p class="absolute bottom-2 left-2 text-[10px] text-[#F5EDD6]/60">Serra, 2024</p></div>
+        <div class="rounded-lg overflow-hidden aspect-[4/5] relative" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);"><div class="absolute inset-0 flex items-center justify-center text-4xl">🌅</div><p class="absolute bottom-2 left-2 text-[10px] text-[#F5EDD6]/60">Por do sol</p></div>
+        <div class="rounded-lg overflow-hidden aspect-[4/5] relative" style="background: linear-gradient(135deg, #1B4F72, #0D2E4C);"><div class="absolute inset-0 flex items-center justify-center text-4xl">✈️</div><p class="absolute bottom-2 left-2 text-[10px] text-[#F5EDD6]/60">Aeroporto</p></div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d1 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T06 — FLIP CARDS -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A253D);" data-idx="5">
+    <div class="z-10 w-full max-w-sm space-y-6">
+      <p class="anim anim-fadeIn text-center text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Postais do Coração</p>
+      <p class="anim anim-fadeIn anim-d1 text-center text-sm text-[#F5EDD6]/50">Toque para descobrir</p>
+      <div class="space-y-3 anim anim-fadeInUp anim-d2">
+        <div class="card-viagem p-4 rounded-lg" style="transform: perspective(800px) rotateY(-3deg);">
+          <p class="text-xs text-[#F4C56A] mb-1">O que aprendemos na viagem</p>
+          <p class="text-sm leading-relaxed">Que o melhor lugar do mundo é ao lado de quem a gente ama.</p>
+        </div>
+        <div class="card-viagem p-4 rounded-lg" style="transform: perspective(800px) rotateY(3deg);">
+          <p class="text-xs text-[#2E9E94] mb-1">Dica de viagem</p>
+          <p class="text-sm leading-relaxed">Sempre deixe espaço na mala para memórias inesperadas.</p>
+        </div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d3 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T07 — LINHA DO TEMPO -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="6">
+    <div class="z-10 w-full max-w-sm space-y-6">
+      <p class="anim anim-fadeIn text-center text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Mapa da Nossa Jornada</p>
+      <div class="relative pl-6 space-y-6 anim anim-fadeInUp anim-d1">
+        <div class="absolute left-2 top-2 bottom-2 w-px bg-[#F4C56A]/20"></div>
+        <div class="relative">
+          <div class="absolute -left-4 top-1 w-2 h-2 rounded-full bg-[#F4C56A]"></div>
+          <p class="text-xs text-[#F4C56A]">12.06.2023</p>
+          <p class="text-sm font-medium">O primeiro encontro</p>
+          <p class="text-xs text-[#F5EDD6]/40">Café da esquina, chuva de verão</p>
+        </div>
+        <div class="relative">
+          <div class="absolute -left-4 top-1 w-2 h-2 rounded-full bg-[#2E9E94]"></div>
+          <p class="text-xs text-[#2E9E94]">15.08.2023</p>
+          <p class="text-sm font-medium">Primeira viagem juntos</p>
+          <p class="text-xs text-[#F5EDD6]/40">Praia do Rosa, SC</p>
+        </div>
+        <div class="relative">
+          <div class="absolute -left-4 top-1 w-2 h-2 rounded-full bg-[#F4C56A]"></div>
+          <p class="text-xs text-[#F4C56A]">Hoje</p>
+          <p class="text-sm font-medium">Essa história continua...</p>
+        </div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d2 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T08 — MODO DESTINO -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A253D);" data-idx="7">
+    <div class="z-10 w-full max-w-sm text-center space-y-8">
+      <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Destino em Comum</p>
+      <div class="flex justify-center gap-6 anim anim-scaleIn anim-d1">
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 rounded-full border-2 border-[#2E9E94] flex items-center justify-center text-3xl" style="background: rgba(46,158,148,0.1); box-shadow: 0 0 20px rgba(46,158,148,0.2);">👦🏻</div>
+          <p class="text-xs text-[#2E9E94]">João<br><span class="text-[#F5EDD6]/40">Áries</span></p>
+        </div>
+        <div class="flex flex-col items-center justify-center">
+          <p class="font-display text-3xl text-[#F4C56A]">94%</p>
+          <p class="text-[10px] text-[#F5EDD6]/40">SINERGIA</p>
+        </div>
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 rounded-full border-2 border-[#F4C56A] flex items-center justify-center text-3xl" style="background: rgba(244,197,106,0.1); box-shadow: 0 0 20px rgba(244,197,106,0.2);">👧🏻</div>
+          <p class="text-xs text-[#F4C56A]">Maria<br><span class="text-[#F5EDD6]/40">Libra</span></p>
+        </div>
+      </div>
+      <p class="anim anim-fadeIn anim-d2 text-sm text-[#F5EDD6]/60">Destinos que se cruzaram por um propósito.</p>
+      <div class="anim anim-fadeInUp anim-d3 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T09 — MAPA ESTRELAS -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="8">
+    <div class="z-10 w-full max-w-sm text-center space-y-8">
+      <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">O Céu daquela Noite</p>
+      <div class="relative h-56 rounded-xl overflow-hidden anim anim-scaleIn anim-d1" style="background: linear-gradient(to bottom, #0B1B2D, #0D2E4C); border: 1px solid rgba(244,197,106,0.15);">
+        <div class="absolute inset-0">
+          <div class="absolute w-1.5 h-1.5 rounded-full bg-[#F4C56A]" style="left: 30%; top: 25%; box-shadow: 0 0 6px #F4C56A;"></div>
+          <div class="absolute w-1 h-1 rounded-full bg-[#F5EDD6]" style="left: 55%; top: 20%; box-shadow: 0 0 4px #F5EDD6;"></div>
+          <div class="absolute w-1.5 h-1.5 rounded-full bg-[#2E9E94]" style="left: 70%; top: 35%; box-shadow: 0 0 6px #2E9E94;"></div>
+          <div class="absolute w-1 h-1 rounded-full bg-[#F5EDD6]" style="left: 40%; top: 50%; opacity: 0.6;"></div>
+          <div class="absolute w-1.5 h-1.5 rounded-full bg-[#F4C56A]" style="left: 60%; top: 55%; box-shadow: 0 0 6px #F4C56A;"></div>
+          <div class="absolute w-1 h-1 rounded-full bg-[#F5EDD6]" style="left: 25%; top: 60%; opacity: 0.4;"></div>
+          <svg class="absolute inset-0 w-full h-full"><line x1="30%" y1="25%" x2="55%" y2="20%" stroke="rgba(244,197,106,0.15)" stroke-width="1"/><line x1="55%" y1="20%" x2="70%" y2="35%" stroke="rgba(46,158,148,0.15)" stroke-width="1"/><line x1="40%" y1="50%" x2="60%" y2="55%" stroke="rgba(244,197,106,0.1)" stroke-width="1"/></svg>
+        </div>
+        <div class="absolute inset-0 flex items-center justify-center"><div class="text-center"><p class="font-display text-2xl text-[#F4C56A]">12.06</p><p class="text-xs text-[#F5EDD6]/50">2023 · 22:47</p></div></div>
+      </div>
+      <p class="anim anim-fadeIn anim-d2 text-sm text-[#F5EDD6]/60 leading-relaxed">As estrelas brilhavam diferente na noite em que vocês se encontraram.</p>
+      <div class="anim anim-fadeInUp anim-d3 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T10 — JOGO -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A253D);" data-idx="9">
+    <div class="z-10 w-full max-w-sm text-center space-y-6">
+      <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Próxima Parada</p>
+      <div class="rounded-xl p-5 anim anim-scaleIn anim-d1 card-viagem">
+        <p class="text-sm font-medium mb-3">Que memória é essa?</p>
+        <div class="h-32 rounded-lg mb-4 flex items-center justify-center relative overflow-hidden" style="background: linear-gradient(to bottom, #0B1B2D, #0D2E4C);">
+          <div class="text-4xl">🏖️</div>
+          <div class="absolute bottom-2 right-2 text-[10px] text-[#F5EDD6]/30">Dica: Primeira viagem</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="py-3 rounded-lg text-sm transition active:scale-95 card-viagem hover:border-[#F4C56A]/50">Praia do Rosa</button>
+          <button class="py-3 rounded-lg text-sm transition active:scale-95 card-viagem hover:border-[#F4C56A]/50">Jericoacoara</button>
+        </div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d2 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T11 — PROPOSTA -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" data-idx="10">
+    <div class="z-10 w-full max-w-sm text-center space-y-8">
+      <div class="space-y-3">
+        <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">Próxima Parada</p>
+        <h1 class="anim anim-fadeInUp anim-d1 font-display text-2xl leading-snug" style="text-shadow: 0 2px 20px rgba(0,0,0,0.3);">
+          João tem um convite<br>para você:
+        </h1>
+        <p class="anim anim-fadeIn anim-d2 text-base text-[#F5EDD6]/80 leading-relaxed">
+          Quer embarcar comigo<br>na maior aventura<br>de todas?
+        </p>
+      </div>
+      <div class="space-y-3 anim anim-fadeInUp anim-d3">
+        <button class="w-full py-4 rounded-xl font-semibold text-white transition active:scale-95" style="background: linear-gradient(135deg, #2E9E94, #1B4F72); box-shadow: 0 8px 30px rgba(46,158,148,0.3);">Sim — Bora viajar juntos</button>
+        <button class="w-full py-3 rounded-xl text-sm text-[#F5EDD6]/30 transition active:scale-95 border border-white/5">Ainda guardando a resposta</button>
+      </div>
+      <div class="anim anim-fadeInUp anim-d4 flex justify-center scroll-hint text-[#F5EDD6]/40">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- T12 — FINAL -->
+  <section class="snap-section flex flex-col items-center justify-center px-6 py-16 relative" style="background: linear-gradient(to bottom, #0D2E4C, #0A1F33);" data-idx="11">
+    <div class="z-10 w-full max-w-sm text-center space-y-10">
+      <div class="space-y-3">
+        <p class="anim anim-fadeIn text-xs tracking-[0.3em] uppercase text-[#F4C56A]">A Jornada Continua</p>
+        <h1 class="anim anim-fadeInUp anim-d1 font-display text-3xl leading-snug" style="text-shadow: 0 2px 20px rgba(0,0,0,0.3);">
+          Essa foi só mais<br>uma parada
+        </h1>
+        <p class="anim anim-fadeIn anim-d2 text-sm text-[#F5EDD6]/60 leading-relaxed">
+          O destino final de vocês<br>ainda está sendo escrito.<br>E cada página é incrível.
+        </p>
+      </div>
+      <div class="anim anim-scaleIn anim-d2 card-viagem p-5 space-y-3">
+        <p class="text-center text-xs tracking-widest text-[#F4C56A]">ROTA COMPLETA</p>
+        <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/60">Dias juntos</span><span class="text-[#F4C56A] font-semibold">847</span></div>
+        <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/60">Cidades</span><span class="text-[#F4C56A] font-semibold">12</span></div>
+        <div class="flex justify-between text-sm"><span class="text-[#F5EDD6]/60">Memórias</span><span class="text-[#F4C56A] font-semibold">∞</span></div>
+      </div>
+      <div class="anim anim-fadeInUp anim-d3">
+        <p class="font-hand text-xl text-[#F4C56A]">João ♥ Maria</p>
+        <p class="text-[10px] text-[#F5EDD6]/30 mt-2">Obrigado por fazer parte dessa história</p>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /snap-container -->
+
+<script>
+  const container = document.getElementById('container');
+  const sections = document.querySelectorAll('.snap-section');
+  const dots = document.querySelectorAll('.dot');
+
+  // Intersection Observer para animações
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const anims = entry.target.querySelectorAll('.anim');
+        anims.forEach(el => el.classList.add('visible'));
+      }
+    });
+  }, { root: container, threshold: 0.4 });
+
+  sections.forEach(s => observer.observe(s));
+
+  // Update dots on scroll
+  container.addEventListener('scroll', () => {
+    const h = container.clientHeight;
+    let current = 0;
+    sections.forEach((s, i) => {
+      const rect = s.getBoundingClientRect();
+      if (rect.top <= h * 0.5) current = i;
+    });
+    dots.forEach((d, i) => {
+      d.classList.remove('active', 'past');
+      if (i === current) d.classList.add('active');
+      else if (i < current) d.classList.add('past');
+    });
+  });
+
+  // Trigger first section animations
+  setTimeout(() => {
+    const first = sections[0].querySelectorAll('.anim');
+    first.forEach(el => el.classList.add('visible'));
+  }, 300);
+</script>
+
+</body>
+</html>

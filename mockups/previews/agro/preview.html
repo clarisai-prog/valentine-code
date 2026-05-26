@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Preview — Agro & Sertanejo — AmOri · Iteração 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Lora:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:#FDF8F2;color:#2A1208;font-family:'Lora',Georgia,serif;line-height:1.7;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+body::-webkit-scrollbar{width:0;}
+
+:root{
+  --p:#C8882A;--s:#8B5E3C;--a:#D4922E;--n:#9B7651;
+  --bg:#FDF8F2;--bg2:#F5EDE0;--bg3:#FFFAF5;
+  --fg:#2A1208;--fg2:#7B5632;--fg3:#B08058;
+  --bdr:rgba(200,136,42,.3);--bdr2:rgba(139,94,60,.12);
+  --red:#C23B3B;
+}
+
+#progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#8B3A0A,#C8882A,#F2D5A0);z-index:999;transition:width .1s linear;box-shadow:0 0 8px rgba(200,136,42,.5);}
+
+.r{opacity:0;transform:translateY(36px);transition:opacity 1s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1);}
+.r.v{opacity:1;transform:none;}
+.r.d1{transition-delay:.12s;}.r.d2{transition-delay:.26s;}.r.d3{transition-delay:.42s;}.r.d4{transition-delay:.58s;}.r.d5{transition-delay:.74s;}
+
+.sec{position:relative;z-index:1;min-height:90vh;display:flex;align-items:center;justify-content:center;padding:100px 24px;overflow:hidden;}
+.sec--full{min-height:100vh;padding:80px 24px;}
+.sec--alt{background:var(--bg2);}
+.inner{width:100%;max-width:680px;}
+.inner--wide{max-width:920px;}
+
+/* ── CAP com linha que se expande ── */
+.cap{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.28em;text-transform:uppercase;color:var(--p);display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;}
+.cap::before,.cap::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--bdr));transform:scaleX(0);transform-origin:right;transition:transform .8s cubic-bezier(.22,1,.36,1) .3s;}
+.cap::after{background:linear-gradient(90deg,var(--bdr),transparent);transform-origin:left;}
+.cap.v::before,.cap.v::after{transform:scaleX(1);}
+
+.h1{font-family:'Rye',Georgia,serif;font-size:clamp(3rem,9vw,6.5rem);line-height:1.05;color:#2A1208;}
+.h2{font-family:'Rye',Georgia,serif;font-size:clamp(1.8rem,5vw,3rem);line-height:1.1;color:#2A1208;}
+.h3{font-family:'Rye',Georgia,serif;font-size:1.3rem;color:#2A1208;}
+.quote{font-family:'Dancing Script',cursive;font-size:clamp(1.4rem,3.5vw,2rem);color:var(--p);line-height:1.45;}
+.body{font-size:1rem;color:#5C3D22;line-height:1.85;}
+.small{font-size:.78rem;color:var(--fg2);font-style:italic;}
+.label{font-size:.6rem;letter-spacing:.25em;text-transform:uppercase;color:var(--fg3);}
+
+.ico{width:3.2rem;height:3.2rem;display:flex;align-items:center;justify-content:center;color:var(--p);margin:0 auto 1.5rem;opacity:.85;}
+.ico svg{width:100%;height:100%;}
+.line{width:48px;height:1px;background:var(--p);margin:1.25rem auto;opacity:.45;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.9rem 2rem;border-radius:.35rem;font-family:'Lora',serif;font-size:.9rem;cursor:pointer;transition:all .3s cubic-bezier(.22,1,.36,1);}
+.btn--primary{background:var(--p);color:#fff;border:none;box-shadow:0 6px 28px rgba(200,136,42,.35);}
+.btn--primary:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(200,136,42,.45);}
+.btn--ghost{background:transparent;color:var(--p);border:1px solid var(--bdr);}
+.btn--ghost:hover{background:rgba(200,136,42,.06);transform:translateY(-2px);}
+
+.card{background:#fff;border:1px solid var(--bdr2);border-radius:.5rem;padding:1.75rem;box-shadow:0 2px 16px rgba(139,94,60,.06);transition:box-shadow .3s,transform .3s;}
+.card:hover{box-shadow:0 6px 24px rgba(139,94,60,.1);transform:translateY(-2px);}
+.card--warm{background:rgba(200,136,42,.07);border:1px solid var(--bdr);}
+.card--wood{background:#FFF8EE;border:1px solid rgba(200,136,42,.28);border-radius:.35rem;padding:2rem 1.75rem;position:relative;box-shadow:0 4px 24px rgba(139,94,60,.08);overflow:hidden;}
+.card--wood::before{content:'';position:absolute;inset:0;border-radius:.35rem;background:repeating-linear-gradient(90deg,transparent,transparent 18px,rgba(200,136,42,.025) 18px,rgba(200,136,42,.025) 19px);pointer-events:none;}
+
+/* ── Shimmer on card--wood ── */
+@keyframes shimmer{0%{left:-100%;}100%{left:200%;}}
+.card--wood::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);animation:shimmer 4s ease-in-out infinite;pointer-events:none;}
+
+/* ── HERO ── */
+.hero{background:#1a0e05;}
+.hero .h1{color:#fff;}
+.hero .quote{color:#F2D5A0;}
+.hero .small{color:rgba(255,255,255,.5);}
+.hero .label{color:rgba(255,255,255,.35);}
+.hero .cap{color:rgba(200,136,42,.7);}
+.hero .ico{color:rgba(200,136,42,.9);}
+.hero .btn--ghost{color:#F2D5A0;border-color:rgba(200,136,42,.28);}
+.hero .btn--ghost:hover{background:rgba(200,136,42,.08);}
+
+@keyframes sunset{
+  0%,100%{background:radial-gradient(ellipse at 50% 120%,#C8882A 0%,#8B3A0A 30%,#1C1008 65%);}
+  40%{background:radial-gradient(ellipse at 50% 110%,#F2A843 0%,#C8882A 22%,#5C2810 50%,#1C1008 75%);}
+  70%{background:radial-gradient(ellipse at 50% 115%,#E09030 0%,#9B4A12 28%,#2A1208 58%,#1C1008 80%);}
+}
+.sunset-bg{position:absolute;inset:0;animation:sunset 8s ease-in-out infinite;opacity:.9;}
+
+@keyframes sway1{0%,100%{transform:rotate(-4deg) translateX(0);}50%{transform:rotate(3deg) translateX(3px);}}
+@keyframes sway2{0%,100%{transform:rotate(3deg) translateX(0);}50%{transform:rotate(-4deg) translateX(-3px);}}
+@keyframes sway3{0%,100%{transform:rotate(-2deg) translateX(0);}50%{transform:rotate(5deg) translateX(4px);}}
+.wheat-field{position:absolute;bottom:0;left:0;right:0;height:160px;display:flex;align-items:flex-end;justify-content:space-around;padding:0 4px;pointer-events:none;}
+.stalk{transform-origin:bottom center;}
+.stalk:nth-child(3n+1){animation:sway1 3s ease-in-out infinite;}
+.stalk:nth-child(3n+2){animation:sway2 3.4s ease-in-out infinite .4s;}
+.stalk:nth-child(3n){animation:sway3 2.8s ease-in-out infinite .7s;}
+
+@keyframes dust{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.5);}20%{opacity:.55;}80%{opacity:.25;}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1.2);}}
+.particle{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--a);animation:dust var(--d,6s) ease-in-out var(--dl,0s) infinite;}
+.particle--long{width:6px;height:1.5px;border-radius:1px;}
+
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.ticker-wrap{overflow:hidden;width:100%;border-top:1px solid var(--bdr);border-bottom:1px solid var(--bdr);padding:.6rem 0;background:var(--bg2);cursor:default;}
+.ticker-wrap:hover .ticker-track{animation-play-state:paused;}
+.ticker-track{display:flex;width:max-content;animation:ticker 28s linear infinite;}
+.ticker-item{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--n);padding:0 2rem;white-space:nowrap;transition:color .2s;}
+.ticker-item:hover{color:var(--p);}
+.ticker-dot{color:var(--p);padding:0 .5rem;}
+
+.parallax-scene{position:absolute;inset:0;overflow:hidden;}
+.layer{position:absolute;left:0;right:0;}
+.layer--sky{top:0;height:60%;background:linear-gradient(to bottom,#0e0704,#1C1008);}
+.layer--horizon{bottom:30%;height:40%;background:linear-gradient(to bottom,transparent,rgba(74,46,26,.4));}
+.layer--ground{bottom:0;height:35%;background:linear-gradient(to top,#120a04,transparent);}
+
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.float{animation:float 5s ease-in-out infinite;}
+
+.modao{font-family:'Lora',serif;font-size:.9rem;line-height:1.9;color:#5C3D22;}
+.modao-header{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--n);border-bottom:1px solid var(--bdr2);padding-bottom:1rem;margin-bottom:1.5rem;display:grid;grid-template-columns:1fr auto;gap:.5rem;}
+.modao-refrao{border-left:2px solid var(--p);padding-left:1.25rem;margin:1.5rem 0;font-style:italic;color:var(--fg2);}
+.modao-assina{font-family:'Dancing Script',cursive;font-size:1.6rem;color:var(--p);text-align:right;margin-top:1.5rem;}
+
+/* ── Estações com tilt 3D ── */
+.estacoes{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:1.5rem;}
+.estacao{background:#fff;border:1px solid var(--bdr2);border-radius:.5rem;padding:1.25rem;transition:border-color .3s,box-shadow .3s;box-shadow:0 1px 8px rgba(139,94,60,.05);cursor:pointer;will-change:transform;}
+.estacao:hover{border-color:var(--bdr);box-shadow:0 8px 24px rgba(139,94,60,.12);}
+.estacao.active{border-color:var(--p);background:rgba(200,136,42,.05);}
+.estacao-icon{color:var(--p);margin-bottom:.75rem;}
+.estacao-name{font-family:'Rye',serif;font-size:.95rem;color:#2A1208;margin-bottom:.3rem;}
+.estacao-val{font-family:'JetBrains Mono',monospace;font-size:1.6rem;font-weight:700;color:var(--p);}
+.estacao-unit{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--fg3);margin-top:.2rem;}
+
+/* ── Polaroid com tilt 3D ── */
+.polaroid-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem;margin-top:1.5rem;}
+.polaroid{background:#fff;border:1px solid rgba(139,94,60,.15);border-bottom-width:4px;border-bottom-color:rgba(139,94,60,.2);padding:.75rem .75rem 1.5rem;transform:rotate(var(--rot,0deg));transition:box-shadow .4s;box-shadow:0 4px 16px rgba(139,94,60,.1);will-change:transform;cursor:pointer;}
+.polaroid-img{width:100%;aspect-ratio:1;overflow:hidden;margin-bottom:.75rem;position:relative;}
+.polaroid-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.22,1,.36,1);}
+.polaroid:hover .polaroid-img img{transform:scale(1.06);}
+.polaroid-img::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 4px);pointer-events:none;}
+.polaroid-caption{font-family:'Dancing Script',cursive;font-size:.95rem;color:#5C3D22;text-align:center;}
+.polaroid-date{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--fg3);text-align:center;margin-top:.2rem;letter-spacing:.08em;}
+
+/* ── Flip cards ── */
+.flip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.5rem;perspective:1000px;}
+.flip-card{height:220px;cursor:pointer;}
+.flip-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.19,1,.22,1);}
+.flip-card:hover .flip-inner,.flip-card.flipped .flip-inner{transform:rotateY(180deg);}
+.flip-face,.flip-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.25rem;text-align:center;}
+.flip-face{background:#FFF8EE;border:1px solid rgba(139,94,60,.18);box-shadow:0 2px 12px rgba(139,94,60,.08);}
+.flip-back{background:var(--p);border:1px solid var(--p);transform:rotateY(180deg);box-shadow:0 4px 20px rgba(200,136,42,.3);}
+.flip-plant{color:var(--p);margin-bottom:.75rem;}
+.flip-title{font-family:'Rye',serif;font-size:.85rem;color:#2A1208;}
+.flip-wisdom{font-family:'Lora',serif;font-size:.78rem;font-style:italic;color:#fff;line-height:1.55;}
+.flip-hint{font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-top:.75rem;}
+
+/* ── Timeline (estações) ── */
+.timeline-seasons{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:1.5rem;}
+.season-col{border-top:2px solid var(--bdr2);padding-top:1.25rem;transition:border-color .3s,transform .3s;cursor:pointer;}
+.season-col:hover{border-top-color:var(--p);transform:translateY(-3px);}
+.season-col.active{border-top-color:var(--p);}
+.season-label{font-family:'Rye',serif;font-size:.78rem;color:var(--p);margin-bottom:.75rem;}
+.season-events{display:flex;flex-direction:column;gap:.6rem;}
+.season-event{font-size:.72rem;color:var(--fg2);line-height:1.45;padding-left:.75rem;border-left:1px solid var(--bdr2);transition:border-color .2s,color .2s;}
+.season-col.active .season-event{color:var(--fg);border-left-color:var(--bdr);}
+
+/* ── Ferramentas ── */
+.ferramenta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:1.5rem;}
+.ferramenta{background:#fff;border:1px solid var(--bdr2);border-radius:.5rem;padding:1.25rem;transition:all .3s;box-shadow:0 1px 8px rgba(139,94,60,.05);}
+.ferramenta:not(.locked):hover{border-color:var(--bdr);transform:translateY(-3px);box-shadow:0 8px 24px rgba(139,94,60,.12);}
+.ferramenta.locked{opacity:.4;}
+.ferramenta-icon{color:var(--p);margin-bottom:.6rem;}
+.ferramenta-name{font-family:'Rye',serif;font-size:.85rem;color:#2A1208;margin-bottom:.3rem;}
+.ferramenta-desc{font-size:.72rem;color:var(--fg2);line-height:1.5;font-style:italic;}
+.ferramenta-pct{font-family:'JetBrains Mono',monospace;font-size:1.2rem;color:var(--p);margin-top:.5rem;}
+.ferramenta-bar{height:3px;background:var(--bdr2);border-radius:2px;margin-top:.35rem;overflow:hidden;}
+.ferramenta-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#C87020,var(--p));border-radius:2px;transition:width 1.4s cubic-bezier(.22,1,.36,1);}
+
+/* ── Mapa estrelas ── */
+.estrelas-map{position:relative;width:100%;max-width:380px;height:220px;margin:2rem auto;border:1px solid rgba(200,136,42,.2);border-radius:.75rem;overflow:hidden;background:#080306;cursor:crosshair;}
+.estrela{position:absolute;border-radius:50%;background:#F2D5A0;}
+@keyframes twinkle{0%,100%{opacity:.15;}50%{opacity:1;}}
+.estrela{animation:twinkle var(--d,3s) ease-in-out var(--dl,0s) infinite;}
+.ferradura-label{position:absolute;font-family:'Rye',serif;font-size:.65rem;color:var(--p);opacity:.8;letter-spacing:.1em;}
+
+/* ── Playlist / tracks ── */
+.track{display:flex;align-items:center;gap:1rem;padding:.85rem .5rem;border-bottom:1px solid var(--bdr2);border-radius:.35rem;transition:background .2s;cursor:pointer;}
+.track:last-child{border-bottom:none;}
+.track:hover{background:rgba(200,136,42,.05);}
+.track-num{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--fg3);width:1.2rem;flex-shrink:0;}
+.track-title{flex:1;font-size:.85rem;font-style:italic;color:#2A1208;}
+.track-momento{font-size:.62rem;color:var(--n);letter-spacing:.08em;}
+.track-bar{flex:1;height:2px;border-radius:1px;background:var(--bdr2);overflow:hidden;}
+.track-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#C87020,var(--p));border-radius:1px;transition:width 1.2s cubic-bezier(.22,1,.36,1);}
+.track-dur{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--fg3);flex-shrink:0;}
+
+/* ── Waveform animado (track ativa) ── */
+.waveform{display:flex;align-items:center;gap:2px;height:14px;flex-shrink:0;}
+.waveform span{display:block;width:2.5px;background:var(--p);border-radius:2px;animation:wave var(--d,.5s) ease-in-out infinite alternate;}
+@keyframes wave{from{height:3px;}to{height:12px;}}
+
+/* ── Proposta ── */
+@keyframes glow-pulse{0%,100%{filter:drop-shadow(0 0 12px rgba(200,136,42,.3));}50%{filter:drop-shadow(0 0 30px rgba(200,136,42,.65));}}
+@keyframes ring-bounce{0%,100%{transform:translateY(0) scale(1);}40%{transform:translateY(-8px) scale(1.05);}60%{transform:translateY(-4px) scale(1.02);}}
+.proposta-ring{width:7rem;height:7rem;color:var(--p);margin:0 auto 2rem;display:block;animation:glow-pulse 3s ease-in-out infinite;}
+.proposta-ring:hover{animation:ring-bounce .6s cubic-bezier(.22,1,.36,1),glow-pulse 3s ease-in-out infinite;}
+.modao-proposta{font-family:'Lora',serif;font-size:.88rem;line-height:2;color:#5C3D22;max-width:420px;margin:0 auto;text-align:center;}
+.modao-proposta em{font-family:'Dancing Script',cursive;font-size:1.1rem;color:var(--p);font-style:normal;}
+.btn-laco{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;max-width:300px;margin:2rem auto 0;padding:1.1rem 2rem;background:var(--p);color:#fff;font-family:'Rye',serif;font-size:1rem;border:none;border-radius:.35rem;cursor:pointer;box-shadow:0 8px 32px rgba(200,136,42,.4);transition:all .3s cubic-bezier(.22,1,.36,1);letter-spacing:.04em;}
+.btn-laco:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 14px 40px rgba(200,136,42,.5);}
+.btn-laco:active{transform:scale(.97);}
+
+@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-4px) rotate(-.8deg);}40%{transform:translateX(4px) rotate(.8deg);}60%{transform:translateX(-3px);}80%{transform:translateX(3px);}}
+.btn-touro{display:block;text-align:center;margin-top:.85rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--fg3);cursor:pointer;letter-spacing:.06em;transition:color .2s;}
+.btn-touro:hover{color:var(--s);animation:shake .35s ease-in-out;}
+
+/* ── Final / badges ── */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:2rem 0;}
+.stat{border-top:1px solid var(--bdr);padding-top:1rem;text-align:center;}
+.stat-num{font-family:'Rye',serif;font-size:1.8rem;color:var(--p);}
+.stat-label{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--fg3);margin-top:.25rem;}
+
+@keyframes badge-pop{0%{transform:scale(0) rotate(-12deg);opacity:0;}55%{transform:scale(1.18) rotate(3deg);opacity:1;}100%{transform:scale(1) rotate(0);opacity:1;}}
+.conquista{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .85rem;border-radius:1rem;background:rgba(200,136,42,.08);color:var(--p);border:1px solid var(--bdr);font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.06em;margin:.2rem;opacity:0;}
+.conquista.popped{animation:badge-pop .55s cubic-bezier(.22,1,.36,1) forwards;}
+
+/* ── Confetti ── */
+.confetti-piece{position:fixed;pointer-events:none;z-index:9999;border-radius:2px;}
+
+/* ── Floating western deco stickers ── */
+.deco{position:absolute;pointer-events:none;opacity:.09;color:var(--s);}
+.deco svg{width:100%;height:100%;}
+@keyframes deco-float{0%,100%{transform:translateY(0) rotate(var(--dr,0deg));}50%{transform:translateY(-8px) rotate(calc(var(--dr,0deg) + 3deg));}}
+.deco--anim{animation:deco-float 6s ease-in-out infinite;}
+
+/* ── Watercolor blob ── */
+.wc-blob{position:absolute;border-radius:50%;pointer-events:none;filter:blur(60px);}
+
+/* ── P.S. note (kraft) ── */
+.ps-note{position:relative;background:#F5E9C8;border:1px solid rgba(139,94,60,.28);border-radius:.3rem;padding:1.25rem 1.5rem;margin-top:1.25rem;font-family:'Dancing Script',cursive;font-size:1.15rem;color:#5C3D22;line-height:1.7;box-shadow:2px 3px 14px rgba(139,94,60,.12),inset 0 0 0 1px rgba(255,255,255,.5);}
+.ps-note::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:18px;height:12px;background:rgba(200,136,42,.35);border-radius:2px 2px 0 0;}
+.ps-note .ps-heart{display:inline-block;color:var(--red);margin:0 .15rem;}
+.gingham-heart{display:block;margin:0 auto 1rem;opacity:.6;}
+
+/* ── Western badge stamp ── */
+.era-badge{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:120px;border:2px solid rgba(200,136,42,.55);border-radius:50%;position:relative;background:transparent;margin:0 auto 1.5rem;}
+.era-badge::before{content:'';position:absolute;inset:5px;border:1px dashed rgba(200,136,42,.3);border-radius:50%;}
+.era-badge-text{font-family:'JetBrains Mono',monospace;font-size:.42rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(200,136,42,.8);text-align:center;line-height:1.5;}
+.era-badge-main{font-family:'Rye',serif;font-size:.72rem;color:rgba(200,136,42,.95);text-align:center;line-height:1.2;}
+.era-badge-star{color:rgba(200,136,42,.7);margin:2px 0;}
+
+/* ── Couple line art ── */
+.couple-wrap{display:flex;justify-content:center;margin:2rem 0 1.5rem;opacity:.82;}
+
+/* ── Gramophone icon section ── */
+.gramophone-deco{position:absolute;right:-1rem;bottom:-1rem;opacity:.07;pointer-events:none;}
+
+/* ── Lasso heart ── */
+.lasso-accent{display:block;margin:1rem auto;opacity:.35;}
+
+/* ── Approval bar ── */
+#approval{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#FFF8EE;border:1px solid rgba(200,136,42,.3);border-radius:2rem;padding:.85rem 1.6rem;display:flex;align-items:center;gap:1.25rem;z-index:998;box-shadow:0 8px 32px rgba(139,94,60,.14);white-space:nowrap;}
+.a-dot{width:7px;height:7px;border-radius:50%;background:var(--p);flex-shrink:0;animation:float 2s ease-in-out infinite;}
+.a-text{font-size:.7rem;color:#5C3D22;}
+.a-btn{padding:.45rem 1rem;border-radius:1.5rem;border:1px solid rgba(139,94,60,.2);background:transparent;color:#7B5632;font-size:.7rem;cursor:pointer;font-family:'Lora',serif;transition:background .2s;}
+.a-btn:hover{background:rgba(139,94,60,.05);}
+.a-aprovar{padding:.45rem 1.2rem;border-radius:1.5rem;border:none;background:var(--p);color:#fff;font-size:.7rem;font-weight:600;cursor:pointer;font-family:'Lora',serif;box-shadow:0 3px 12px rgba(200,136,42,.35);transition:all .2s;}
+.a-aprovar:hover{opacity:.85;transform:scale(1.04);}
+</style>
+</head>
+<body>
+
+<div id="progress-bar" style="width:0%"></div>
+
+<!-- ── 00 DESBLOQUEIO (hero escuro) ── -->
+<section class="sec sec--full hero" style="padding:0;min-height:100vh;" id="hero-sec">
+  <div style="position:absolute;inset:0;background-image:url('https://picsum.photos/seed/wheatfield-br/1400/900');background-size:cover;background-position:center 60%;opacity:.35;z-index:0;"></div>
+  <div class="parallax-scene" style="z-index:1;">
+    <div class="layer layer--sky"></div>
+    <div class="sunset-bg"></div>
+    <div class="layer layer--horizon"></div>
+    <div class="layer layer--ground"></div>
+  </div>
+  <div class="particle" style="left:15%;bottom:40%;--d:7s;--dl:.3s;--dx:60px;--dy:-120px;--rot:200deg;"></div>
+  <div class="particle particle--long" style="left:30%;bottom:35%;--d:9s;--dl:1.2s;--dx:-40px;--dy:-90px;--rot:140deg;opacity:.4;"></div>
+  <div class="particle" style="left:55%;bottom:45%;--d:6s;--dl:2.1s;--dx:80px;--dy:-110px;--rot:260deg;width:2px;height:2px;"></div>
+  <div class="particle particle--long" style="left:70%;bottom:38%;--d:8s;--dl:.7s;--dx:-55px;--dy:-95px;--rot:100deg;"></div>
+  <div class="particle" style="left:82%;bottom:42%;--d:7.5s;--dl:1.8s;--dx:45px;--dy:-130px;--rot:310deg;"></div>
+  <div class="particle" style="left:42%;bottom:50%;--d:10s;--dl:3s;--dx:-70px;--dy:-80px;--rot:170deg;width:2px;height:2px;opacity:.3;"></div>
+  <div class="wheat-field" id="wheat-hero">
+    <svg class="stalk" width="22" height="120" viewBox="0 0 22 120"><line x1="11" y1="120" x2="11" y2="20" stroke="#C8882A" stroke-width="1.2"/><ellipse cx="7" cy="40" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 40)"/><ellipse cx="15" cy="40" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 40)"/><ellipse cx="7" cy="55" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 55)"/><ellipse cx="15" cy="55" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 55)"/></svg>
+    <svg class="stalk" width="18" height="95" viewBox="0 0 18 95" style="opacity:.75"><line x1="9" y1="95" x2="9" y2="15" stroke="#F2D5A0" stroke-width="1"/><ellipse cx="5" cy="30" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(-28 5 30)"/><ellipse cx="13" cy="30" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(28 13 30)"/><ellipse cx="5" cy="43" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(-28 5 43)"/><ellipse cx="13" cy="43" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(28 13 43)"/></svg>
+    <svg class="stalk" width="22" height="130" viewBox="0 0 22 130"><line x1="11" y1="130" x2="11" y2="22" stroke="#C8882A" stroke-width="1.3"/><ellipse cx="7" cy="44" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 44)"/><ellipse cx="15" cy="44" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 44)"/><ellipse cx="6" cy="60" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 6 60)"/><ellipse cx="16" cy="60" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 16 60)"/></svg>
+    <svg class="stalk" width="16" height="88" viewBox="0 0 16 88" style="opacity:.6"><line x1="8" y1="88" x2="8" y2="12" stroke="#8B6B4A" stroke-width="1"/><ellipse cx="4" cy="26" rx="5.5" ry="2.2" fill="none" stroke="#8B6B4A" stroke-width=".8" transform="rotate(-28 4 26)"/><ellipse cx="12" cy="26" rx="5.5" ry="2.2" fill="none" stroke="#8B6B4A" stroke-width=".8" transform="rotate(28 12 26)"/></svg>
+    <svg class="stalk" width="22" height="115" viewBox="0 0 22 115"><line x1="11" y1="115" x2="11" y2="20" stroke="#C8882A" stroke-width="1.2"/><ellipse cx="7" cy="38" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 38)"/><ellipse cx="15" cy="38" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 38)"/><ellipse cx="6" cy="53" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 6 53)"/><ellipse cx="16" cy="53" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 16 53)"/></svg>
+    <svg class="stalk" width="18" height="100" viewBox="0 0 18 100" style="opacity:.8"><line x1="9" y1="100" x2="9" y2="18" stroke="#F2D5A0" stroke-width="1"/><ellipse cx="5" cy="34" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(-28 5 34)"/><ellipse cx="13" cy="34" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(28 13 34)"/></svg>
+    <svg class="stalk" width="22" height="125" viewBox="0 0 22 125"><line x1="11" y1="125" x2="11" y2="20" stroke="#C8882A" stroke-width="1.2"/><ellipse cx="7" cy="40" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 40)"/><ellipse cx="15" cy="40" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 40)"/><ellipse cx="6" cy="56" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 6 56)"/><ellipse cx="16" cy="56" rx="7" ry="3" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 16 56)"/></svg>
+    <svg class="stalk" width="18" height="96" viewBox="0 0 18 96" style="opacity:.7"><line x1="9" y1="96" x2="9" y2="16" stroke="#F2D5A0" stroke-width="1"/><ellipse cx="5" cy="31" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(-28 5 31)"/><ellipse cx="13" cy="31" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(28 13 31)"/></svg>
+  </div>
+  <!-- Deco horseshoe top-left — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco deco--anim" style="top:12%;left:4%;width:70px;height:70px;--dr:-15deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M251.188 28.538c-202.97 2.955-190.282 230.2-126.782 409.47-14.678 9.41-17.29 6.385-15.75 17.062 1.105 7.65 12.483 23.233 17.563 25.844s9.372 2.85 17.03 2.343 60.337-8.77 49.22-22.625c-48-67.4-126.572-365.46 63.53-374.062 190.102 8.603 111.53 306.66 63.53 374.062-11.117 13.855 41.562 22.117 49.22 22.625s11.95.267 17.03-2.343 16.46-18.194 17.564-25.844c1.54-10.678-1.072-7.65-15.75-17.063 63.5-179.27 76.187-406.514-126.78-409.469-1.6-.023-3.19-.005-4.814 0-1.625-.004-3.214-.023-4.813 0zm-45.625 22.157c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm100.875 0c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zM135.594 109.32c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm240.812 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm-266.844 96c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm292.875 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zM118.22 307.82c6.902 0 12.5 5.596 12.5 12.5s-5.598 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.595-12.5 12.5-12.5zm275.56 0c6.905 0 12.5 5.596 12.5 12.5s-5.595 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.598-12.5 12.5-12.5zm-254.936 84.062c6.903 0 12.5 5.597 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.596-12.5 12.5-12.5zm234.312 0c6.904 0 12.5 5.597 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.597-12.5 12.5-12.5z"/></svg>
+  </div>
+  <!-- Deco law-star top-right — game-icons.net/lorc CC BY 3.0 -->
+  <div class="deco" style="top:15%;right:5%;width:55px;height:55px;opacity:.07;--dr:12deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M308.53 22.844c-14.72-.147-28.23 9.623-32.217 24.5-3.06 11.418.25 23.036 7.75 31.093l-61.407 60.938-84.156-22.22c2.312-10.624-.677-22.176-8.938-30.436-12.907-12.91-33.842-12.91-46.75 0-12.907 12.906-12.907 33.84 0 46.75 8.48 8.477 20.43 11.377 31.282 8.718l22.062 83.687-61.812 62.313c-8.058-7.5-19.645-10.81-31.063-7.75-17.63 4.724-28.098 22.836-23.374 40.468 4.725 17.632 22.837 28.1 40.47 23.375 11.736-3.144 20.293-12.234 23.312-23.155l84.124 22.906 23 84.47c-10.784 3.093-19.728 11.592-22.843 23.22-4.726 17.63 5.71 35.743 23.343 40.467 17.63 4.725 35.775-5.71 40.5-23.343 3.096-11.556-.338-23.34-8.032-31.406l62.22-61.75 84.22 22.218c-2.797 10.937.063 23.033 8.624 31.594 12.907 12.907 33.842 12.907 46.75 0 12.907-12.907 12.907-33.843 0-46.75-8.342-8.342-20.04-11.284-30.75-8.844l-22.344-84.72 60.844-61.31c8.068 7.714 19.835 11.13 31.406 8.03 17.632-4.724 28.1-22.837 23.375-40.47-4.725-17.63-22.837-28.098-40.47-23.374-11.247 3.015-19.574 11.5-22.905 21.813l-83.906-22.844-22.78-83.593c10.447-3.265 19.05-11.643 22.092-23 4.725-17.63-5.743-35.744-23.375-40.468a32.965 32.965 0 0 0-8.25-1.126zM234.814 152.78c-24.536 11.362-44.05 33.124-51.594 61.282-13.5 50.382 16.4 102.157 66.78 115.657 38.656 10.357 78.18-4.8 100.563-35.19-19.542 47.778-72.017 74.68-123.188 60.97-55.507-14.873-88.467-71.93-73.594-127.438 10.673-39.826 43.08-68.017 81.032-75.28z"/></svg>
+  </div>
+  <div class="inner" style="text-align:center;position:relative;z-index:2;padding-bottom:180px;">
+    <div style="position:absolute;top:-2rem;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:.52rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.2);white-space:nowrap;">AmOri · Preview · Agro & Sertanejo · Iter. 6</div>
+    <!-- Era badge -->
+    <div class="r era-badge" style="border-color:rgba(200,136,42,.4);margin-bottom:1rem;">
+      <div class="era-badge-text">In My</div>
+      <div class="era-badge-main">Cowboy<br>Romance</div>
+      <div class="era-badge-star"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+      <div class="era-badge-text">Era</div>
+    </div>
+    <div class="r ico float">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="22" width="32" height="22" rx="2.5"/>
+        <path d="M16,22 L16,14 C16,9 22,5 28,8 C31.5,9.5 33,13 33,14"/>
+        <circle cx="24" cy="34" r="2.5" fill="currentColor" stroke="none"/>
+        <line x1="24" y1="36.5" x2="24" y2="40"/>
+      </svg>
+    </div>
+    <p class="r label" style="color:rgba(200,136,42,.7);margin-bottom:1rem;">Desbloqueio</p>
+    <h1 class="r d1 h1">O Sol<br>tá baixando.</h1>
+    <div class="r d2 line"></div>
+    <p class="r d2 quote" style="font-size:1.2rem;margin:.75rem auto 1.5rem;max-width:400px;">"Essa história merece ser contada com o pé na terra"</p>
+    <div class="r d3">
+      <button class="btn btn--ghost" style="margin:0 auto;">
+        <svg width="14" height="14" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="22" width="32" height="22" rx="2"/><circle cx="24" cy="34" r="2.5" fill="currentColor" stroke="none"/></svg>
+        Abrir meu presente
+      </button>
+    </div>
+    <div class="r d4" style="margin-top:4rem;opacity:.3;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="animation:float 2.5s ease-in-out infinite;display:block;margin:0 auto;color:#fff;"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER (pausa no hover) -->
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <span class="ticker-item">Primavera</span><span class="ticker-dot">·</span><span class="ticker-item">Verão</span><span class="ticker-dot">·</span><span class="ticker-item">Outono</span><span class="ticker-dot">·</span><span class="ticker-item">Inverno</span><span class="ticker-dot">·</span><span class="ticker-item">Safra</span><span class="ticker-dot">·</span><span class="ticker-item">Colheita</span><span class="ticker-dot">·</span><span class="ticker-item">Laço</span><span class="ticker-dot">·</span><span class="ticker-item">Campo</span><span class="ticker-dot">·</span><span class="ticker-item">Viola</span><span class="ticker-dot">·</span><span class="ticker-item">Modão</span><span class="ticker-dot">·</span><span class="ticker-item">Amor Raiz</span><span class="ticker-dot">·</span><span class="ticker-item">Chimarrão</span><span class="ticker-dot">·</span><span class="ticker-item">Rodeio</span><span class="ticker-dot">·</span><span class="ticker-item">Ferradura</span><span class="ticker-dot">·</span>
+    <span class="ticker-item">Primavera</span><span class="ticker-dot">·</span><span class="ticker-item">Verão</span><span class="ticker-dot">·</span><span class="ticker-item">Outono</span><span class="ticker-dot">·</span><span class="ticker-item">Inverno</span><span class="ticker-dot">·</span><span class="ticker-item">Safra</span><span class="ticker-dot">·</span><span class="ticker-item">Colheita</span><span class="ticker-dot">·</span><span class="ticker-item">Laço</span><span class="ticker-dot">·</span><span class="ticker-item">Campo</span><span class="ticker-dot">·</span><span class="ticker-item">Viola</span><span class="ticker-dot">·</span><span class="ticker-item">Modão</span><span class="ticker-dot">·</span><span class="ticker-item">Amor Raiz</span><span class="ticker-dot">·</span><span class="ticker-item">Chimarrão</span><span class="ticker-dot">·</span><span class="ticker-item">Rodeio</span><span class="ticker-dot">·</span><span class="ticker-item">Ferradura</span><span class="ticker-dot">·</span>
+  </div>
+</div>
+
+<!-- 01 ABERTURA -->
+<section class="sec" style="text-align:center;background:var(--bg);position:relative;overflow:hidden;">
+  <!-- Watercolor blob -->
+  <div class="wc-blob" style="width:320px;height:320px;background:rgba(200,136,42,.08);top:-80px;right:-80px;"></div>
+  <div class="wc-blob" style="width:200px;height:200px;background:rgba(194,59,59,.05);bottom:-60px;left:-60px;"></div>
+  <!-- Floating hat — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco deco--anim" style="bottom:8%;right:4%;width:80px;height:80px;--dr:8deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M199.117 111.268c-2.435.007-4.816.524-7.117 1.675-18.365 9.194-38.59 129.65-50.16 164.987 45.64 13.262 87.106 16.556 115.314 16.425 28.21-.13 68.652-3.635 112.97-16.49C358.53 242.48 338.34 122.123 320 112.943c-21.065-10.53-48.73 31.998-64 32-13.6.002-37.05-33.734-56.883-33.675zM224 160c11.53 40.5 9.107 74.724 0 96-9.107 21.276-32 11.235-32 0 25.333-6.927 26.21-35.5 32-96zm64 0c5.79 60.5 6.667 89.073 32 96 0 11.235-22.893 21.276-32 0s-11.53-55.5 0-96zM46.79 263.127c-17.5.4-24.138 17.83-14.79 40.873 11.088 30.345 58.972 96.774 112 96 24.103-.352 31.438-15.483 112-16 80.562-.517 87.88 15.648 112 16 53.017.774 100.907-65.655 112-96 13.006-32.066-4.934-53.25-40.016-32.84-21.85 11.926-44.06 17.898-65.984 24.48-.02 0-.044.024-.064.024v-.006c-45.8 13.756-87.924 17.486-116.754 17.615-28.83.13-72.027-3.357-119.145-17.548-21.897-6.618-44.09-12.59-66.027-24.565-9.866-5.74-18.374-8.19-25.22-8.033z"/></svg>
+  </div>
+  <div class="inner">
+    <p class="r cap">— 01 — Abertura</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24,40 C16,34 6,24 6,14 C6,8 11,4 16,4 C19,4 22,6 24,10 C26,6 29,4 32,4 C37,4 42,8 42,14 C42,24 32,34 24,40Z"/></svg>
+    </div>
+    <h2 class="r d1 h1" style="font-size:clamp(3.5rem,10vw,7rem);">Lucas.</h2>
+    <div class="r d2 line"></div>
+    <p class="r d2 quote">"Essa história tem raiz,<br>tem chão... e tem muito amor."</p>
+    <p class="r d3 small" style="margin-top:1rem;">— Ori, seu guia nesta jornada</p>
+    <div class="r d4" style="margin-top:2rem;"><button class="btn btn--ghost" style="margin:0 auto;">Abrir meu universo ↓</button></div>
+  </div>
+</section>
+
+<!-- 02 CARTA -->
+<section class="sec sec--alt" style="position:relative;overflow:hidden;">
+  <!-- Deco slipknot/lasso top-left — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco" style="top:5%;left:2%;width:90px;height:90px;opacity:.08;--dr:-10deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M237 23v113.1l38 5.6V23h-38zm-34.5 126.2c-.3.2-.7.8-1.3 2C200 154 199 159 199 164c0 5 1 10 2.2 12.8.6 1.3 1.2 2 1.4 2.2h.1l106.8 15.8c.3-.2.7-.8 1.3-2C312 190 313 185 313 180c0-5-1-10-2.2-12.8-.6-1.3-1.2-2-1.4-2.2h-.1l-106.8-15.8zm0 48c-.3.2-.7.8-1.3 2C200 202 199 207 199 212c0 5 1 10 2.2 12.8.6 1.3 1.2 2 1.4 2.2h.1l106.8 15.8c.3-.2.7-.8 1.3-2C312 238 313 233 313 228c0-5-1-10-2.2-12.8-.6-1.3-1.2-2-1.4-2.2h-.1l-106.8-15.8zm3.1 48.4c-5.2 6.5-10.5 13.3-15.9 20.6-26.3 35.8-54.3 79.4-47.5 122.6 4.2 26.7 19.5 51.4 39.8 70.4 20.2 19 46.1 32.8 74 32.8s53.8-13.8 74-32.8c20.3-19 35.6-43.7 39.8-70.4 6.8-43.2-21.2-86.8-47.5-122.6-1.7-2.4-3.4-4.6-5.1-6.9-2.2 1.1-4.7 1.7-7.2 1.7h-.7l-42.2-6.3c7.7 8.9 16.6 19.7 26.2 32.8 24.3 33.2 44.3 74.6 40.9 95.7-2.6 16.2-13.6 35.5-28.8 49.8-15.2 14.2-33.9 23-49.4 23s-34.2-8.8-49.4-23c-15.2-14.3-26.2-33.6-28.8-49.8-3.4-21.1 16.6-62.5 40.9-95.7 10.6-14.5 20.4-26.3 28.7-35.7l-41.8-6.2z"/></svg>
+  </div>
+  <!-- Gingham heart small accent -->
+  <div class="deco" style="bottom:6%;right:3%;width:60px;height:60px;opacity:.1;">
+    <svg viewBox="0 0 60 60" fill="none"><defs><pattern id="gingham" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="4" fill="#C23B3B" opacity=".4"/><rect x="4" y="4" width="4" height="4" fill="#C23B3B" opacity=".4"/></pattern></defs><path d="M30,52 C22,44 8,34 8,22 C8,14 14,8 22,8 C25,8 28,10 30,14 C32,10 35,8 38,8 C46,8 52,14 52,22 C52,34 38,44 30,52Z" fill="url(#gingham)"/></svg>
+  </div>
+  <div class="inner">
+    <p class="r cap">— 02 — Modão do Coração</p>
+    <div class="r d1 ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="40" height="30" rx="2"/><path d="M4,14 L24,27 L44,14"/></svg>
+    </div>
+    <div class="r d1 card--wood">
+      <div class="modao-header">
+        <div><div class="label" style="margin-bottom:.3rem;">Música</div><div style="font-family:'Rye',serif;font-size:.88rem;color:#2A1208;">Ana & Lucas</div></div>
+        <div style="text-align:right;"><div class="label" style="margin-bottom:.3rem;">Compositor</div><div style="font-size:.8rem;color:var(--fg2);font-style:italic;">Ana</div></div>
+        <div style="grid-column:span 2;"><div class="label" style="margin-bottom:.3rem;">Ritmo</div><div style="font-size:.8rem;color:var(--fg2);font-style:italic;">Amor raiz, compasso 4/4</div></div>
+      </div>
+      <div class="modao body" style="margin-bottom:1rem;">"Isso saiu do coração, igual modão que fica na cabeça pra sempre."</div>
+      <div class="r d2 modao body"><p>Tem história que começa sem aviso, sem palco, sem plateia. A nossa foi assim — no meio de um fim de tarde qualquer, com o sol descendo devagar e a gente nem percebendo o que tava começando.</p></div>
+      <div class="r d3 modao-refrao">"Amor de verdade não precisa de redes sociais<br>Só precisa de chuva, de terra e de fé."</div>
+      <p class="r d3 modao body" style="margin-top:.75rem;">Cada dia que passa é uma nova estação plantada. E eu plantei tudo com você.</p>
+      <div class="r d4 modao-assina">Com amor, Ana</div>
+    </div>
+    <!-- P.S. nota kraft -->
+    <div class="r d5 ps-note" style="max-width:380px;margin:1.25rem auto 0;text-align:center;">
+      <svg class="gingham-heart" width="36" height="36" viewBox="0 0 60 60" fill="none"><defs><pattern id="gh2" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="4" fill="#C23B3B" opacity=".5"/><rect x="4" y="4" width="4" height="4" fill="#C23B3B" opacity=".5"/></pattern></defs><path d="M30,52 C22,44 8,34 8,22 C8,14 14,8 22,8 C25,8 28,10 30,14 C32,10 35,8 38,8 C46,8 52,14 52,22 C52,34 38,44 30,52Z" fill="url(#gh2)" stroke="#C23B3B" stroke-width="1.2" opacity=".85"/></svg>
+      P.S. <span class="ps-heart">♥</span> Eu te amo mais que modão toca na memória.
+    </div>
+    <div class="r d5" style="text-align:center;margin-top:1.25rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 03 CONTADOR -->
+<section class="sec" style="text-align:center;background:var(--bg);" id="sec-contador">
+  <div class="inner">
+    <p class="r cap">— 03 — Tempo de Parceria</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24,4 L24,24 L36,18"/><circle cx="24" cy="24" r="20"/><line x1="24" y1="4" x2="24" y2="8" stroke-width="2.5"/><line x1="24" y1="40" x2="24" y2="44" stroke-width="2.5"/><line x1="4" y1="24" x2="8" y2="24" stroke-width="2.5"/><line x1="40" y1="24" x2="44" y2="24" stroke-width="2.5"/></svg>
+    </div>
+    <div class="r d1 estacoes" id="estacoes-grid">
+      <div class="estacao active" data-tilt>
+        <div class="estacao-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="24" cy="24" r="10"/><line x1="24" y1="4" x2="24" y2="10"/><line x1="24" y1="38" x2="24" y2="44"/><line x1="4" y1="24" x2="10" y2="24"/><line x1="38" y1="24" x2="44" y2="24"/><line x1="10" y1="10" x2="14" y2="14"/><line x1="34" y1="10" x2="38" y2="14"/><line x1="10" y1="38" x2="14" y2="34"/><line x1="34" y1="38" x2="38" y2="34"/></svg></div>
+        <div class="estacao-val" id="estacoes-count">0</div>
+        <div class="estacao-unit">estações de plantio</div>
+        <div class="estacao-name" style="margin-top:.5rem;">Estações</div>
+      </div>
+      <div class="estacao" data-tilt>
+        <div class="estacao-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M28,8 C16,10 8,20 8,30 C8,40 18,44 28,42 C18,38 12,30 16,20 C18,14 22,10 28,8Z"/></svg></div>
+        <div class="estacao-val" id="luas-count">0</div>
+        <div class="estacao-unit">fases da lua</div>
+        <div class="estacao-name" style="margin-top:.5rem;">Luas</div>
+      </div>
+      <div class="estacao" data-tilt>
+        <div class="estacao-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M36,24 C36,14 28,6 18,8 C12,9 8,14 8,20 C6,20 4,22 4,24 C4,28 8,30 12,30 L38,30 C42,30 44,26 42,23 C41,21 38,21 36,24Z"/><line x1="16" y1="36" x2="14" y2="42"/><line x1="24" y1="36" x2="22" y2="42"/><line x1="32" y1="36" x2="30" y2="42"/></svg></div>
+        <div class="estacao-val" id="chuvas-count">0</div>
+        <div class="estacao-unit">chuvas juntos</div>
+        <div class="estacao-name" style="margin-top:.5rem;">Chuvas</div>
+      </div>
+      <div class="estacao" data-tilt>
+        <div class="estacao-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="10" width="38" height="33" rx="2"/><line x1="5" y1="20" x2="43" y2="20"/><line x1="16" y1="6" x2="16" y2="14"/><line x1="32" y1="6" x2="32" y2="14"/></svg></div>
+        <div class="estacao-val" id="days-count">0</div>
+        <div class="estacao-unit">dias de parceria</div>
+        <div class="estacao-name" style="margin-top:.5rem;">Dias</div>
+      </div>
+    </div>
+    <p class="r d3 quote" style="font-size:1.1rem;margin-top:2rem;">"Já faz um tempo que esse laço não se solta mais."</p>
+    <div class="r d4" style="margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 04 PLAYLIST -->
+<section class="sec sec--alt" style="position:relative;overflow:hidden;">
+  <!-- Lantern watermark deco — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco" style="bottom:-2rem;right:-2rem;width:180px;height:180px;opacity:.06;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M256 24c-10.1 0-19.2 1.92-26.7 5.64C221.9 33.35 215 39.72 215 49s6.9 15.65 14.3 19.36c5.2 2.58 11.2 4.27 17.7 5.08v11.28h18V73.44c6.5-.81 12.5-2.5 17.7-5.08C290.1 64.65 297 58.28 297 49s-6.9-15.65-14.3-19.36C275.2 25.92 266.1 24 256 24zm0 18c7.6 0 14.4 1.66 18.6 3.74 3.3 1.63 4.1 2.97 4.3 3.26.1-.1.1-.1.1 0s0 .1-.1 0c-.2.29-1 1.63-4.3 3.26-4.2 2.08-11 3.74-18.6 3.74-7.6 0-14.4-1.66-18.6-3.74-3.3-1.63-4.1-2.97-4.3-3.26-.1.1-.1.1-.1 0s0-.1.1 0c.2-.29 1-1.63 4.3-3.26 4.2-2.08 11-3.74 18.6-3.74zm-40.9 60.7L203.4 152h105.2l-11.7-49.3zm-18.9 1.7c-6.7.3-13.2.8-19.5 1.7-14.9 2.1-28.9 6.4-39.1 16.5-3.1 3.2-3.9 5.8-5.2 9.3-1.3 3.5-2.5 7.7-3.8 12.6-2.4 9.8-4.9 22.6-7.5 37.5-5 29.8-10 67.9-14.1 106.1-4 38.1-7 76.2-7.99 106.1-.51 14.9-.53 27.7.13 37.7.33 5 .82 9.2 1.56 12.9.8 3.7 1.3 6.9 4.9 10.6 7.1 7 15.4 11 24 13.3l6.8-16.9c-6.9-1.5-12.5-4-17.3-8.5-.1-.4-.5-1.1-.8-2.2-.4-2.3-.9-5.9-1.2-10.4-.6-8.9-.6-21.3-.1-35.9 1-29.1 4-67 8-104.9 3.9-37.8 8.9-75.7 13.9-104.9 2.4-14.6 4.9-27.1 7.2-36.1 1.1-4.5 2.2-8.2 3.2-10.7.6-1.8 1.4-3 1.5-3.1 5.9-5.7 15.7-9.4 28.5-11.2 3.9-.6 8.2-1 12.5-1.2zm119.6 0 4.3 18.3c4.4.2 8.6.6 12.6 1.2 12.8 1.8 22.6 5.5 28.5 11.2.1.1.9 1.3 1.5 3.1 1 2.5 2.1 6.2 3.2 10.7 2.3 9 4.8 21.5 7.2 36.1 5 29.2 10 67.1 13.9 104.9 4 37.9 7 75.8 8 104.9.5 14.6.5 27-.1 35.9-.3 4.5-.8 8.1-1.2 10.4-.3 1.1-.7 1.8-.8 2.2-4.8 4.5-10.4 7-17.3 8.5l6.8 16.9c8.6-2.3 16.9-6.3 24-13.3 3.6-3.7 4.1-6.9 4.9-10.6.7-3.7 1.2-7.9 1.6-12.9.6-10 .6-22.8.1-37.7-1-29.9-4-68-8-106.1-4.1-38.2-9.1-76.3-14.1-106.1-2.6-14.9-5.1-27.7-7.5-37.5-1.3-4.9-2.5-9.1-3.8-12.6-1.3-3.5-2.1-6.1-5.2-9.3-10.2-10.1-24.2-14.4-39.1-16.5-6.3-.9-12.9-1.4-19.5-1.7zM213.2 170c-2.9 4.9-11.6 19.8-21.6 41.1 21.9 10.3 43.8 25.6 64.4 42.7 20.7-17.1 42.5-32.4 64.4-42.7-10-21.3-18.7-36.2-21.6-41.1zm-28.8 57.7c-10 24.5-17.6 51.3-15.5 68.2 1 7.7 7.3 19.6 15.1 31 15.6-19.6 35.7-41.2 58.1-61.2-18.9-15.4-38.9-28.9-57.7-38zm143.2 0c-18.8 9.2-38.8 22.6-57.7 38 22.4 20.1 42.5 41.7 58.1 61.2 7.8-11.4 14.1-23.3 15.1-31 2.1-16.9-5.5-43.7-15.5-68.2zM256 277.5c-23.7 21-45.2 44.2-60.7 64.2 7.8 9.4 13.9 15.6 16.5 18.3h88.4c2.6-2.7 8.7-8.9 16.5-18.3-15.5-19.9-37-43.3-60.7-64.2zM225.4 378c2.3 4.8 3.6 9.8 3.6 15 0 5.2-1.3 10.2-3.6 15h61.2c-2.3-4.8-3.6-9.8-3.6-15 0-5.2 1.3-10.2 3.6-15zm-59.3 48-24.8 62h229.4l-24.8-62z"/></svg>
+  </div>
+  <!-- Boots deco top-left — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco deco--anim" style="top:5%;left:3%;width:65px;height:65px;opacity:.08;--dr:-6deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M186.04 28.48a129.5 129.5 0 0 0-5.07.054c-49.926 1.53-75.597 31.9-74.4 57.398.89 18.922 2.416 37.83 4.444 56.733 19.092-4.165 37.502-6.347 55.134-6.797 11.13-.284 21.945.136 32.434 1.166-2.545-36.064-5.777-72.215-8.744-108.45-1.275-.045-2.55-.094-3.797-.105zm21.972 1.466c3.003 36.432 6.283 72.948 8.824 109.553 37.808 6.546 70.754 21.334 97.615 40.987a3378.23 3378.23 0 0 0 17.077-73.777c-9.38 2.87-18.88 7.747-24.04 16.015l-13.88 22.23-2.707-26.065c-3.884-37.403-15.315-58.383-31.798-71.15-13.105-10.15-30.336-15.402-51.09-17.794zm-33.04 123.758a247.963 247.963 0 0 0-3.66.004c-18.41.157-37.85 2.365-58.22 6.947 7.097 57.442 18.488 114.89 30.615 172.664 20.94 1.16 38.01 2.942 54.818 7.325 6.488-61.598 5.21-123.43 1.288-185.515a240.542 240.542 0 0 0-24.842-1.426zm43.08 4.182c3.85 62.53 4.95 125.308-2.007 188.322 13.285 4.984 27.21 11.94 43.518 21.807l2.67 1.617 1.097 2.922c12.882 34.34 25.885 69.15 31.828 104.648 68.924-1.1 149.596 3.353 197.332-3.967-40-52.644-101.235-64.218-147.013-70.672-9.992-.196-18.673.505-31.99 1.596 6.397-6.884 10.99-11.14 16.503-13.43l-54.908-63.407 1.387-4.717c11.695-39.76 22.927-81.474 33.292-123.058-24.73-19.558-55.586-34.706-91.71-41.662zM69.51 279.98l-8.883 26.654c-.452.173-.897.36-1.336.56l-25.136-12.568 12.57 25.137c-.2.438-.388.884-.562 1.336l-26.652 8.88 26.652 8.886c.174.452.362.895.56 1.334l-12.568 25.137L59.29 352.77c.44.2.885.385 1.337.56l8.883 26.65 8.885-26.65c.45-.175.895-.36 1.334-.56l25.135 12.567L92.3 340.2c.074-.166.138-.338.21-.506 17.088 5.487 30.27 8.56 48.287 11.533.157-9.57 2.457-14.43 2.775-17.867-15.31-1.792-29.058-6.342-44.04-10.197l-6.675-2.065c-.173-.45-.36-.897-.558-1.335l12.565-25.137-25.136 12.568c-.44-.2-.884-.387-1.335-.56L69.51 279.98zm0 38.638c6.356 0 11.363 5.007 11.363 11.363 0 6.358-5.007 11.365-11.363 11.365-6.357 0-11.364-5.007-11.364-11.364 0-6.355 5.007-11.362 11.364-11.362zm71.39 32.57c-11.994 19.473-18.548 50.984-24.37 71.516 34.156 6.413 72.87 2.2 100.835 11.896 19.624 6.545 38.616 17.945 57.326 31.65-6.132-27.707-16.43-55.875-27.102-84.362-41.578-24.765-63.012-28.43-106.688-30.7zm-22.96 89.72c5.37 14.482 15.01 27.736 29.4 41.347 10.983 1.942 24.74 1.31 37.1.396 2.596-11.198 7.043-22.792 14.148-33.626-27.144-4.143-53.522-5.665-80.65-8.117z"/></svg>
+  </div>
+  <div class="inner">
+    <p class="r cap">— 04 — Modão do Casal</p>
+    <div class="r ico">
+      <!-- Gramophone icon -->
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="30" rx="10" ry="10"/><ellipse cx="18" cy="30" rx="6" ry="6"/><circle cx="18" cy="30" r="1.5" fill="currentColor" stroke="none"/><path d="M24,24 C28,18 34,13 42,10 L44,14 C36,17 31,22 29,28Z" fill="rgba(200,136,42,.15)"/><path d="M29,28 C32,33 32,39 28,42"/></svg>
+    </div>
+    <h2 class="r d1 h3" style="text-align:center;">A trilha de quem ama no campo.</h2>
+    <div class="r d2 card--wood" style="margin-top:1.5rem;position:relative;overflow:hidden;" id="playlist-card">
+      <div class="track" data-track="1">
+        <div class="track-num">01</div>
+        <div class="waveform"><span style="--d:.5s"></span><span style="--d:.7s"></span><span style="--d:.4s"></span><span style="--d:.8s"></span></div>
+        <div style="flex:1;"><div class="track-title">Alvorada</div><div class="track-momento">amanhecer na fazenda</div></div>
+        <div class="track-bar" data-pct="65"><span></span></div>
+        <div class="track-dur">3:42</div>
+      </div>
+      <div class="track" data-track="2">
+        <div class="track-num">02</div>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--n);flex-shrink:0;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <div style="flex:1;"><div class="track-title" style="color:var(--fg2);">Poeira de Estrada</div><div class="track-momento">viagem no interior</div></div>
+        <div class="track-bar" data-pct="40"><span></span></div>
+        <div class="track-dur">4:18</div>
+      </div>
+      <div class="track" data-track="3">
+        <div class="track-num">03</div>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--n);flex-shrink:0;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <div style="flex:1;"><div class="track-title" style="color:var(--fg2);">No Alpendre</div><div class="track-momento">madrugada do sertão</div></div>
+        <div class="track-bar" data-pct="28"><span></span></div>
+        <div class="track-dur">5:01</div>
+      </div>
+      <div class="track" data-track="4">
+        <div class="track-num">04</div>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--n);flex-shrink:0;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <div style="flex:1;"><div class="track-title" style="color:var(--fg2);">Horizonte Dourado</div><div class="track-momento">pôr do sol na roça</div></div>
+        <div class="track-bar" data-pct="80"><span></span></div>
+        <div class="track-dur">3:55</div>
+      </div>
+    </div>
+    <div class="r d3" style="text-align:center;margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 05 POLAROIDS -->
+<section class="sec" style="background:var(--bg);position:relative;overflow:hidden;">
+  <div class="wc-blob" style="width:280px;height:280px;background:rgba(200,136,42,.07);top:-60px;left:-80px;"></div>
+  <!-- Horseshoe deco — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco deco--anim" style="bottom:6%;right:3%;width:65px;height:65px;--dr:20deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M251.188 28.538c-202.97 2.955-190.282 230.2-126.782 409.47-14.678 9.41-17.29 6.385-15.75 17.062 1.105 7.65 12.483 23.233 17.563 25.844s9.372 2.85 17.03 2.343 60.337-8.77 49.22-22.625c-48-67.4-126.572-365.46 63.53-374.062 190.102 8.603 111.53 306.66 63.53 374.062-11.117 13.855 41.562 22.117 49.22 22.625s11.95.267 17.03-2.343 16.46-18.194 17.564-25.844c1.54-10.678-1.072-7.65-15.75-17.063 63.5-179.27 76.187-406.514-126.78-409.469-1.6-.023-3.19-.005-4.814 0-1.625-.004-3.214-.023-4.813 0zm-45.625 22.157c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm100.875 0c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zM135.594 109.32c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm240.812 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm-266.844 96c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm292.875 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zM118.22 307.82c6.902 0 12.5 5.596 12.5 12.5s-5.598 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.595-12.5 12.5-12.5zm275.56 0c6.905 0 12.5 5.596 12.5 12.5s-5.595 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.598-12.5 12.5-12.5zm-254.936 84.062c6.903 0 12.5 5.597 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.596-12.5 12.5-12.5zm234.312 0c6.904 0 12.5 5.597 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.597-12.5 12.5-12.5z"/></svg>
+  </div>
+  <div class="inner">
+    <p class="r cap">— 05 — Retratos do Campo</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6,36 L6,20 C6,18 8,16 10,16 L14,16 L17,12 L31,12 L34,16 L38,16 C40,16 42,18 42,20 L42,36 C42,38 40,40 38,40 L10,40 C8,40 6,38 6,36Z"/><circle cx="24" cy="28" r="7"/><circle cx="37" cy="19" r="2" fill="currentColor" stroke="none"/></svg>
+    </div>
+    <h2 class="r d1 h3" style="text-align:center;">Retratos da nossa roça.</h2>
+    <div class="r d2 polaroid-grid">
+      <div class="polaroid" style="--rot:-2deg;" data-rot="-2">
+        <div class="polaroid-img"><img src="https://picsum.photos/seed/campo-verde/400/400" alt="Primeiro encontro" loading="lazy"></div>
+        <div class="polaroid-caption">Primeiro encontro</div>
+        <div class="polaroid-date">Registro do dia 01</div>
+      </div>
+      <div class="polaroid" style="--rot:1.5deg;" data-rot="1.5">
+        <div class="polaroid-img"><img src="https://picsum.photos/seed/estrada-sertao/400/400" alt="Na estrada" loading="lazy"></div>
+        <div class="polaroid-caption">Na estrada</div>
+        <div class="polaroid-date">Registro do dia 47</div>
+      </div>
+      <div class="polaroid" style="--rot:1deg;" data-rot="1">
+        <div class="polaroid-img"><img src="https://picsum.photos/seed/alpendre-caipira/400/400" alt="No alpendre" loading="lazy"></div>
+        <div class="polaroid-caption">No alpendre</div>
+        <div class="polaroid-date">Registro do dia 183</div>
+      </div>
+      <div class="polaroid" style="--rot:-1.5deg;" data-rot="-1.5">
+        <div class="polaroid-img"><img src="https://picsum.photos/seed/por-do-sol-campo/400/400" alt="Pôr do sol" loading="lazy"></div>
+        <div class="polaroid-caption">Pôr do sol</div>
+        <div class="polaroid-date">Registro do dia 512</div>
+      </div>
+    </div>
+    <div class="r d3" style="text-align:center;margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 06 FLIP CARDS -->
+<section class="sec sec--alt" style="position:relative;overflow:hidden;">
+  <!-- Playing card suit deco -->
+  <div class="deco" style="top:8%;right:3%;font-size:5rem;font-family:serif;line-height:1;color:var(--red);opacity:.06;">♥</div>
+  <div class="deco" style="bottom:8%;left:3%;font-size:4rem;font-family:serif;line-height:1;opacity:.05;">♠</div>
+  <div class="inner">
+    <p class="r cap">— 06 — Cartas do Campo</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="32" height="28" rx="3"/><rect x="12" y="14" width="32" height="28" rx="3"/></svg>
+    </div>
+    <h2 class="r d1 h3" style="text-align:center;">Sabedoria da roça.</h2>
+    <p class="r d1 small" style="text-align:center;margin-bottom:.5rem;">passe o mouse para virar</p>
+    <div class="r d2 flip-grid">
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face">
+            <div class="flip-plant"><svg width="36" height="36" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M24,44 L24,20"/><path d="M24,30 C18,28 12,22 16,16 C18,13 22,14 24,18"/><path d="M24,26 C30,24 36,18 32,12 C30,9 26,10 24,14"/></svg></div>
+            <div class="flip-title">Mandioca</div><div class="flip-hint">toque para a dica</div>
+          </div>
+          <div class="flip-back"><div class="flip-wisdom">"Amor é como mandioca: demora, mas vale a pena esperar."</div></div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face" style="border-color:rgba(200,136,42,.3);background:rgba(200,136,42,.06);">
+            <div class="flip-plant"><svg width="36" height="36" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="24" cy="18" r="8"/><line x1="24" y1="26" x2="24" y2="44"/><path d="M24,34 C18,32 14,36 16,40"/><path d="M24,38 C30,36 34,40 32,44"/></svg></div>
+            <div class="flip-title">Semente</div><div class="flip-hint">toque para a dica</div>
+          </div>
+          <div class="flip-back"><div class="flip-wisdom">"Quem planta carinho, colhe abraço."</div></div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face">
+            <div class="flip-plant"><svg width="36" height="36" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M24,42 C16,36 6,26 6,16 C6,10 11,6 16,6 C19,6 22,8 24,12 C26,8 29,6 32,6 C37,6 42,10 42,16 C42,26 32,36 24,42Z"/></svg></div>
+            <div class="flip-title">Raiz</div><div class="flip-hint">toque para a dica</div>
+          </div>
+          <div class="flip-back"><div class="flip-wisdom">"Amor de raiz não arranca nem na tempestade."</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="r d3" style="text-align:center;margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 07 LINHA DO TEMPO -->
+<section class="sec" style="background:var(--bg);">
+  <div class="inner--wide inner">
+    <p class="r cap">— 07 — Colheitas do Nosso Amor</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="38" x2="44" y2="38"/><circle cx="10" cy="38" r="3"/><circle cx="24" cy="38" r="3"/><circle cx="38" cy="38" r="3"/><line x1="10" y1="35" x2="10" y2="24"/><line x1="24" y1="35" x2="24" y2="16"/><line x1="38" y1="35" x2="38" y2="24"/><path d="M6,24 L14,24"/><path d="M20,16 L28,16"/><path d="M34,24 L42,24"/></svg>
+    </div>
+    <h2 class="r d1 h3" style="text-align:center;margin-bottom:2rem;">As estações da nossa história.</h2>
+    <div class="r d2 timeline-seasons">
+      <div class="season-col active" onclick="setActiveSeason(this)"><div class="season-label">Primavera</div><div class="season-events"><div class="season-event">O primeiro encontro</div><div class="season-event">Primeira conversa que não quis acabar</div><div class="season-event">A semente plantada</div></div></div>
+      <div class="season-col" onclick="setActiveSeason(this)"><div class="season-label" style="color:var(--n);">Verão</div><div class="season-events"><div class="season-event">Primeiras viagens juntos</div><div class="season-event">Risadas no sol da tarde</div><div class="season-event">A estrada como lar</div></div></div>
+      <div class="season-col" onclick="setActiveSeason(this)"><div class="season-label" style="color:var(--n);">Outono</div><div class="season-events"><div class="season-event">Superações lado a lado</div><div class="season-event">Conversas sérias, laço mais firme</div><div class="season-event">A colheita do que foi plantado</div></div></div>
+      <div class="season-col" onclick="setActiveSeason(this)"><div class="season-label" style="color:var(--n);">Inverno</div><div class="season-events"><div class="season-event">Noites de aconchego</div><div class="season-event">Chimarrão no alpendre</div><div class="season-event">O calor que só você tem</div></div></div>
+    </div>
+    <div class="r d3" style="text-align:center;margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 08 PARCERIA -->
+<section class="sec sec--alt">
+  <div class="inner">
+    <p class="r cap">— 08 — Parceria no Campo</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/><polygon points="24,6 28,22 24,24 20,22" fill="currentColor" stroke="none"/><polygon points="24,42 20,26 24,24 28,26" fill="rgba(200,136,42,0.3)" stroke="currentColor" stroke-width="1"/></svg>
+    </div>
+    <h2 class="r d1 h3" style="text-align:center;">"Vocês formam a melhor dupla de peão."</h2>
+    <div class="r d2 ferramenta-grid">
+      <div class="ferramenta">
+        <div class="ferramenta-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8,40 C8,28 14,18 24,14 C34,18 40,28 40,40Z"/><line x1="24" y1="14" x2="24" y2="8"/><line x1="24" y1="40" x2="24" y2="44"/></svg></div>
+        <div class="ferramenta-name">Parceiro de Lida</div>
+        <div class="ferramenta-desc">Trabalham juntos com o mesmo ritmo</div>
+        <div class="ferramenta-pct">94%</div>
+        <div class="ferramenta-bar" data-pct="94"><span></span></div>
+      </div>
+      <div class="ferramenta">
+        <div class="ferramenta-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><ellipse cx="24" cy="28" rx="14" ry="10"/><path d="M10,28 C10,20 16,14 24,14 C32,14 38,20 38,28"/><line x1="24" y1="14" x2="24" y2="8"/></svg></div>
+        <div class="ferramenta-name">Chimarrão Certo</div>
+        <div class="ferramenta-desc">Mesmo gosto, mesma cuia</div>
+        <div class="ferramenta-pct">88%</div>
+        <div class="ferramenta-bar" data-pct="88"><span></span></div>
+      </div>
+      <div class="ferramenta locked">
+        <div class="ferramenta-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="10" y="22" width="28" height="22" rx="2"/><path d="M16,22 L16,14 C16,9 32,9 32,14 L32,22"/></svg></div>
+        <div class="ferramenta-name">Missão Especial</div>
+        <div class="ferramenta-desc">Complete os desafios para desbloquear</div>
+        <div class="ferramenta-pct" style="color:var(--n);">—</div>
+        <div class="ferramenta-bar" data-pct="0"><span></span></div>
+      </div>
+      <div class="ferramenta locked">
+        <div class="ferramenta-icon"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="10" y="22" width="28" height="22" rx="2"/><path d="M16,22 L16,14 C16,9 32,9 32,14 L32,22"/></svg></div>
+        <div class="ferramenta-name">Carta do Universo</div>
+        <div class="ferramenta-desc">Aguarda ao final da jornada</div>
+        <div class="ferramenta-pct" style="color:var(--n);">—</div>
+        <div class="ferramenta-bar" data-pct="0"><span></span></div>
+      </div>
+    </div>
+    <div class="r d3" style="text-align:center;margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 09 ESTRELAS -->
+<section class="sec" style="text-align:center;background:var(--bg);">
+  <div class="inner">
+    <p class="r cap">— 09 — Estrelas do Sertão</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="11" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="37" cy="8" r="2" fill="currentColor" stroke="none"/><circle cx="24" cy="24" r="3" fill="currentColor" stroke="none"/><circle cx="42" cy="34" r="2" fill="currentColor" stroke="none"/><circle cx="14" cy="40" r="2" fill="currentColor" stroke="none"/><line x1="11" y1="12" x2="24" y2="24" stroke-width="1"/><line x1="37" y1="8" x2="24" y2="24" stroke-width="1"/><line x1="24" y1="24" x2="42" y2="34" stroke-width="1"/><line x1="24" y1="24" x2="14" y2="40" stroke-width="1"/></svg>
+    </div>
+    <h2 class="r d1 h3">"O céu mais bonito é o da roça."</h2>
+    <p class="r d1 small" style="margin:.5rem 0 1.5rem;">Constelações de ferradura, laço e amor — geradas a partir da data do casal.</p>
+    <div class="r d2 estrelas-map" id="star-map">
+      <div class="estrela" style="width:7px;height:7px;top:18%;left:22%;--d:2.8s;--dl:0s;"></div>
+      <div class="estrela" style="width:5px;height:5px;top:12%;left:58%;--d:3.5s;--dl:.4s;"></div>
+      <div class="estrela" style="width:9px;height:9px;top:38%;left:42%;--d:2.4s;--dl:.7s;"></div>
+      <div class="estrela" style="width:5px;height:5px;top:62%;left:66%;--d:4s;--dl:1s;"></div>
+      <div class="estrela" style="width:4px;height:4px;top:68%;left:18%;--d:3.2s;--dl:.3s;"></div>
+      <div class="estrela" style="width:3px;height:3px;top:25%;left:78%;--d:5s;--dl:.9s;background:rgba(242,213,160,.6);"></div>
+      <div class="estrela" style="width:4px;height:4px;top:50%;left:10%;--d:3.8s;--dl:1.4s;"></div>
+      <div class="estrela" style="width:6px;height:6px;top:82%;left:44%;--d:2.6s;--dl:.2s;"></div>
+      <div class="estrela" style="width:3px;height:3px;top:32%;left:88%;--d:4.5s;--dl:.6s;background:rgba(242,213,160,.5);"></div>
+      <div class="estrela" style="width:2px;height:2px;top:75%;left:32%;--d:3s;--dl:1.1s;background:rgba(242,213,160,.4);"></div>
+      <svg style="position:absolute;inset:0;width:100%;height:100%;" viewBox="0 0 380 220" preserveAspectRatio="none">
+        <line x1="84" y1="40" x2="221" y2="26" stroke="rgba(200,136,42,.22)" stroke-width="1"/>
+        <line x1="221" y1="26" x2="160" y2="84" stroke="rgba(200,136,42,.22)" stroke-width="1"/>
+        <line x1="160" y1="84" x2="252" y2="137" stroke="rgba(200,136,42,.22)" stroke-width="1"/>
+        <line x1="160" y1="84" x2="68" y2="150" stroke="rgba(200,136,42,.22)" stroke-width="1"/>
+        <line x1="68" y1="150" x2="167" y2="181" stroke="rgba(200,136,42,.22)" stroke-width="1"/>
+      </svg>
+      <div class="ferradura-label" style="bottom:.6rem;left:.6rem;">Constelação do Laço · 14 jun 2023</div>
+    </div>
+    <div class="r d3" style="margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Continuar ↓</button></div>
+  </div>
+</section>
+
+<!-- 10 JOGO -->
+<section class="sec sec--alt" style="text-align:center;">
+  <div class="inner">
+    <p class="r cap">— 10 — Jogo de Fazenda</p>
+    <div class="r ico">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10,18 C7,18 4,22 4,28 C4,36 10,44 16,44 C18,44 20,42 22,40 L26,40 C28,42 30,44 32,44 C38,44 44,36 44,28 C44,22 41,18 38,18 Z"/><line x1="16" y1="25" x2="22" y2="25"/><line x1="19" y1="22" x2="19" y2="28"/><circle cx="31" cy="25" r="1.5" fill="currentColor" stroke="none"/><circle cx="37" cy="25" r="1.5" fill="currentColor" stroke="none"/></svg>
+    </div>
+    <h2 class="r d1 h2">Plantar e Colher.</h2>
+    <p class="r d1 small" style="max-width:380px;margin:.75rem auto;">Plante sementes = crie memórias. Colha = visualize fotos. Cenários: Roça → Celeiro → Rodeio.</p>
+    <div class="r d2" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2rem;">
+      <div class="card card--warm" style="text-align:center;cursor:pointer;" onclick="unlockNext(this)">
+        <div style="color:var(--p);margin-bottom:.5rem;"><svg width="28" height="28" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M24,44 L24,20"/><path d="M24,30 C18,28 12,22 16,16 C18,13 22,14 24,18"/><path d="M24,26 C30,24 36,18 32,12 C30,9 26,10 24,14"/></svg></div>
+        <div style="font-family:'Rye',serif;font-size:.8rem;color:#2A1208;">01 — Roça</div>
+        <div class="small" style="margin-top:.3rem;">O Primeiro Encontro</div>
+        <div style="margin-top:.75rem;height:3px;background:var(--bdr2);border-radius:2px;overflow:hidden;"><span style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#C87020,var(--p));border-radius:2px;"></span></div>
+      </div>
+      <div class="card" id="jogo-2" style="text-align:center;opacity:.5;cursor:pointer;" onclick="unlockNext(this)">
+        <div style="color:var(--n);margin-bottom:.5rem;"><svg width="28" height="28" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="6" y="20" width="36" height="24" rx="1"/><path d="M3,22 L24,10 L45,22"/><rect x="18" y="30" width="12" height="14" rx="1"/></svg></div>
+        <div style="font-family:'Rye',serif;font-size:.8rem;color:var(--fg2);">02 — Celeiro</div>
+        <div class="small" style="margin-top:.3rem;">A Primeira Estrada</div>
+        <div style="margin-top:.75rem;height:3px;background:var(--bdr2);border-radius:2px;"></div>
+      </div>
+      <div class="card" id="jogo-3" style="text-align:center;opacity:.3;cursor:pointer;">
+        <div style="color:var(--n);margin-bottom:.5rem;"><svg width="28" height="28" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="24" cy="24" r="16"/><path d="M8,14 C12,10 20,6 24,4"/><path d="M40,14 C36,10 28,6 24,4"/><path d="M24,4 L24,8"/></svg></div>
+        <div style="font-family:'Rye',serif;font-size:.8rem;color:var(--fg3);">03 — Rodeio</div>
+        <div class="small" style="margin-top:.3rem;">O Laço Final</div>
+        <div style="margin-top:.75rem;height:3px;background:var(--bdr2);border-radius:2px;"></div>
+      </div>
+    </div>
+    <div class="r d3" style="margin-top:1.5rem;"><button class="btn btn--ghost" style="margin:0 auto;">Plantar agora ↓</button></div>
+  </div>
+</section>
+
+<!-- 11 PROPOSTA -->
+<section class="sec sec--full" style="position:relative;background:linear-gradient(160deg,#FFF8E8 0%,#FDF3DC 50%,#FDF8F2 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:100px 24px;text-align:center;overflow:hidden;">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(200,136,42,.12),transparent 65%);pointer-events:none;"></div>
+  <!-- Watercolor blobs -->
+  <div class="wc-blob" style="width:380px;height:280px;background:rgba(200,136,42,.11);top:-60px;right:-100px;"></div>
+  <div class="wc-blob" style="width:260px;height:260px;background:rgba(194,59,59,.06);bottom:-60px;left:-80px;"></div>
+  <!-- Law-star deco top-right — game-icons.net/lorc CC BY 3.0 -->
+  <div class="deco" style="top:8%;right:6%;width:55px;height:55px;opacity:.1;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M308.53 22.844c-14.72-.147-28.23 9.623-32.217 24.5-3.06 11.418.25 23.036 7.75 31.093l-61.407 60.938-84.156-22.22c2.312-10.624-.677-22.176-8.938-30.436-12.907-12.91-33.842-12.91-46.75 0-12.907 12.906-12.907 33.84 0 46.75 8.48 8.477 20.43 11.377 31.282 8.718l22.062 83.687-61.812 62.313c-8.058-7.5-19.645-10.81-31.063-7.75-17.63 4.724-28.098 22.836-23.374 40.468 4.725 17.632 22.837 28.1 40.47 23.375 11.736-3.144 20.293-12.234 23.312-23.155l84.124 22.906 23 84.47c-10.784 3.093-19.728 11.592-22.843 23.22-4.726 17.63 5.71 35.743 23.343 40.467 17.63 4.725 35.775-5.71 40.5-23.343 3.096-11.556-.338-23.34-8.032-31.406l62.22-61.75 84.22 22.218c-2.797 10.937.063 23.033 8.624 31.594 12.907 12.907 33.842 12.907 46.75 0 12.907-12.907 12.907-33.843 0-46.75-8.342-8.342-20.04-11.284-30.75-8.844l-22.344-84.72 60.844-61.31c8.068 7.714 19.835 11.13 31.406 8.03 17.632-4.724 28.1-22.837 23.375-40.47-4.725-17.63-22.837-28.098-40.47-23.374-11.247 3.015-19.574 11.5-22.905 21.813l-83.906-22.844-22.78-83.593c10.447-3.265 19.05-11.643 22.092-23 4.725-17.63-5.743-35.744-23.375-40.468a32.965 32.965 0 0 0-8.25-1.126zM234.814 152.78c-24.536 11.362-44.05 33.124-51.594 61.282-13.5 50.382 16.4 102.157 66.78 115.657 38.656 10.357 78.18-4.8 100.563-35.19-19.542 47.778-72.017 74.68-123.188 60.97-55.507-14.873-88.467-71.93-73.594-127.438 10.673-39.826 43.08-68.017 81.032-75.28z"/></svg>
+  </div>
+  <!-- Law-star deco bottom-left — game-icons.net/lorc CC BY 3.0 -->
+  <div class="deco" style="bottom:15%;left:4%;width:40px;height:40px;opacity:.07;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M308.53 22.844c-14.72-.147-28.23 9.623-32.217 24.5-3.06 11.418.25 23.036 7.75 31.093l-61.407 60.938-84.156-22.22c2.312-10.624-.677-22.176-8.938-30.436-12.907-12.91-33.842-12.91-46.75 0-12.907 12.906-12.907 33.84 0 46.75 8.48 8.477 20.43 11.377 31.282 8.718l22.062 83.687-61.812 62.313c-8.058-7.5-19.645-10.81-31.063-7.75-17.63 4.724-28.098 22.836-23.374 40.468 4.725 17.632 22.837 28.1 40.47 23.375 11.736-3.144 20.293-12.234 23.312-23.155l84.124 22.906 23 84.47c-10.784 3.093-19.728 11.592-22.843 23.22-4.726 17.63 5.71 35.743 23.343 40.467 17.63 4.725 35.775-5.71 40.5-23.343 3.096-11.556-.338-23.34-8.032-31.406l62.22-61.75 84.22 22.218c-2.797 10.937.063 23.033 8.624 31.594 12.907 12.907 33.842 12.907 46.75 0 12.907-12.907 12.907-33.843 0-46.75-8.342-8.342-20.04-11.284-30.75-8.844l-22.344-84.72 60.844-61.31c8.068 7.714 19.835 11.13 31.406 8.03 17.632-4.724 28.1-22.837 23.375-40.47-4.725-17.63-22.837-28.098-40.47-23.374-11.247 3.015-19.574 11.5-22.905 21.813l-83.906-22.844-22.78-83.593c10.447-3.265 19.05-11.643 22.092-23 4.725-17.63-5.743-35.744-23.375-40.468a32.965 32.965 0 0 0-8.25-1.126zM234.814 152.78c-24.536 11.362-44.05 33.124-51.594 61.282-13.5 50.382 16.4 102.157 66.78 115.657 38.656 10.357 78.18-4.8 100.563-35.19-19.542 47.778-72.017 74.68-123.188 60.97-55.507-14.873-88.467-71.93-73.594-127.438 10.673-39.826 43.08-68.017 81.032-75.28z"/></svg>
+  </div>
+  <div class="wheat-field" style="opacity:.45;">
+    <svg class="stalk" width="18" height="100" viewBox="0 0 18 100"><line x1="9" y1="100" x2="9" y2="18" stroke="#C8882A" stroke-width="1"/><ellipse cx="5" cy="32" rx="6" ry="2.5" fill="none" stroke="#C8882A" stroke-width=".8" transform="rotate(-28 5 32)"/><ellipse cx="13" cy="32" rx="6" ry="2.5" fill="none" stroke="#C8882A" stroke-width=".8" transform="rotate(28 13 32)"/></svg>
+    <svg class="stalk" width="22" height="120" viewBox="0 0 22 120"><line x1="11" y1="120" x2="11" y2="20" stroke="#C8882A" stroke-width="1.2"/><ellipse cx="7" cy="40" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 40)"/><ellipse cx="15" cy="40" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 40)"/></svg>
+    <svg class="stalk" width="18" height="95" viewBox="0 0 18 95"><line x1="9" y1="95" x2="9" y2="15" stroke="#F2D5A0" stroke-width="1"/><ellipse cx="5" cy="30" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(-28 5 30)"/><ellipse cx="13" cy="30" rx="6" ry="2.5" fill="none" stroke="#F2D5A0" stroke-width=".8" transform="rotate(28 13 30)"/></svg>
+    <svg class="stalk" width="22" height="115" viewBox="0 0 22 115"><line x1="11" y1="115" x2="11" y2="18" stroke="#C8882A" stroke-width="1.2"/><ellipse cx="7" cy="36" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(-30 7 36)"/><ellipse cx="15" cy="36" rx="7" ry="2.8" fill="none" stroke="#C8882A" stroke-width=".9" transform="rotate(30 15 36)"/></svg>
+  </div>
+  <div class="inner" style="position:relative;z-index:2;">
+    <p class="r cap">— 11 — Laço Certo</p>
+    <svg class="r d1 proposta-ring" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="50" cy="65" r="28"/><circle cx="50" cy="65" r="19"/>
+      <path d="M34,40 L42,28 L50,37 L58,28 L66,40"/>
+      <circle cx="50" cy="65" r="4" fill="currentColor" stroke="none"/>
+    </svg>
+    <p class="r d1 label" style="color:var(--n);margin-bottom:1rem;">Ana tem um recado:</p>
+    <!-- Casal cowboy — svgsilh.com/svg/1296390 CC0 Public Domain -->
+    <div class="r d2 couple-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 912 1280" width="190" style="display:block;margin:0 auto;fill:#8B5E3C;opacity:.75;filter:drop-shadow(0 4px 16px rgba(139,94,60,.12));">
+        <g transform="translate(0,1280) scale(0.1,-0.1)" stroke="none">
+          <path d="M4125 12791 c-88 -23 -131 -69 -172 -182 -15 -41 -28 -76 -29 -78 -2
+-2 -22 8 -46 21 -114 66 -251 80 -363 38 -121 -47 -225 -114 -225 -147 0 -11
+-29 -12 -153 -7 -301 13 -458 -26 -682 -172 -233 -152 -361 -332 -463 -654
+-22 -69 -68 -212 -101 -318 -34 -106 -91 -272 -127 -370 -130 -350 -178 -525
+-234 -847 -24 -137 -53 -482 -44 -523 3 -15 7 -38 10 -50 3 -13 25 -45 49 -71
+l43 -46 -44 -150 c-111 -371 -157 -511 -198 -597 -59 -124 -79 -171 -77 -181
+1 -4 -5 -15 -14 -23 -8 -9 -15 -24 -15 -35 0 -10 -4 -19 -10 -19 -5 0 -7 -7
+-4 -15 4 -8 1 -15 -6 -15 -6 0 -9 -4 -6 -9 3 -5 -1 -22 -9 -37 -8 -16 -15 -35
+-15 -41 0 -7 -4 -13 -8 -13 -4 0 -9 -12 -10 -27 -1 -16 -7 -29 -12 -31 -6 -2
+-10 -9 -10 -15 0 -7 -7 -25 -15 -40 -23 -44 -170 -656 -203 -842 -3 -17 -33
+-61 -76 -110 -159 -178 -281 -387 -462 -792 -86 -193 -266 -737 -319 -966 -35
+-154 -66 -518 -69 -827 l-1 -65 32 1 c25 1 45 -9 90 -47 59 -50 232 -140 462
+-241 134 -58 734 -265 896 -308 165 -44 288 -60 515 -67 230 -6 599 10 741 33
+108 17 295 65 371 95 29 11 75 36 101 55 27 19 81 46 120 61 138 49 253 110
+290 154 35 40 67 113 67 151 0 10 2 18 3 18 2 0 31 -14 64 -30 33 -17 96 -40
+139 -52 76 -21 101 -22 582 -26 494 -3 569 -1 962 33 572 49 892 196 1025 470
+42 87 87 232 100 325 14 106 6 97 103 103 56 3 107 13 142 27 62 25 237 144
+323 220 112 101 279 390 345 600 67 211 114 428 133 605 29 288 -28 887 -122
+1280 -91 384 -89 365 -89 715 0 173 7 440 15 592 8 152 17 418 21 590 6 280 5
+319 -10 372 -22 76 -75 181 -139 275 -67 100 -113 201 -192 426 -82 233 -130
+337 -225 485 -165 259 -287 370 -480 436 -41 14 -81 18 -155 17 -125 -1 -217
+-29 -397 -119 -70 -35 -131 -64 -136 -64 -4 0 -14 15 -20 34 -17 46 -75 96
+-158 137 l-69 34 48 115 c61 143 69 212 35 280 -31 61 -93 105 -191 135 -45
+13 -152 45 -237 70 -252 75 -389 124 -500 180 -58 29 -130 60 -160 70 -61 18
+-276 29 -325 16z"/>
+          <path d="M7957 3089 c-44 -10 -119 -48 -166 -83 -25 -18 -47 -26 -76 -26 -44
+0 -67 -17 -79 -57 -5 -14 -18 -24 -39 -28 -18 -4 -46 -18 -63 -30 -27 -21 -40
+-43 -70 -122 -9 -22 -16 -18 -219 98 -330 190 -362 203 -460 182 -39 -8 -41
+-10 -64 -80 -18 -54 -28 -73 -45 -77 -12 -3 -52 -35 -89 -72 -50 -49 -72 -64
+-85 -59 -9 4 -33 9 -52 12 -44 6 -100 -29 -115 -72 -13 -39 -17 -41 -78 -48
+-77 -10 -149 -50 -212 -120 -103 -113 -145 -230 -145 -403 0 -68 -4 -88 -27
+-130 -124 -231 -130 -254 -98 -360 8 -27 15 -50 15 -50 0 -1 -23 -17 -51 -35
+-64 -41 -86 -84 -69 -135 7 -19 125 -188 263 -374 167 -225 289 -401 362 -522
+119 -199 161 -251 245 -308 134 -91 211 -115 447 -139 103 -11 250 -27 327
+-36 172 -21 300 -16 471 18 81 16 200 30 315 37 102 6 200 13 219 16 40 6 77
+44 87 87 3 18 8 35 10 39 3 4 37 -5 76 -18 47 -17 83 -23 103 -20 17 4 71 32
+121 64 49 33 118 69 153 82 80 29 111 70 147 189 14 47 35 113 45 146 10 33
+22 83 25 110 3 28 13 69 21 92 21 58 12 95 -43 175 -42 62 -46 72 -40 110 27
+192 12 374 -37 463 l-25 43 20 58 c39 117 13 152 -181 246 -153 73 -321 169
+-342 194 -9 12 -9 23 1 57 34 110 31 168 -10 220 -20 25 -20 28 -5 51 13 19
+14 29 6 45 -6 11 -11 60 -11 110 0 194 -28 245 -199 359 -68 46 -143 88 -173
+97 -57 17 -57 17 -111 4z"/>
+        </g>
+      </svg>
+    </div>
+    <div class="r d2 modao-proposta">
+      <em>Quer fazer parceria de gado?</em><br>
+      <span style="color:var(--fg2);">De vida? De tudo?</span>
+    </div>
+    <div class="r d3" style="margin-top:2rem;">
+      <button class="btn-laco" id="btn-laco" onclick="launchConfetti()">
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6,28 C6,16 14,8 24,8 C34,8 42,16 42,28"/><path d="M14,38 C14,44 34,44 34,38"/><line x1="24" y1="8" x2="24" y2="4"/></svg>
+        Laço certeiro
+      </button>
+      <div class="btn-touro">Touro solto</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 FINAL -->
+<section class="sec sec--full" style="position:relative;background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:100px 24px;text-align:center;overflow:hidden;" id="sec-final">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 25%,rgba(200,136,42,.1),transparent 60%);pointer-events:none;"></div>
+  <div class="wc-blob" style="width:340px;height:240px;background:rgba(200,136,42,.09);bottom:-60px;right:-80px;"></div>
+  <div class="wc-blob" style="width:200px;height:200px;background:rgba(194,59,59,.05);top:-40px;left:-60px;"></div>
+  <!-- Horseshoe final deco — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco deco--anim" style="bottom:10%;right:4%;width:70px;height:70px;--dr:10deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M251.188 28.538c-202.97 2.955-190.282 230.2-126.782 409.47-14.678 9.41-17.29 6.385-15.75 17.062 1.105 7.65 12.483 23.233 17.563 25.844s9.372 2.85 17.03 2.343 60.337-8.77 49.22-22.625c-48-67.4-126.572-365.46 63.53-374.062 190.102 8.603 111.53 306.66 63.53 374.062-11.117 13.855 41.562 22.117 49.22 22.625s11.95.267 17.03-2.343 16.46-18.194 17.564-25.844c1.54-10.678-1.072-7.65-15.75-17.063 63.5-179.27 76.187-406.514-126.78-409.469-1.6-.023-3.19-.005-4.814 0-1.625-.004-3.214-.023-4.813 0zm-45.625 22.157c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm100.875 0c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zM135.594 109.32c6.903 0 12.5 5.596 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.596-12.5 12.5-12.5zm240.812 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm-266.844 96c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zm292.875 0c6.904 0 12.5 5.596 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.597-12.5 12.5-12.5zM118.22 307.82c6.902 0 12.5 5.596 12.5 12.5s-5.598 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.595-12.5 12.5-12.5zm275.56 0c6.905 0 12.5 5.596 12.5 12.5s-5.595 12.5-12.5 12.5-12.5-5.597-12.5-12.5 5.598-12.5 12.5-12.5zm-254.936 84.062c6.903 0 12.5 5.597 12.5 12.5s-5.597 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.596-12.5 12.5-12.5zm234.312 0c6.904 0 12.5 5.597 12.5 12.5s-5.596 12.5-12.5 12.5-12.5-5.596-12.5-12.5 5.597-12.5 12.5-12.5z"/></svg>
+  </div>
+  <!-- Hat deco top-left — game-icons.net/delapouite CC BY 3.0 -->
+  <div class="deco" style="top:6%;left:4%;width:70px;height:70px;opacity:.07;--dr:-12deg;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M199.117 111.268c-2.435.007-4.816.524-7.117 1.675-18.365 9.194-38.59 129.65-50.16 164.987 45.64 13.262 87.106 16.556 115.314 16.425 28.21-.13 68.652-3.635 112.97-16.49C358.53 242.48 338.34 122.123 320 112.943c-21.065-10.53-48.73 31.998-64 32-13.6.002-37.05-33.734-56.883-33.675zM224 160c11.53 40.5 9.107 74.724 0 96-9.107 21.276-32 11.235-32 0 25.333-6.927 26.21-35.5 32-96zm64 0c5.79 60.5 6.667 89.073 32 96 0 11.235-22.893 21.276-32 0s-11.53-55.5 0-96zM46.79 263.127c-17.5.4-24.138 17.83-14.79 40.873 11.088 30.345 58.972 96.774 112 96 24.103-.352 31.438-15.483 112-16 80.562-.517 87.88 15.648 112 16 53.017.774 100.907-65.655 112-96 13.006-32.066-4.934-53.25-40.016-32.84-21.85 11.926-44.06 17.898-65.984 24.48-.02 0-.044.024-.064.024v-.006c-45.8 13.756-87.924 17.486-116.754 17.615-28.83.13-72.027-3.357-119.145-17.548-21.897-6.618-44.09-12.59-66.027-24.565-9.866-5.74-18.374-8.19-25.22-8.033z"/></svg>
+  </div>
+  <div class="inner" style="position:relative;z-index:1;">
+    <p class="r cap">— 12 — Amor Raiz</p>
+    <div class="r ico float" style="width:5rem;height:5rem;margin:0 auto 1.5rem;">
+      <svg viewBox="0 0 48 48" fill="currentColor" stroke="none" style="filter:drop-shadow(0 0 16px rgba(200,136,42,.4));"><path d="M24,42 C16,36 6,26 6,16 C6,10 11,6 16,6 C19,6 22,8 24,12 C26,8 29,6 32,6 C37,6 42,10 42,16 C42,26 32,36 24,42Z" opacity=".9"/></svg>
+    </div>
+    <h2 class="r d1 h1" style="font-size:clamp(2.5rem,7vw,5rem);">Parabéns.</h2>
+    <div class="r d1 line"></div>
+    <p class="r d2 quote" style="margin:.5rem auto 1.5rem;max-width:440px;">"Amor raiz é assim:<br>cresce devagar,<br>mas nunca arranca."</p>
+    <div class="r d3 stat-grid">
+      <div class="stat"><div class="stat-num" id="estacoes-final">0</div><div class="stat-label">Estações<br>completadas</div></div>
+      <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Colheitas<br>do coração</div></div>
+      <div class="stat"><div class="stat-num" id="days-final">0</div><div class="stat-label">Dias de<br>parceria</div></div>
+    </div>
+    <!-- Lasso heart accent -->
+    <svg class="r d3 lasso-accent" width="64" height="64" viewBox="0 0 80 80" fill="none" stroke="#C8882A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.35;">
+      <path d="M40,62 C28,52 10,40 10,26 C10,16 18,10 28,10 C32,10 36,13 40,18 C44,13 48,10 52,10 C62,10 70,16 70,26 C70,40 52,52 40,62Z"/>
+      <path d="M64,8 C68,4 74,4 76,10 C78,18 72,24 66,22 C62,20 60,14 64,8Z"/>
+      <path d="M64,8 L58,14 C54,18 52,22 52,26"/>
+    </svg>
+    <div class="r d4" style="margin:1.5rem 0;" id="badges">
+      <span class="conquista"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Abriu o universo</span>
+      <span class="conquista"><svg width="11" height="11" viewBox="0 0 48 48" fill="currentColor"><path d="M24,42 C16,36 6,26 6,16 C6,10 11,6 16,6 C19,6 22,8 24,12 C26,8 29,6 32,6 C37,6 42,10 42,16 C42,26 32,36 24,42Z"/></svg> Laço firmado</span>
+      <span class="conquista"><svg width="11" height="11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="44"/><ellipse cx="17" cy="18" rx="8" ry="3.5" transform="rotate(-30 17 18)"/><ellipse cx="31" cy="18" rx="8" ry="3.5" transform="rotate(30 31 18)"/></svg> Colheita do amor</span>
+    </div>
+    <div class="r d5"><button class="btn btn--primary" style="margin:0 auto;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12,5 C8,5 5,8 5,12 C5,16 8,19 12,19 C16,19 19,16 19,12"/><path d="M16,5 L19,5 L19,8"/></svg> Semear mais amor</button></div>
+  </div>
+</section>
+
+<!-- BARRA DE APROVAÇÃO -->
+<div id="approval">
+  <div class="a-dot"></div>
+  <div class="a-text"><strong style="color:var(--p);">Aguardando aprovação</strong><span style="margin-left:.5rem;color:var(--fg3);">Iteração 6 · 25 mai 2026</span></div>
+  <button class="a-btn" onclick="alert('Descreva o ajuste no chat.')">Ajuste</button>
+  <button class="a-aprovar" onclick="alert('Diga \'aprovado\' no chat para implementar.')">✓ Aprovar</button>
+</div>
+
+<script>
+/* ── PROGRESS BAR ──────────────────────────────── */
+const bar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  bar.style.width = (window.scrollY / (document.documentElement.scrollHeight - innerHeight) * 100) + '%';
+}, {passive:true});
+
+/* ── REVEAL ────────────────────────────────────── */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('v'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+document.querySelectorAll('.r,.cap').forEach(el => obs.observe(el));
+
+/* ── COMPUTE DATES ─────────────────────────────── */
+const start = new Date(2023, 5, 14);
+const diff = Math.max(0, Math.floor((new Date() - start) / 86400000));
+const estacoes = Math.floor(diff / (365.25 / 4));
+const luas = Math.floor(diff / 29.5);
+const chuvas = Math.floor(diff / 20);
+
+/* ── COUNT-UP ──────────────────────────────────── */
+function countUp(el, target, duration) {
+  if (!el || target === 0) return;
+  const s = Date.now();
+  (function tick() {
+    const p = Math.min((Date.now() - s) / duration, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.floor(e * target).toLocaleString('pt-BR');
+    if (p < 1) requestAnimationFrame(tick);
+  })();
+}
+
+const counterObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    counterObs.unobserve(e.target);
+    countUp(document.getElementById('estacoes-count'), estacoes, 1200);
+    countUp(document.getElementById('luas-count'), luas, 1400);
+    countUp(document.getElementById('chuvas-count'), chuvas, 1000);
+    countUp(document.getElementById('days-count'), diff, 1600);
+  });
+}, { threshold: 0.4 });
+const secContador = document.getElementById('sec-contador');
+if (secContador) counterObs.observe(secContador);
+
+const finalObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    finalObs.unobserve(e.target);
+    countUp(document.getElementById('estacoes-final'), estacoes, 1200);
+    countUp(document.getElementById('days-final'), diff, 1600);
+    /* badge pop-in */
+    document.querySelectorAll('.conquista').forEach((b, i) => {
+      setTimeout(() => b.classList.add('popped'), 400 + i * 180);
+    });
+  });
+}, { threshold: 0.35 });
+const secFinal = document.getElementById('sec-final');
+if (secFinal) finalObs.observe(secFinal);
+
+/* ── PROGRESS BARS ANIMATE ─────────────────────── */
+const barObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    barObs.unobserve(e.target);
+    const pct = e.target.getAttribute('data-pct');
+    setTimeout(() => { e.target.querySelector('span').style.width = pct + '%'; }, 200);
+  });
+}, { threshold: 0.6 });
+document.querySelectorAll('.ferramenta-bar,.track-bar').forEach(b => barObs.observe(b));
+
+/* ── POLAROID 3D TILT ──────────────────────────── */
+document.querySelectorAll('.polaroid').forEach(card => {
+  const baseRot = parseFloat(card.getAttribute('data-rot') || '0');
+  card.addEventListener('mousemove', ev => {
+    const r = card.getBoundingClientRect();
+    const dx = ((ev.clientX - r.left) / r.width - .5) * 2;
+    const dy = ((ev.clientY - r.top) / r.height - .5) * 2;
+    card.style.transform = `perspective(700px) rotateY(${dx * 9}deg) rotateX(${-dy * 9}deg) scale(1.05)`;
+    card.style.boxShadow = `${-dx * 12}px ${dy * 12}px 36px rgba(139,94,60,.2)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = `rotate(${baseRot}deg)`;
+    card.style.boxShadow = '';
+  });
+});
+
+/* ── ESTACAO CARD TILT ──────────────────────────── */
+document.querySelectorAll('[data-tilt]').forEach(card => {
+  card.addEventListener('mousemove', ev => {
+    const r = card.getBoundingClientRect();
+    const dx = ((ev.clientX - r.left) / r.width - .5) * 2;
+    const dy = ((ev.clientY - r.top) / r.height - .5) * 2;
+    card.style.transform = `perspective(600px) rotateY(${dx * 6}deg) rotateX(${-dy * 6}deg) scale(1.03)`;
+  });
+  card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+});
+
+/* ── HERO MOUSE PARALLAX (trigo) ───────────────── */
+const heroSec = document.getElementById('hero-sec');
+if (heroSec) {
+  heroSec.addEventListener('mousemove', ev => {
+    const dx = (ev.clientX / innerWidth - .5) * 12;
+    document.querySelectorAll('#wheat-hero .stalk').forEach((s, i) => {
+      const offset = dx * (0.5 + (i % 3) * 0.25);
+      s.style.marginLeft = offset + 'px';
+    });
+  });
+}
+
+/* ── SHOOTING STARS ────────────────────────────── */
+function shootStar() {
+  const map = document.getElementById('star-map');
+  if (!map) return;
+  const el = document.createElement('div');
+  const len = 30 + Math.random() * 40;
+  el.style.cssText = `position:absolute;height:1px;width:${len}px;border-radius:1px;z-index:3;transform-origin:left center;`;
+  el.style.background = 'linear-gradient(90deg,transparent,rgba(242,213,160,.9),transparent)';
+  el.style.left = (Math.random() * 55 + 5) + '%';
+  el.style.top = (Math.random() * 50 + 5) + '%';
+  el.style.transform = 'rotate(-28deg) scaleX(0)';
+  map.appendChild(el);
+  let t0 = null;
+  function tick(ts) {
+    if (!t0) t0 = ts;
+    const p = (ts - t0) / 700;
+    if (p < .4) {
+      el.style.transform = `rotate(-28deg) scaleX(${p / .4})`;
+      el.style.opacity = '1';
+    } else {
+      const q = (p - .4) / .6;
+      el.style.transform = `rotate(-28deg) scaleX(1) translateX(${q * 90}px)`;
+      el.style.opacity = String(1 - q);
+    }
+    if (p < 1) requestAnimationFrame(tick); else el.remove();
+  }
+  requestAnimationFrame(tick);
+}
+setInterval(shootStar, 3200);
+
+/* ── CONFETTI ──────────────────────────────────── */
+function launchConfetti() {
+  const colors = ['#C8882A','#F2D5A0','#8B5E3C','#E8C878','#fff','#FDF8F2'];
+  for (let i = 0; i < 70; i++) {
+    const el = document.createElement('div');
+    const size = 5 + Math.random() * 8;
+    el.className = 'confetti-piece';
+    el.style.cssText = `width:${size}px;height:${size * (.5 + Math.random())}px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${40 + Math.random()*20}vw;top:55vh;border-radius:${Math.random()>.5?'50%':'2px'};`;
+    document.body.appendChild(el);
+    let vx = (Math.random() - .5) * 14;
+    let vy = -(8 + Math.random() * 12);
+    let x = 0, y = 0, op = 1, rot = Math.random() * 360;
+    const spin = (Math.random() - .5) * 8;
+    function tick() {
+      vy += .45; x += vx; y += vy; op -= .012; rot += spin;
+      el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg)`;
+      el.style.opacity = op;
+      if (op > 0) requestAnimationFrame(tick); else el.remove();
+    }
+    setTimeout(() => requestAnimationFrame(tick), i * 18);
+  }
+}
+
+/* ── SEASON CLICK ──────────────────────────────── */
+function setActiveSeason(col) {
+  document.querySelectorAll('.season-col').forEach(c => {
+    c.classList.remove('active');
+    c.querySelector('.season-label').style.color = 'var(--n)';
+  });
+  col.classList.add('active');
+  col.querySelector('.season-label').style.color = 'var(--p)';
+}
+
+/* ── JOGO UNLOCK ───────────────────────────────── */
+function unlockNext(card) {
+  const j2 = document.getElementById('jogo-2');
+  const j3 = document.getElementById('jogo-3');
+  if (card === j2 && j2.style.opacity !== '1') {
+    j2.style.opacity = '1';
+    j2.style.transition = 'opacity .5s';
+    const bar = j2.querySelector('[style*="height:3px"]');
+    if (bar) { bar.innerHTML = '<span style="display:block;height:100%;width:0;background:linear-gradient(90deg,#C87020,var(--p));border-radius:2px;transition:width 1.2s cubic-bezier(.22,1,.36,1)"></span>'; setTimeout(() => { bar.querySelector('span').style.width = '40%'; }, 50); }
+  } else if (card.id !== 'jogo-2' && card.id !== 'jogo-3') {
+    j2.style.opacity = '1';
+    j2.style.transition = 'opacity .5s';
+    setTimeout(() => { j3.style.opacity = '.6'; j3.style.transition = 'opacity .5s'; }, 400);
+  }
+}
+
+/* ── TRACK CLICK ───────────────────────────────── */
+document.querySelectorAll('.track').forEach(track => {
+  track.addEventListener('click', () => {
+    document.querySelectorAll('.track').forEach(t => t.style.background = '');
+    track.style.background = 'rgba(200,136,42,.08)';
+  });
+});
+
+/* ── FLIP CARD TOUCH ───────────────────────────── */
+document.querySelectorAll('.flip-card').forEach(c => {
+  c.addEventListener('touchstart', () => c.classList.toggle('flipped'));
+});
+</script>
+</body>
+</html>

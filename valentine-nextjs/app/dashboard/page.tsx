@@ -8,7 +8,7 @@ import { RefreshCw, Heart } from 'lucide-react'
 import PresenteAtelierCard from '@/components/dashboard/PresenteAtelierCard'
 import JornadaCard from '@/components/dashboard/JornadaCard'
 import AccountSettings from '@/components/dashboard/AccountSettings'
-import DashboardSidebar from '@/components/dashboard/DashboardSidebarV2'
+import DashboardSidebarV2 from '@/components/dashboard/DashboardSidebarV2'
 
 const POLL_INTERVAL_MS = 60_000
 
@@ -58,7 +58,7 @@ export default function DashboardPage() {
   return (
     <div className="wizard-theme flex min-h-screen -mt-16" style={{ backgroundColor: 'var(--wiz-bg)' }}>
       {/* Sidebar */}
-      <DashboardSidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <DashboardSidebarV2 activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* Main content */}
       <main

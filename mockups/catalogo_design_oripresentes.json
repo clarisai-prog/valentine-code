@@ -1,0 +1,695 @@
+{
+  "_meta": {
+    "nome": "Catálogo Interno — Recursos de Design para Ori Presentes",
+    "versao": "1.0.0",
+    "data": "2026-05-24",
+    "origem": "Filtrado e curado a partir de bradtraversy/design-resources-for-developers",
+    "projeto_alvo": "Ori Presentes — SaaS de experiências digitais interativas (12 telas, múltiplos universos)",
+    "instrucoes": "Cada recurso inclui 'aplicacao_no_projeto' indicando a tela ou sistema onde deve ser usado, e 'integracao' com instruções técnicas para Next.js/Tailwind/Supabase"
+  },
+  "ilustracoes_personagens": {
+    "descricao": "Recursos visuais para Ori, avatares do casal e elementos gráficos dos universos",
+    "recursos": [
+      {
+        "nome": "Humaaans",
+        "url": "https://www.humaaans.com",
+        "descricao": "Ilustrações de pessoas com mix-and-match de poses, roupas e cores",
+        "aplicacao_no_projeto": "Avatar customizado do casal na Tela01 (abertura) e Tela12 (final). Pode gerar personagens que lembram o casal baseado em metadados (hobbies, pet)",
+        "prioridade": "recomendado",
+        "formato": "SVG / Sketch / Figma",
+        "integracao": "Exportar SVG → otimizar no SVGOMG → aplicar cor do universo via CSS currentColor ou fill dinâmico no React",
+        "licenca": "CC0 (gratuito para uso comercial)"
+      },
+      {
+        "nome": "Blush",
+        "url": "https://blush.design",
+        "descricao": "Ilustrações customizáveis com plugin Figma",
+        "aplicacao_no_projeto": "Cenas temáticas por universo (romântico, gamer, viagem). Criador pode visualizar ilustrações antes de finalizar o presente",
+        "prioridade": "recomendado",
+        "formato": "SVG / PNG / Plugin Figma",
+        "integracao": "Usar plugin Figma para criar biblioteca de ilustrações por universo → exportar SVG → componente React <IlustracaoUniverso />",
+        "licenca": "Free com atribuição / Pro sem atribuição"
+      },
+      {
+        "nome": "Open Peeps",
+        "url": "https://www.openpeeps.com",
+        "descricao": "Biblioteca de ilustrações hand-drawn (estilo sketch)",
+        "aplicacao_no_projeto": "Versão alternativa do Ori com estilo artesanal/romântico. Ideal para o universo 'romantico' e 'historias'",
+        "prioridade": "opcional",
+        "formato": "SVG / Sketch / Figma",
+        "integracao": "SVG inline com stroke e fill controlados por CSS variables do universo",
+        "licenca": "CC0"
+      },
+      {
+        "nome": "Undraw",
+        "url": "https://undraw.co",
+        "descricao": "Ilustrações open-source monocromáticas para qualquer ideia",
+        "aplicacao_no_projeto": "Ilustrações de fallback para universos que ainda não têm assets customizados. Tela01, Tela06 (flip cards), Tela12 (final)",
+        "prioridade": "essencial",
+        "formato": "SVG",
+        "integracao": "URL aceita parâmetro de cor: undraw.co/illustrations?color=cor-primaria-do-universo. Usar como <img src> ou SVG inline com currentColor",
+        "licenca": "Gratuito sem atribuição"
+      },
+      {
+        "nome": "Manypixels",
+        "url": "https://www.manypixels.co/gallery",
+        "descricao": "Ilustrações isométricas e monocromáticas de alta qualidade",
+        "aplicacao_no_projeto": "Universo 'gamer' e 'tech' — ilustrações isométricas de dispositivos, jogos, espaços digitais",
+        "prioridade": "recomendado",
+        "formato": "SVG / PNG",
+        "integracao": "Download SVG → otimizar → usar como background ou elemento posicionado nas telas",
+        "licenca": "CC0"
+      },
+      {
+        "nome": "Pixeltrue",
+        "url": "https://www.pixeltrue.com/free-illustrations",
+        "descricao": "Ilustrações animadas gratuitas (formato Lottie)",
+        "aplicacao_no_projeto": "Animações Lottie para Tela01 (celebração de abertura) e Tela12 (celebração final). Substitui animações CSS complexas",
+        "prioridade": "recomendado",
+        "formato": "Lottie JSON / GIF / MP4",
+        "integracao": "Usar biblioteca lottie-react. Carregar dinamicamente baseado no universo: const animation = await import(`@/lottie/${universo}/celebracao.json`)",
+        "licenca": "Gratuito para uso comercial"
+      },
+      {
+        "nome": "Drawkit",
+        "url": "https://www.drawkit.com",
+        "descricao": "Ilustrações para designers e startups",
+        "aplicacao_no_projeto": "Coleções temáticas (love, travel, music) que mapeiam diretamente para universos do Ori",
+        "prioridade": "opcional",
+        "formato": "SVG / PNG",
+        "integracao": "SVG inline com cores dinâmicas via CSS variables",
+        "licenca": "Gratuito e pago"
+      },
+      {
+        "nome": "Ira Design",
+        "url": "https://iradesign.io",
+        "descricao": "Coleção de ilustrações com gradientes",
+        "aplicacao_no_projeto": "Universo 'romantico' — gradientes suaves que combinam com a paleta do casal",
+        "prioridade": "opcional",
+        "formato": "SVG / PNG",
+        "integracao": "Gradientes podem ser extraídos e aplicados ao sistema de tokens de cor",
+        "licenca": "Open source"
+      }
+    ]
+  },
+  "icones": {
+    "descricao": "Bibliotecas de ícones para navegação, timeline, conquistas e elementos de UI",
+    "recursos": [
+      {
+        "nome": "Lucide",
+        "url": "https://lucide.dev",
+        "descricao": "Fork do Feather Icons, biblioteca mais ativa e completa",
+        "aplicacao_no_projeto": "Ícones padrão de todo o sistema: navegação entre telas, conquistas (Tela12), linha do tempo (Tela07), flip cards (Tela06)",
+        "prioridade": "essencial",
+        "formato": "React Components / SVG",
+        "integracao": "npm install lucide-react. Importar ícones como componentes: import { Heart, Star, Music } from 'lucide-react'. Aplicar classe text-[cor-primaria] do Tailwind",
+        "licenca": "ISC (open source)"
+      },
+      {
+        "nome": "Phosphor Icons",
+        "url": "https://phosphoricons.com",
+        "descricao": "Família de ícones flexível com pesos variáveis (thin → bold)",
+        "aplicacao_no_projeto": "Alternativa premium ao Lucide. Ótimo para o jogo (Tela10) onde ícones precisam de pesos diferentes para estados (idle, hover, active)",
+        "prioridade": "recomendado",
+        "formato": "React Components / SVG / Font",
+        "integracao": "npm install @phosphor-icons/react. Suporte a weight dinâmico: <Heart weight={isActive ? 'fill' : 'regular'} />",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Tabler Icons",
+        "url": "https://tabler-icons.io",
+        "descricao": "3500+ ícones SVG altamente customizáveis",
+        "aplicacao_no_projeto": "Ícones específicos para conquistas e marcos da linha do tempo. Cobertura excelente de ícones 'românticos' e 'de viagem'",
+        "prioridade": "recomendado",
+        "formato": "React / Vue / Svelte / SVG",
+        "integracao": "npm install @tabler/icons-react. Tree-shaking automático no Next.js",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Heroicons",
+        "url": "https://heroicons.com",
+        "descricao": "Ícones do Tailwind CSS — minimalistas e consistentes",
+        "aplicacao_no_projeto": "Se o projeto já usa Tailwind, Heroicons encaixa visualmente perfeito. Botões, formulários, indicadores",
+        "prioridade": "recomendado",
+        "formato": "SVG / React Components",
+        "integracao": "npm install @heroicons/react. Versões outline, solid e mini. Ótimo para DotProgress e BtnContinuar",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Radix Icons",
+        "url": "https://icons.radix-ui.com",
+        "descricao": "Ícones 15×15 crisp, feitos pelo time do Modulz",
+        "aplicacao_no_projeto": "UI compacta — DotProgress, indicadores de estado, badges de conquista. Tamanho ideal para mobile",
+        "prioridade": "opcional",
+        "formato": "React / SVG",
+        "integracao": "npm install @radix-ui/react-icons. Usar em conjunto com Radix UI primitives se adotar no projeto",
+        "licenca": "MIT"
+      }
+    ]
+  },
+  "tipografia": {
+    "descricao": "Fontes e ferramentas de pairing para identidade visual por universo",
+    "recursos": [
+      {
+        "nome": "Google Fonts",
+        "url": "https://fonts.google.com",
+        "descricao": "Biblioteca de ~1000 famílias de fontes gratuitas",
+        "aplicacao_no_projeto": "Fonte base de todos os universos. Definir 2-3 famílias por universo: display (títulos), body (textos), acento (assinaturas/datas)",
+        "prioridade": "essencial",
+        "formato": "Web fonts / Self-host",
+        "integracao": "Usar next/font/google para carregamento otimizado: import { Playfair_Display, Inter } from 'next/font/google'. Aplicar via CSS variables",
+        "licenca": "OFL / Apache (gratuito)"
+      },
+      {
+        "nome": "Fontjoy",
+        "url": "https://fontjoy.com",
+        "descricao": "Gerador de font pairing com um clique usando IA",
+        "aplicacao_no_projeto": "Ferramenta interna para sugerir combinações de fontes ao criador baseado no universo escolhido. Ex: universo romântico → serif + script",
+        "prioridade": "recomendado",
+        "formato": "Web tool",
+        "integracao": "Usar como referência manual ou implementar API de sugestão. Input: mood do universo. Output: pares de fontes Google Fonts",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "FontPair",
+        "url": "https://fontpair.co",
+        "descricao": "Combinações curadas de Google Fonts",
+        "aplicacao_no_projeto": "Biblioteca de pares pré-aprovados para cada universo. Ex: 'Playfair Display + Inter' para romântico, 'Space Mono + Inter' para gamer",
+        "prioridade": "recomendado",
+        "formato": "Web tool",
+        "integracao": "Criar tabela interna mapeando universo → par de fontes pré-selecionado do FontPair",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Fontsource",
+        "url": "https://fontsource.org",
+        "descricao": "Self-host de fontes open-source via NPM",
+        "aplicacao_no_projeto": "Evitar requisições ao Google Fonts, melhorar LCP e privacidade (GDPR). Crucial para performance nas 12 telas",
+        "prioridade": "essencial",
+        "formato": "NPM packages",
+        "integracao": "npm install @fontsource/playfair-display. Importar no _app.tsx ou layout.tsx. Zero requisições externas",
+        "licenca": "Varia por fonte (OFL/Apache)"
+      },
+      {
+        "nome": "Typespiration",
+        "url": "https://typespiration.com",
+        "descricao": "Combinações inspiradoras de fontes + paletas de cores",
+        "aplicacao_no_projeto": "Inspiração para definir o visual completo de um novo universo. Mostra fonte + cor funcionando juntas",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Referência visual para o time de design/IA. Não requer integração técnica",
+        "licenca": "Gratuito"
+      }
+    ]
+  },
+  "cores_paletas_tokens": {
+    "descricao": "Geração, validação e gestão de design tokens de cor por universo",
+    "recursos": [
+      {
+        "nome": "Coolors",
+        "url": "https://coolors.co",
+        "descricao": "Gerador de paletas de cores com lock, adjust e export",
+        "aplicacao_no_projeto": "Criador escolhe uma cor base → Coolors gera paleta completa → sistema converte para tokens JSON (primária, secundária, acento, neutros)",
+        "prioridade": "essencial",
+        "formato": "Web tool / API",
+        "integracao": "Implementar botão 'Gerar Paleta' no fluxo de criação. Usar API ou embed. Exportar para tokens.json no formato do IdentidadeVisualUniverso",
+        "licenca": "Gratuito / Pro"
+      },
+      {
+        "nome": "Huemint",
+        "url": "https://huemint.com",
+        "descricao": "Paleta gerada por machine learning baseada no contexto",
+        "aplicacao_no_projeto": "Input: mood do casal (romântico, aventureiro, gamer). Output: paleta única gerada por IA. Diferencial competitivo: 'IA escolhe as cores do seu presente'",
+        "prioridade": "recomendado",
+        "formato": "Web tool",
+        "integracao": "Usar como sugestão automática no passo de personalização. Mostrar 3 opções de paleta IA ao criador",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "ColorSpace",
+        "url": "https://mycolor.space",
+        "descricao": "Gera harmonia a partir de uma cor base",
+        "aplicacao_no_projeto": "Gerar automaticamente cor.secundaria e cor.acento a partir da cor.primaria escolhida pelo usuário. Garante harmonia matemática",
+        "prioridade": "essencial",
+        "formato": "Web tool / API",
+        "integracao": "Chamada API no backend: input hex → retorna palette JSON com complementary, triadic, analogous. Salvar como tokens",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "InclusiveColors",
+        "url": "https://inclusivecolors.com",
+        "descricao": "Criador de paletas acessíveis com auditoria WCAG/APCA",
+        "aplicacao_no_projeto": "Validação obrigatória antes de salvar tokens. Garante que botão 'Sim' na Tela11 e texto da carta na Tela02 sejam legíveis para todos",
+        "prioridade": "essencial",
+        "formato": "Web tool",
+        "integracao": "Pipeline de validação: após gerar tokens → checar contraste primária/neutro e secundária/neutro. Se falhar, ajustar automaticamente luminosidade",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "whocanuse",
+        "url": "https://whocanuse.com",
+        "descricao": "Simulação de como cores afetam pessoas com deficiências visuais",
+        "aplicacao_no_projeto": "Validação adicional de acessibilidade. Simula daltonismo, baixa visão, catarata. Especialmente importante para o jogo (Tela10) e proposta (Tela11)",
+        "prioridade": "recomendado",
+        "formato": "Web tool",
+        "integracao": "Referência manual para o time. Ou screenshot automático para relatório de QA",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Color Hunt",
+        "url": "https://colorhunt.co",
+        "descricao": "Paleta curadas pela comunidade",
+        "aplicacao_no_projeto": "Inspiração para novos universos. Categorias como 'pastel', 'neon', 'vintage' mapeiam diretamente para temas",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Referência visual. Não requer integração técnica direta",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "BrandColors",
+        "url": "https://brandcolors.net",
+        "descricao": "Maior coleção de códigos de cor oficiais de marcas",
+        "aplicacao_no_projeto": "Se o casal tem um time de futebol ou marca favorita (metadados), extrair cores oficiais para personalizar o universo",
+        "prioridade": "opcional",
+        "formato": "Web tool / API",
+        "integracao": "Buscar cor do time pelo nome: input 'Flamengo' → output '#000000, '#C52613'. Aplicar como acento do universo",
+        "licenca": "Gratuito"
+      }
+    ]
+  },
+  "animacoes_motion": {
+    "descricao": "Bibliotecas para animações de entrada, transição entre telas e efeitos celebração",
+    "recursos": [
+      {
+        "nome": "Framer Motion",
+        "url": "https://www.framer.com/motion",
+        "descricao": "Biblioteca de animações para React — produção-ready",
+        "aplicacao_no_projeto": "Transições entre as 12 telas (AnimatePresence), gestos de swipe em galeria (Tela05), layout animations no flip cards (Tela06)",
+        "prioridade": "essencial",
+        "formato": "React library",
+        "integracao": "npm install framer-motion. Usar AnimatePresence no TemplateBase para crossfade entre telas. motion.div para animações de entrada sequenciais na Tela01",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "GSAP",
+        "url": "https://greensock.com/gsap",
+        "descricao": "Biblioteca JavaScript de alta performance para animações complexas",
+        "aplicacao_no_projeto": "Timeline de entrada da Tela01 (sequência precisa: Ori → nome → frase → botão com delays 800ms/1600ms/3000ms). Animações do contador (Tela03)",
+        "prioridade": "essencial",
+        "formato": "JavaScript library",
+        "integracao": "npm install gsap. Usar gsap.timeline() para sequência da Tela01. ScrollTrigger não é necessário (fluxo é por botão, não scroll)",
+        "licenca": "Gratuito para uso não comercial / Club para plugins comerciais"
+      },
+      {
+        "nome": "Anime.js",
+        "url": "https://animejs.com",
+        "descricao": "Biblioteca leve de animação com API simples",
+        "aplicacao_no_projeto": "Animações do contador (Tela03) — números subindo. Efeitos de pulse nos dots de progresso. Menor bundle que GSAP para casos simples",
+        "prioridade": "recomendado",
+        "formato": "JavaScript library",
+        "integracao": "npm install animejs. Usar anime({ targets: '.contador-numero', innerHTML: [0, valor], easing: 'easeOutExpo' })",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "tsParticles",
+        "url": "https://particles.js.org",
+        "descricao": "Biblioteca de partículas — sucessor do particles.js",
+        "aplicacao_no_projeto": "Tela09 (Mapa de Estrelas) — fundo de partículas estelares. Tela12 (Final) — confetti/celebração. Tela11 (Proposta) — efeito ao clicar 'Sim'",
+        "prioridade": "recomendado",
+        "formato": "React / Vue / Vanilla",
+        "integracao": "npm install @tsparticles/react @tsparticles/slim. Configurar presets: 'stars' para Tela09, 'confetti' para Tela12. Carregar dinamicamente com dynamic import",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "AOS (Animate On Scroll)",
+        "url": "https://michalsnik.github.io/aos",
+        "descricao": "Animações ativadas por scroll",
+        "aplicacao_no_projeto": "Se futuramente adicionar versão scroll-based das telas (alternativa ao click). Ou para landing page de marketing",
+        "prioridade": "opcional",
+        "formato": "CSS + JS library",
+        "integracao": "npm install aos. Inicializar no useEffect do layout. Usar data-aos='fade-up' nos elementos",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "RoughNotation",
+        "url": "https://roughnotation.com",
+        "descricao": "Anotações animadas estilo hand-drawn (sublinhado, highlight, circle)",
+        "aplicacao_no_projeto": "Destacar palavras-chave na carta (Tela02) e na carta final (Tela12). Efeito 'marcador de texto' animado",
+        "prioridade": "opcional",
+        "formato": "JavaScript library",
+        "integracao": "npm install rough-notation. Aplicar em spans específicos do texto da carta. Cor dinâmica via CSS variable",
+        "licenca": "MIT"
+      }
+    ]
+  },
+  "backgrounds_texturas": {
+    "descricao": "Geradores de backgrounds, patterns e texturas SVG/CSS para atmosfera por universo",
+    "recursos": [
+      {
+        "nome": "fffuel",
+        "url": "https://fffuel.co",
+        "descricao": "Coleção de geradores SVG para gradients, patterns, texturas, shapes",
+        "aplicacao_no_projeto": "Backgrounds dinâmicos por universo. Gradientes animados, patterns florais (romântico), dots (gamer), waves (viagem)",
+        "prioridade": "essencial",
+        "formato": "SVG generators",
+        "integracao": "Usar SVG inline gerado pelo fffuel como background do TelaWrapper. Aplicar opacidade e cores via CSS variables do universo",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Mesh Gradient",
+        "url": "https://meshgradient.com",
+        "descricao": "Gerador de mesh gradients com CSS puro",
+        "aplicacao_no_projeto": "Backgrounds fluidos para universos 'romantico' e 'historias'. Efeito de aurora boreal suave",
+        "prioridade": "recomendado",
+        "formato": "CSS",
+        "integracao": "Copiar CSS gerado → aplicar como background do body ou TelaWrapper. Animar via CSS animation para efeito vivo",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Haikei",
+        "url": "https://app.haikei.app",
+        "descricao": "Gerador de formas orgânicas e blobs SVG",
+        "aplicacao_no_projeto": "Elementos decorativos orgânicos para universos 'romantico' e 'boho'. Blobs como background sutil ou máscara de imagem",
+        "prioridade": "recomendado",
+        "formato": "SVG export",
+        "integracao": "Exportar SVG → otimizar → usar como posicionado absoluto com baixa opacidade (z-index: -1) no TelaWrapper",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Hero Patterns",
+        "url": "https://heropatterns.com",
+        "descricao": "Coleção de patterns SVG repeatáveis para backgrounds",
+        "aplicacao_no_projeto": "Textura sutil no Tela02 (carta) e Tela06 (flip cards). Pattern de corações, estrelas, ou ondas com 3-5% opacidade",
+        "prioridade": "recomendado",
+        "formato": "SVG",
+        "integracao": "SVG inline como background-image do card. Aplicar color via currentColor ou fill no SVG. Opacidade via CSS",
+        "licenca": "CC0"
+      },
+      {
+        "nome": "BEAUBUS Patterns",
+        "url": "https://patterns.beaubus.com",
+        "descricao": "150+ patterns SVG gratuitos",
+        "aplicacao_no_projeto": "Alternativa ao Hero Patterns com mais variedade. Patterns geométricos para universo 'gamer' e 'moderno'",
+        "prioridade": "recomendado",
+        "formato": "SVG",
+        "integracao": "Mesma abordagem do Hero Patterns. SVG inline com opacidade controlada",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "BGjar",
+        "url": "https://bgjar.com",
+        "descricao": "Gerador de backgrounds SVG para websites",
+        "aplicacao_no_projeto": "Backgrounds completos por universo. Temas: 'Animated Shape', 'Colored Shapes', 'Polygon', 'Overlay'",
+        "prioridade": "recomendado",
+        "formato": "SVG / CSS",
+        "integracao": "Download SVG ou CSS → aplicar ao TelaWrapper. Pode ser parametrizado por API para gerar backgrounds únicos por presente",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "PatternPad",
+        "url": "https://patternpad.com",
+        "descricao": "Gerador ilimitado de patterns únicos",
+        "aplicacao_no_projeto": "Pattern customizado para cada casal. Input: cor do universo → output: pattern único que identifica visualmente o presente",
+        "prioridade": "opcional",
+        "formato": "SVG / PNG",
+        "integracao": "API-friendly. Pode gerar pattern via código e salvar no Supabase Storage como asset do presente",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Transparent Textures",
+        "url": "https://www.transparenttextures.com",
+        "descricao": "Texturas transparentes repeatáveis",
+        "aplicacao_no_projeto": "Textura de 'papel' ou 'tecido' sobre o background da Tela02 (carta). Efeito tátil digital",
+        "prioridade": "opcional",
+        "formato": "PNG patterns",
+        "integracao": "CSS: background-image com repeat, blend-mode: overlay, opacidade baixa",
+        "licenca": "Gratuito"
+      }
+    ]
+  },
+  "mockups_preview": {
+    "descricao": "Ferramentas para gerar previews do presente em dispositivos — aumenta conversão no checkout",
+    "recursos": [
+      {
+        "nome": "Smart Mockups",
+        "url": "https://smartmockups.com",
+        "descricao": "Mockups de produtos com inserção automática de imagem",
+        "aplicacao_no_projeto": "Tela de checkout/preview: mostrar o presente renderizado dentro de um iPhone real. Aumenta percepção de valor e tangibilidade",
+        "prioridade": "recomendado",
+        "formato": "Web tool / API",
+        "integracao": "Screenshot das telas do presente → upload para Smart Mockups API → retorna imagem de iPhone com o presente na tela. Mostrar ao criador antes de pagar",
+        "licenca": "Freemium"
+      },
+      {
+        "nome": "Device Shots",
+        "url": "https://deviceshots.com",
+        "descricao": "Mockups de dispositivos para social media — gratuito",
+        "aplicacao_no_projeto": "Marketing: criador compartilha no Instagram/WhatsApp uma imagem do 'presente' dentro de um celular. Gerar automaticamente após criação",
+        "prioridade": "recomendado",
+        "formato": "Web tool",
+        "integracao": "Screenshot da Tela01 → upload → gera imagem de share. Salvar no Storage e oferecer ao criador como 'cartão de compartilhamento'",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Screely",
+        "url": "https://screely.com",
+        "descricao": "Transformar screenshot em mockup de navegador/janela",
+        "aplicacao_no_projeto": "Preview desktop do presente para o criador ver. Útil para demonstrar que funciona em todos os dispositivos",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Screenshot das telas → Screely → mockup de browser. Usar na landing page de vendas",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "MockupBro",
+        "url": "https://mockupbro.com",
+        "descricao": "Gerador de mockups online sem watermark",
+        "aplicacao_no_projeto": "Mockups de produtos físicos se futuramente oferecer versão impressa do presente (carta emoldurada, poster do mapa de estrelas)",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Uso manual para materiais de marketing. Não requer integração técnica",
+        "licenca": "Gratuito"
+      },
+      {
+        "nome": "Animockup",
+        "url": "https://animockup.com",
+        "descricao": "Mockups animados no navegador",
+        "aplicacao_no_projeto": "GIF animado do presente sendo navegado no celular. Perfeito para anúncios (TikTok/Instagram) e landing page",
+        "prioridade": "recomendado",
+        "formato": "Web tool / GIF / MP4",
+        "integracao": "Gravar screen capture do fluxo do presente → upload → gera mockup animado. Usar em ads e redes sociais",
+        "licenca": "Gratuito"
+      }
+    ]
+  },
+  "compressao_otimizacao": {
+    "descricao": "Compressão de assets para performance — fotos do casal, SVGs, ícones",
+    "recursos": [
+      {
+        "nome": "Squoosh",
+        "url": "https://squoosh.app",
+        "descricao": "Compressão de imagens no cliente pelo Google Chrome Labs",
+        "aplicacao_no_projeto": "Compressão client-side ANTES do upload para Supabase Storage. Reduz tamanho da foto do casal em 60-80%",
+        "prioridade": "essencial",
+        "formato": "Web app / API",
+        "integracao": "Integrar squoosh-lib no frontend: antes de enviar para Supabase, comprimir via Web Worker. Suporta WebP, AVIF, MozJPEG",
+        "licenca": "Apache 2.0"
+      },
+      {
+        "nome": "TinyPNG",
+        "url": "https://tinypng.com",
+        "descricao": "Compressão inteligente de PNG e JPEG",
+        "aplicacao_no_projeto": "Compressão server-side de fotos já no Storage. Otimização em batch de assets existentes",
+        "prioridade": "recomendado",
+        "formato": "API / Web tool",
+        "integracao": "Usar API do TinyPNG em edge function do Supabase: ao fazer upload → trigger → comprime → substitui no bucket",
+        "licenca": "Freemium (500 compressões/mês grátis)"
+      },
+      {
+        "nome": "SVGOMG",
+        "url": "https://jakearchibald.github.io/svgomg",
+        "descricao": "Otimizador de SVG online com configurações avançadas",
+        "aplicacao_no_projeto": "Otimização de todos os SVGs do projeto: monograma do casal, ícones, backgrounds, ilustrações. Reduz 30-50% do tamanho",
+        "prioridade": "essencial",
+        "formato": "Web tool / SVGO",
+        "integracao": "Usar svgo (npm package) no build do Next.js: otimizar automaticamente SVGs na pasta public/. Configurar no next.config.js ou como loader",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Compressor.io",
+        "url": "https://compressor.io",
+        "descricao": "Compressão de JPEG, PNG, GIF, SVG",
+        "aplicacao_no_projeto": "Alternativa ao TinyPNG. Útil para compressão lossy com comparação visual side-by-side",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Uso manual para assets de marketing. Não requer integração técnica",
+        "licenca": "Gratuito / Pro"
+      },
+      {
+        "nome": "SVGminify",
+        "url": "https://www.svgminify.com",
+        "descricao": "Remove informações supérfluas de SVGs",
+        "aplicacao_no_projeto": "Pipeline de otimização de SVGs gerados dinamicamente (monograma, backgrounds). Remove metadados, comentários, IDs desnecessários",
+        "prioridade": "recomendado",
+        "formato": "Web tool / CLI",
+        "integracao": "Usar como etapa no backend após gerar SVG do monograma: minificar antes de salvar no Storage",
+        "licenca": "Gratuito"
+      }
+    ]
+  },
+  "ui_components_tailwind": {
+    "descricao": "Componentes e kits baseados em Tailwind CSS — para áreas administrativas e landing page",
+    "recursos": [
+      {
+        "nome": "Flowbite",
+        "url": "https://flowbite.com",
+        "descricao": "Biblioteca open-source de componentes Tailwind",
+        "aplicacao_no_projeto": "Dashboard administrativo do criador (área de pedidos, configurações, analytics). NÃO usar nas 12 telas da experiência (quebraria identidade única)",
+        "prioridade": "recomendado",
+        "formato": "HTML / React / Vue",
+        "integracao": "npm install flowbite. Usar apenas em /admin, /dashboard, /criar (fluxo de criação). Manter as 12 telas 100% customizadas",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "HyperUI",
+        "url": "https://www.hyperui.dev",
+        "descricao": "Componentes Tailwind gratuitos para marketing e e-commerce",
+        "aplicacao_no_projeto": "Landing page do SaaS (homepage, pricing, FAQ). Componentes de testimonial, pricing table, CTA sections",
+        "prioridade": "recomendado",
+        "formato": "HTML / React",
+        "integracao": "Copiar componentes da documentação → adaptar cores para a marca do Ori Presentes. Não requer instalação",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Float UI",
+        "url": "https://floatui.com",
+        "descricao": "Componentes e templates open-source Tailwind",
+        "aplicacao_no_projeto": "Landing page e páginas de marketing. Templates de landing page prontos para adaptar",
+        "prioridade": "opcional",
+        "formato": "HTML / React / Vue",
+        "integracao": "Copiar templates → customizar identidade visual da marca Ori → deploy como páginas estáticas",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Tail-Kit",
+        "url": "https://www.tailwind-kit.com",
+        "descricao": "250+ componentes gratuitos Tailwind CSS 3.0",
+        "aplicacao_no_projeto": "Formulários do fluxo de criação (/criar): inputs, selects, date pickers, toggles de módulos",
+        "prioridade": "recomendado",
+        "formato": "HTML / React",
+        "integracao": "Copiar componentes de formulário → adaptar para o design system do Ori. Usar nos passos do wizard de criação",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Shadcn UI",
+        "url": "https://ui.shadcn.com",
+        "descricao": "Componentes reutilizáveis baseados em Radix + Tailwind",
+        "aplicacao_no_projeto": "Base para o design system administrativo. Dialogs, dropdowns, tabs, tables no dashboard. Pode ser tema customizado",
+        "prioridade": "recomendado",
+        "formato": "React / TypeScript / copy-paste",
+        "integracao": "npx shadcn-ui@latest init. Instalar apenas componentes necessários (dialog, table, tabs, form). Customizar tema com cores do Ori",
+        "licenca": "MIT"
+      }
+    ]
+  },
+  "ferramentas_design_online": {
+    "descricao": "Ferramentas para o criador usar (não para dev) — geração de assets, edição rápida",
+    "recursos": [
+      {
+        "nome": "Figma",
+        "url": "https://figma.com",
+        "descricao": "Ferramenta de design colaborativa online",
+        "aplicacao_no_projeto": "Design das telas, prototipação do fluxo, biblioteca de componentes do Ori. Plugin Blush para ilustrações",
+        "prioridade": "essencial",
+        "formato": "Web / Desktop",
+        "integracao": "Usar Figma como source of truth do design. Exportar SVGs direto para o código. Plugin 'HTML to Figma' para engenharia reversa de referências",
+        "licenca": "Freemium"
+      },
+      {
+        "nome": "Canva",
+        "url": "https://canva.com",
+        "descricao": "Editor de design simplificado",
+        "aplicacao_no_projeto": "Criador que quer editar fotos antes de upload (filtros, collages, textos sobre foto). Ou gerar capa para o presente",
+        "prioridade": "opcional",
+        "formato": "Web / Mobile",
+        "integracao": "Oferecer integração Canva no fluxo de upload: 'Edite sua foto no Canva antes de enviar'. Link de redirect",
+        "licenca": "Freemium"
+      },
+      {
+        "nome": "Photopea",
+        "url": "https://www.photopea.com",
+        "descricao": "Editor Photoshop online gratuito",
+        "aplicacao_no_projeto": "Edição avançada de fotos do casal antes do upload. Remove bg, ajustes de cor, filtros profissionais",
+        "prioridade": "opcional",
+        "formato": "Web tool",
+        "integracao": "Referência para usuários avançados. Link no passo de upload de fotos: 'Edição avançada? Use Photopea'",
+        "licenca": "Gratuito (com anúncios)"
+      },
+      {
+        "nome": "RemoveBG",
+        "url": "https://www.remove.bg",
+        "descricao": "Remoção automática de fundo de fotos",
+        "aplicacao_no_projeto": "Remover fundo das fotos do casal para criar stickers/avatars na Tela01 e Tela12. Ou para criar PNGs para o jogo (Tela10)",
+        "prioridade": "recomendado",
+        "formato": "API / Web tool",
+        "integracao": "API no backend: ao fazer upload → opcionalmente remove fundo → retorna PNG transparente. Custo: 1 crédito por imagem",
+        "licenca": "Freemium (50 créditos/mês grátis)"
+      },
+      {
+        "nome": "Excalidraw",
+        "url": "https://excalidraw.com",
+        "descricao": "Quadro branco virtual para sketching",
+        "aplicacao_no_projeto": "Wireframing de novas telas e universos. Colaboração entre dev e designer/IA no planejamento de features",
+        "prioridade": "opcional",
+        "formato": "Web tool / Open source",
+        "integracao": "Uso interno do time. Pode ser self-hosted se necessário",
+        "licenca": "MIT"
+      }
+    ]
+  },
+  "extras_nao_listados_no_repo_original": {
+    "descricao": "Recursos adicionais que complementam o catálogo mas não estavam no repositório do Brad Traversy",
+    "recursos": [
+      {
+        "nome": "Node Vibrant",
+        "url": "https://github.com/Vibrant-Colors/node-vibrant",
+        "descricao": "Extração de cores dominantes de imagens",
+        "aplicacao_no_projeto": "Upload de fotos do casal → extrair paleta dominante → sugerir como base para o universo. 'A IA detectou que vocês gostam de tons quentes'",
+        "prioridade": "recomendado",
+        "formato": "NPM package",
+        "integracao": "npm install node-vibrant. Usar no backend (Edge Function) ou no cliente após upload. Retorna array de swatches (Vibrant, Muted, DarkVibrant, etc.)",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "Lottie Files",
+        "url": "https://lottiefiles.com",
+        "descricao": "Biblioteca de animações Lottie gratuitas e pagas",
+        "aplicacao_no_projeto": "Animações de celebração (Tela12), corações flutuantes (Tela02), efeitos especiais do jogo (Tela10)",
+        "prioridade": "recomendado",
+        "formato": "Lottie JSON",
+        "integracao": "npm install lottie-react. Buscar animações por tag ('love', 'celebration', 'game') → aplicar cor do universo via lottie color filters",
+        "licenca": "Varia por animação"
+      },
+      {
+        "nome": "React Wrap Balancer",
+        "url": "https://github.com/shuding/react-wrap-balancer",
+        "descricao": "Balanceamento automático de quebra de linha em títulos",
+        "aplicacao_no_projeto": "Tela01 (nome do destinatário), Tela02 (título da carta), Tela11 (pergunta da proposta). Evita widows e orphans em textos grandes",
+        "prioridade": "recomendado",
+        "formato": "React component",
+        "integracao": "npm install react-wrap-balancer. Envolver títulos: <Balancer>{nomeDestinatario}</Balancer>",
+        "licenca": "MIT"
+      },
+      {
+        "nome": "PartyKit + Yjs",
+        "url": "https://partykit.io",
+        "descricao": "Colaboração em tempo real",
+        "aplicacao_no_projeto": "Feature futura: criador e destinatário editando o presente juntos em tempo real. Ou 'modo ao vivo' onde o criador acompanha a navegação do destinatário",
+        "prioridade": "opcional",
+        "formato": "SDK / Cloud",
+        "integracao": "npm install partykit. Websocket colaborativo para presença em tempo real na experiência",
+        "licenca": "Gratuito / Pago"
+      }
+    ]
+  }
+}
