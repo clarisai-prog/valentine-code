@@ -76,13 +76,6 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
   const [encerrado, setEncerrado] = useState<boolean>(saved?.encerrado ?? false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Se restaurado com encerrado=true, avança imediatamente (não pode travar aqui)
-  useEffect(() => {
-    if (saved?.encerrado) {
-      onNext()
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const tipo = data.momento_tipo
   const subtipo = data.momento_subtipo

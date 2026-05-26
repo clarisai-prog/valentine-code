@@ -38,7 +38,7 @@ export default function WizardHeader({ step, totalSteps, onSaveDraft, onPreview,
           <div
             className="h-full rounded-full transition-all duration-700 ease-out"
             style={{
-              width: `${Math.min((step / totalSteps) * 100 + 12, 95)}%`,
+              width: `${(step / totalSteps) * 100}%`,
               background: 'linear-gradient(90deg, var(--wiz-rose, #C97A8E), var(--wiz-rose-light, #F0C4CF))',
             }}
           />

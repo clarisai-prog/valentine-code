@@ -44,48 +44,28 @@ export default function CriarPage() {
 
   // Step 2: cria draft ao avançar (primeiro momento com dados obrigatórios)
   async function handleStep2Next() {
-    if (!wizard.presenteId) {
-      const id = await wizard.createDraft()
-      if (!id) return
-      // Salva os dados da etapa 1 + 2 no draft
-      await wizard.saveStep(
-        {
-          nome_criador: wizard.data.nome_criador.trim(),
-          nome_destinatario: wizard.data.nome_destinatario.trim(),
-          apelido_destinatario: wizard.data.apelido_destinatario.trim() || null,
-          nasc_criador: wizard.data.nasc_criador || null,
-          nasc_destinatario: wizard.data.nasc_destinatario || null,
-          signo_criador: wizard.data.signo_criador || null,
-          signo_destinatario: wizard.data.signo_destinatario || null,
-          marco_zero_data: wizard.data.marco_zero_data || null,
-          data_entrega: wizard.data.data_entrega || null,
-          cidade_encontro: wizard.data.cidade_encontro.trim() || null,
-          como_conheceram: wizard.data.como_conheceram.trim() || null,
-          momento_tipo: wizard.data.momento_tipo || null,
-          momento_subtipo: wizard.data.momento_subtipo || null,
-          momento_outro_texto: wizard.data.momento_outro_texto.trim() || null,
-          schema_version: 2,
-        },
-        id,
-      )
-    } else {
-      await wizard.saveStep({
-        nome_criador: wizard.data.nome_criador.trim(),
-        nome_destinatario: wizard.data.nome_destinatario.trim(),
-        apelido_destinatario: wizard.data.apelido_destinatario.trim() || null,
-        nasc_criador: wizard.data.nasc_criador || null,
-        nasc_destinatario: wizard.data.nasc_destinatario || null,
-        signo_criador: wizard.data.signo_criador || null,
-        signo_destinatario: wizard.data.signo_destinatario || null,
-        marco_zero_data: wizard.data.marco_zero_data || null,
-        data_entrega: wizard.data.data_entrega || null,
-        cidade_encontro: wizard.data.cidade_encontro.trim() || null,
-        como_conheceram: wizard.data.como_conheceram.trim() || null,
-        momento_tipo: wizard.data.momento_tipo || null,
-        momento_subtipo: wizard.data.momento_subtipo || null,
-        momento_outro_texto: wizard.data.momento_outro_texto.trim() || null,
-      })
-    }
+    const id = wizard.presenteId ?? await wizard.createDraft()
+    if (!id) return
+
+    const ok = await wizard.saveStep({
+      nome_criador: wizard.data.nome_criador.trim(),
+      nome_destinatario: wizard.data.nome_destinatario.trim(),
+      apelido_destinatario: wizard.data.apelido_destinatario.trim() || null,
+      nasc_criador: wizard.data.nasc_criador || null,
+      nasc_destinatario: wizard.data.nasc_destinatario || null,
+      signo_criador: wizard.data.signo_criador || null,
+      signo_destinatario: wizard.data.signo_destinatario || null,
+      marco_zero_data: wizard.data.marco_zero_data || null,
+      data_entrega: wizard.data.data_entrega || null,
+      cidade_encontro: wizard.data.cidade_encontro.trim() || null,
+      como_conheceram: wizard.data.como_conheceram.trim() || null,
+      momento_tipo: wizard.data.momento_tipo || null,
+      momento_subtipo: wizard.data.momento_subtipo || null,
+      momento_outro_texto: wizard.data.momento_outro_texto.trim() || null,
+      schema_version: 2,
+    }, id)
+
+    if (!ok) return
     wizard.next() // vai para step 3 (Universo)
   }
 

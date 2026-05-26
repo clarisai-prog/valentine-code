@@ -126,6 +126,8 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   const chatRef = useRef<HTMLDivElement>(null)
   const [universeSelected, setUniverseSelected] = useState(false)
   const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const onNextRef = useRef(onNext)
+  useEffect(() => { onNextRef.current = onNext }, [onNext])
 
   const valid = data.config_universo.universo_principal !== ''
   const principal = data.config_universo.universo_principal
@@ -224,16 +226,18 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   }
 
   // Auto-advance após selecionar universo (3s para preencher opcionais)
+  // onNext não entra nas deps para evitar rearme por recriação da função no pai;
+  // onNextRef garante que o timeout chame sempre a versão mais atual.
   useEffect(() => {
     if (principal && !isTyping && currentStepIndex > 0) {
       autoAdvanceRef.current = setTimeout(() => {
-        onNext()
+        onNextRef.current()
       }, 3000)
-      return () => {
-        if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current)
-      }
+      return () => cancelAutoAdvance()
     }
-  }, [principal, currentStepIndex, isTyping, onNext])
+    cancelAutoAdvance()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [principal, currentStepIndex, isTyping])
 
   function cancelAutoAdvance() {
     if (autoAdvanceRef.current) {

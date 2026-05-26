@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
@@ -297,6 +297,15 @@ export default function StepExpansoes({ data, update, onNext, onBack, onSaveDraf
 /* ── Preview mockup animado (CSS puro) ─────────────────────────────────────── */
 
 function PreviewMockup({ tipo, ativo, data }: { tipo: string; ativo: boolean; data: WizardData }) {
+  const starPositions = useMemo(() =>
+    Array.from({ length: 12 }, () => ({
+      top: `${15 + Math.random() * 60}%`,
+      left: `${10 + Math.random() * 80}%`,
+      duration: 1.5 + Math.random(),
+      delay: Math.random(),
+    })),
+  [])
+
   if (tipo === 'jornada') {
     return (
       <div className="relative h-32 rounded-xl overflow-hidden flex items-end justify-center gap-6 pb-4" style={{ background: 'linear-gradient(180deg, #1a0a10 0%, #2d1b22 100%)' }}>
@@ -331,16 +340,13 @@ function PreviewMockup({ tipo, ativo, data }: { tipo: string; ativo: boolean; da
     return (
       <div className="relative h-32 rounded-xl overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(180deg, #0d0410 0%, #1a0a1e 100%)' }}>
         {/* Estrelas */}
-        {Array.from({ length: 12 }).map((_, i) => (
+        {starPositions.map((pos, i) => (
           <motion.div
             key={i}
             className="absolute w-1 h-1 rounded-full bg-white"
-            style={{
-              top: `${15 + Math.random() * 60}%`,
-              left: `${10 + Math.random() * 80}%`,
-            }}
+            style={{ top: pos.top, left: pos.left }}
             animate={ativo ? { opacity: [0.3, 1, 0.3] } : { opacity: 0.3 }}
-            transition={{ duration: 1.5 + Math.random(), repeat: Infinity, delay: Math.random() }}
+            transition={{ duration: pos.duration, repeat: Infinity, delay: pos.delay }}
           />
         ))}
         <div className="text-center z-10">
