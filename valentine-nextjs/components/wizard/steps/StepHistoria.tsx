@@ -13,6 +13,15 @@ import { useConversationFlow } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData } from '@/hooks/useWizard'
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+const MESES_BR = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
+
+function formatDateDisplay(iso: string): string {
+  if (!iso) return iso
+  const [, month, day] = iso.split('-')
+  const m = parseInt(month, 10)
+  if (!m || !day) return iso
+  return `${parseInt(day, 10)} ${MESES_BR[m - 1]}`
+}
 
 interface Props {
   data: WizardData
@@ -142,7 +151,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
       },
       {
         id: 'data_entrega',
-        oriMessage: 'E pra quando quer que fique pronto?',
+        oriMessage: 'Quando pretende presentear seu amor?',
       },
       {
         id: 'encerramento',
@@ -202,6 +211,15 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   // initialSavedChat.current é estável (ref) — não precisa estar nas deps
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStepIndex, isTyping, goToNext])
+
+  // Avanço automático no encerramento (último step, sem input)
+  useEffect(() => {
+    const isLastStep = currentStepIndex === conversationSteps.length - 1
+    if (isLastStep && !isTyping) {
+      const timer = setTimeout(() => goToNext(), 800)
+      return () => clearTimeout(timer)
+    }
+  }, [currentStepIndex, isTyping, goToNext, conversationSteps.length])
 
   // Avanço automático quando conversação termina — só se foi completada nessa sessão
   const justCompletedRef = useRef(false)
@@ -374,10 +392,10 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
               </div>
               {signoCri && (
                 <div
-                  className="mt-1 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
+                  className="mt-1 inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
                   style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
                 >
-                  {signoCri.emoji} {signoCri.nome}
+                  {signoCri.nome}
                 </div>
               )}
             </div>
@@ -412,10 +430,10 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
               </div>
               {signoDest && (
                 <div
-                  className="mt-1 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium"
+                  className="mt-1 inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium"
                   style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
                 >
-                  {signoDest.emoji} {signoDest.nome}
+                  {signoDest.nome}
                 </div>
               )}
             </div>
@@ -423,7 +441,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
             <button
               onClick={() => {
                 if (!data.marco_zero_data) { setMarcoTouched(true); return }
-                submitAnswer(data.marco_zero_data)
+                submitAnswer(formatDateDisplay(data.marco_zero_data))
               }}
               disabled={!data.marco_zero_data}
               className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5"
