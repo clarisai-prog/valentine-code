@@ -152,8 +152,11 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
     return steps
   }, [oriBase, data.nome_destinatario])
 
-  // Restaura estado persistido da conversação
-  const savedChat = data.chat_estado?.historia
+  // Captura o estado salvo UMA VEZ na montagem (useRef evita o loop circular
+  // onde o useEffect de persistência invalida a condição do auto-avanço)
+  const initialSavedChat = useRef(data.chat_estado?.historia)
+  const savedChat = initialSavedChat.current
+
   const {
     messages,
     currentStepIndex,
@@ -190,17 +193,23 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   // Validação global do step
   const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0
 
-  // Avanço automático no intro (sem input) — só se não estiver restaurado
+  // Avanço automático no intro (sem input) — só se não havia estado salvo na montagem
   useEffect(() => {
-    if (currentStepIndex === 0 && !isTyping && !savedChat) {
+    if (currentStepIndex === 0 && !isTyping && !initialSavedChat.current) {
       const timer = setTimeout(() => goToNext(), 600)
       return () => clearTimeout(timer)
     }
-  }, [currentStepIndex, isTyping, goToNext, savedChat])
+  // initialSavedChat.current é estável (ref) — não precisa estar nas deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStepIndex, isTyping, goToNext])
 
-  // Avanço automático quando conversação termina
+  // Avanço automático quando conversação termina — só se foi completada nessa sessão
+  const justCompletedRef = useRef(false)
   useEffect(() => {
-    if (isComplete) {
+    if (isComplete && !savedChat?.isComplete) {
+      justCompletedRef.current = true
+    }
+    if (isComplete && justCompletedRef.current) {
       const timer = setTimeout(() => handleNext(), 1200)
       return () => clearTimeout(timer)
     }
@@ -327,13 +336,6 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 style={{ ...fieldStyle, colorScheme: 'light' }}
                 value={data.marco_zero_data}
                 onChange={(e) => { update({ marco_zero_data: e.target.value }); setMarcoTouched(true) }}
-                onBlur={() => {
-                  if (data.marco_zero_data) {
-                    submitAnswer(data.marco_zero_data)
-                  } else {
-                    setMarcoTouched(true)
-                  }
-                }}
               />
               {marcoTouched && !data.marco_zero_data && (
                 <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
@@ -417,6 +419,22 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 </div>
               )}
             </div>
+
+            <button
+              onClick={() => {
+                if (!data.marco_zero_data) { setMarcoTouched(true); return }
+                submitAnswer(data.marco_zero_data)
+              }}
+              disabled={!data.marco_zero_data}
+              className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5"
+              style={{
+                backgroundColor: data.marco_zero_data ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                color: data.marco_zero_data ? '#FFFFFF' : 'var(--wiz-muted)',
+                boxShadow: data.marco_zero_data ? '0 4px 16px rgba(201, 122, 142, 0.35)' : 'none',
+              }}
+            >
+              Confirmar datas →
+            </button>
           </motion.div>
         )
 
@@ -489,11 +507,6 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                   setTextInput('')
                 }
               }}
-              onBlur={() => {
-                update({ como_conheceram: textInput })
-                submitAnswer(textInput || '(sem história)')
-                setTextInput('')
-              }}
               className={inputClass + ' resize-none'}
               style={fieldStyle}
             />
@@ -511,6 +524,22 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
                 pular
               </button>
             </div>
+            {textInput.trim().length > 0 && (
+              <button
+                onClick={() => {
+                  update({ como_conheceram: textInput })
+                  submitAnswer(textInput)
+                  setTextInput('')
+                }}
+                className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  boxShadow: '0 4px 16px rgba(201, 122, 142, 0.35)',
+                }}
+              >
+                Enviar →
+              </button>
+            )}
           </motion.div>
         )
 
@@ -574,6 +603,36 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
           className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4"
           style={{ scrollBehavior: 'smooth' }}
         >
+          {/* Contexto do step anterior — continuidade conversacional */}
+          {(() => {
+            const ctx = data.chat_estado?.momento?.messages
+            if (!ctx || ctx.length === 0) return null
+            const tail = ctx.slice(-2)
+            return (
+              <>
+                <div className="space-y-3" style={{ opacity: 0.38, pointerEvents: 'none' }}>
+                  {tail.map((msg, i) =>
+                    msg.sender === 'ori' ? (
+                      <OriChatBubble
+                        key={`ctx-${i}`}
+                        message={msg.text}
+                        animate={false}
+                        showAvatar={i === 0}
+                      />
+                    ) : (
+                      <UserChatBubble key={`ctx-${i}`} text={msg.text} type="choice" />
+                    )
+                  )}
+                </div>
+                <div className="flex items-center gap-3 py-0.5">
+                  <div className="flex-1 h-px" style={{ background: 'var(--wiz-border)' }} />
+                  <span className="text-xs" style={{ color: 'var(--wiz-muted)', letterSpacing: '0.08em' }}>continuando…</span>
+                  <div className="flex-1 h-px" style={{ background: 'var(--wiz-border)' }} />
+                </div>
+              </>
+            )
+          })()}
+
           {messages.map((msg, i) =>
             msg.sender === 'ori' ? (
               <OriChatBubble

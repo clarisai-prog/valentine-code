@@ -44,6 +44,7 @@ export default function OriChatBubble({
         <TypewriterText
           text={message}
           speed={30}
+          skip={!animate}
           onComplete={onComplete}
           className="text-sm leading-relaxed whitespace-pre-line"
         />

@@ -192,13 +192,13 @@
 .wizard-theme {
   --wiz-bg:         #F7F1E8;   /* ori-cream — fundo principal */
   --wiz-card:       #FDFBF7;   /* ori-cream-card — card/formulário */
-  --wiz-rose:       #4B1C32;   /* ameixa — botões, destaques primários */
+  --wiz-rose:       #C97A8E;   /* rosa — botões, destaques primários */
   --wiz-rose-light: #F0C4CF;   /* rosa-blush — chips selecionados, bg suave */
-  --wiz-rose-dark:  #7A3050;   /* ameixa-light — texto enfatizado */
+  --wiz-rose-dark:  #4B1C32;   /* ameixa — texto enfatizado, hover escuro */
   --wiz-gold:       #D4A853;   /* dourado — detalhes dourados */
   --wiz-text:       #1A0A10;   /* texto principal */
   --wiz-muted:      #7A7A8A;   /* labels, placeholders */
-  --wiz-ori-bg:     #EDE8F5;   /* fundo do painel Ori (roxo suave) */
+  --wiz-ori-bg:     #F5EDE8;   /* fundo do painel Ori (creme rosado) */
   --wiz-border:     #D1C7BC;   /* bordas de inputs */
   --wiz-input-bg:   #EDE0D4;   /* creme-warm — background de inputs */
 

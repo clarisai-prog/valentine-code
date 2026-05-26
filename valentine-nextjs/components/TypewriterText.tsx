@@ -7,9 +7,10 @@ interface Props {
   speed?: number
   onComplete?: () => void
   className?: string
+  skip?: boolean
 }
 
-export default function TypewriterText({ text, speed = 35, onComplete, className }: Props) {
+export default function TypewriterText({ text, speed = 35, onComplete, className, skip }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
   const onCompleteRef = useRef(onComplete)
@@ -23,7 +24,7 @@ export default function TypewriterText({ text, speed = 35, onComplete, className
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced || text.length === 0) {
+    if (reduced || text.length === 0 || skip) {
       setDisplayed(text)
       setDone(true)
       onCompleteRef.current?.()

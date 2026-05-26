@@ -65,7 +65,7 @@ function migrateAndLoad(raw: DraftEnvelope): { data: WizardData; step: number; p
 }
 
 export function useWizard() {
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(0)
   const [data, setData] = useState<WizardData>(DEFAULT_WIZARD)
   const [presenteId, setPresenteId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -94,7 +94,7 @@ export function useWizard() {
   }, [])
 
   const next = useCallback(() => setStep((s) => Math.min(s + 1, TOTAL_STEPS)), [])
-  const back = useCallback(() => setStep((s) => Math.max(s - 1, 1)), [])
+  const back = useCallback(() => setStep((s) => Math.max(s - 1, 0)), [])
   const goTo = useCallback((n: number) => setStep(Math.max(0, Math.min(n, TOTAL_STEPS))), [])
 
   function loadDraft() {
