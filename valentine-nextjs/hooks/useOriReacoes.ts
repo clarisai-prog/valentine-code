@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { getOriReacao } from '@/lib/oriReacoes'
+import { getOriReacao } from '@/lib/ori/oriReacoes'
 import type { MomentoTipo } from '@/lib/wizardData'
 
 type StepId =

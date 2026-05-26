@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/infra/utils'
 
 interface CardProps {
   variant?: 'default' | 'elevated' | 'glass' | 'polaroid'

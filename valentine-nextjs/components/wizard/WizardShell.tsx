@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/infra/utils'
 import WizardHeader from './WizardHeader'
 import OriPanel from './OriPanel'
 import TornEdge from '@/components/ui/TornEdge'

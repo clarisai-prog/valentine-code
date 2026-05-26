@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth'
 import { errors } from '@/lib/errors'
-import { createPixOrder, extractPixQrCode } from '@/lib/pagbank'
+import { createPixOrder, extractPixQrCode } from '@/lib/pagamento/pagbank'
 import {
   getPresenteById,
   createPagamentoPendente,

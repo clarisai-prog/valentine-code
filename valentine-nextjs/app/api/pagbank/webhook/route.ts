@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getOrder, isOrderPaid } from '@/lib/pagbankClient'
+import { getOrder, isOrderPaid } from '@/lib/pagamento/pagbankClient'
 import { logger } from '@/lib/logger'
 import {
   getPagamentoByTransacao,
