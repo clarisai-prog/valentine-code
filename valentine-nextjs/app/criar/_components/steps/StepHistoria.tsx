@@ -65,6 +65,8 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
   const chatRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const profileMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Estados locais de inputs
   const [criMes, setCriMes] = useState(() => data.nasc_criador?.split('-')[0] ?? '')
@@ -244,10 +246,18 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
       justCompletedRef.current = true
     }
     if (isComplete && justCompletedRef.current) {
-      const timer = setTimeout(() => handleNext(), 1200)
-      return () => clearTimeout(timer)
+      advanceTimerRef.current = setTimeout(() => handleNext(), 1200)
     }
+    return () => { if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current) }
   }, [isComplete])
+
+  // Limpa timers pendentes ao desmontar
+  useEffect(() => {
+    return () => {
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current)
+      if (profileMsgTimerRef.current) clearTimeout(profileMsgTimerRef.current)
+    }
+  }, [])
 
   async function handleNext() {
     if (profile.email && (data.nome_criador !== profile.fullName || data.nasc_criador !== profile.nascDiaMes)) {
@@ -261,7 +271,8 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
           }),
         })
         setSavedProfileMsg(true)
-        setTimeout(() => setSavedProfileMsg(false), 3000)
+        if (profileMsgTimerRef.current) clearTimeout(profileMsgTimerRef.current)
+        profileMsgTimerRef.current = setTimeout(() => setSavedProfileMsg(false), 3000)
       } catch { /* ignore */ }
     }
     onNext()

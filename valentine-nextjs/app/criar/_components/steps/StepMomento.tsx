@@ -126,6 +126,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
       })
       setIsTyping(false)
     }, TYPING_DELAY)
+    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [tipo])
 
   // Encerramento + avanço automático quando completo
@@ -141,8 +142,10 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
         return next
       })
       setIsTyping(false)
-      setTimeout(() => onNext(), 1200)
+      timerRef.current = setTimeout(() => onNext(), 1200)
     }, TYPING_DELAY)
+
+    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [isComplete])
 
   // Scroll automático
