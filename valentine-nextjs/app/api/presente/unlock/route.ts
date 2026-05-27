@@ -11,6 +11,27 @@ const Schema = z.object({
   codigo: z.string().min(1).max(20),
 })
 
+interface PresenteUnlock {
+  id: string
+  nome_destinatario: string
+  nome_criador: string
+  status_ativo: boolean
+  expira_em: string | null
+  primeiro_acesso_em: string | null
+  config_universo: Record<string, unknown>
+  textos_abertos: Record<string, unknown>
+  metadados_casal: Record<string, unknown>
+  carta_texto: string | null
+  carta_final_texto: string | null
+  carta_final_assinatura: string | null
+  plano_tipo: number
+  data_entrega: string | null
+  marco_zero_data: string | null
+  signo_destinatario: string | null
+  mapa_estrelas_url: string | null
+  progresso_jogo: number
+}
+
 export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) => {
   const body = Schema.parse(await req.json())
 
@@ -19,13 +40,14 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
 
   const db = supabaseAdmin()
 
-  const { data: presente } = await db
+  const { data: rawPresente } = await db
     .from('presentes')
     .select(`
       id,
       nome_destinatario,
       nome_criador,
       status_ativo,
+      expira_em,
       primeiro_acesso_em,
       config_universo,
       textos_abertos,
@@ -38,11 +60,12 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       marco_zero_data,
       signo_destinatario,
       mapa_estrelas_url,
-      playlist_url,
       progresso_jogo
     `)
     .eq('link_hash', body.link_hash)
     .maybeSingle()
+
+  const presente = (rawPresente ?? null) as unknown as PresenteUnlock | null
 
   if (!presente) throw errors.notFound('link_invalido')
   if (!presente.status_ativo) throw errors.forbidden('link_expirado')
@@ -114,7 +137,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     marco_zero_data: presente.marco_zero_data,
     signo_destinatario: presente.signo_destinatario,
     mapa_estrelas_url: presente.mapa_estrelas_url,
-    playlist_url: presente.playlist_url,
     progresso_jogo: presente.progresso_jogo,
   }
 
