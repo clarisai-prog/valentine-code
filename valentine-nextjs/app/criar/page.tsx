@@ -2,19 +2,20 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import dynamic from 'next/dynamic'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
 
-// ── Steps novos (FASE 2) ───────────────────────────────────────────────────
+// ── Steps críticos para primeiro paint (0–3) ────────────────────────────────
 import StepAbertura from '@/app/criar/_components/steps/StepAbertura'
 import StepMomento from '@/app/criar/_components/steps/StepMomento'
 import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
-
-// ── Steps novos FASE 4–5 ─────────────────────────────────────────────────
 import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
-import StepConstrucao from '@/app/criar/_components/steps/StepConstrucao'
-import StepExpansoes from '@/app/criar/_components/steps/StepExpansoes'
-import StepPlano from '@/app/criar/_components/steps/StepPlano'
-import StepCheckout from '@/app/criar/_components/steps/StepCheckout'
+
+// ── Steps lazy (4–7) — reduzem bundle inicial ───────────────────────────────
+const StepConstrucao = dynamic(() => import('@/app/criar/_components/steps/StepConstrucao'))
+const StepExpansoes = dynamic(() => import('@/app/criar/_components/steps/StepExpansoes'))
+const StepPlano = dynamic(() => import('@/app/criar/_components/steps/StepPlano'))
+const StepCheckout = dynamic(() => import('@/app/criar/_components/steps/StepCheckout'), { ssr: false })
 
 export default function CriarPage() {
   const wizard = useWizard()

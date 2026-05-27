@@ -47,30 +47,6 @@ export const presenteCreateSchema = z.object({
   schema_version: z.literal(2).default(2),
 })
 
-// ─── PATCH de presente (step parcial) ────────────────────────────────────────
-
-export const presentePatchSchema = z.object({
-  nome_criador: zNome.optional(),
-  nome_destinatario: zNome.optional(),
-  apelido_destinatario: z.string().max(50).nullable().optional(),
-  nasc_criador: zDiaMes.nullable().optional(),
-  nasc_destinatario: zDiaMes.nullable().optional(),
-  signo_criador: z.string().max(30).nullable().optional(),
-  signo_destinatario: z.string().max(30).nullable().optional(),
-  marco_zero_data: zDataISO.nullable().optional(),
-  momento_tipo: zMomentoTipo.nullable().optional(),
-  data_entrega: zDataISO.nullable().optional(),
-  config_universo: z.record(z.unknown()).optional(),
-  metadados_casal: z.record(z.unknown()).optional(),
-  textos_abertos: z.record(z.unknown()).optional(),
-  carta_texto: z.string().max(5000).nullable().optional(),
-  carta_assinatura: z.string().max(100).nullable().optional(),
-  modulos_ativos: z.record(z.unknown()).optional(),
-  linha_tempo: z.array(z.record(z.unknown())).optional(),
-  conquistas_personalizadas: z.array(z.record(z.unknown())).optional(),
-  plano_tipo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
-}).strict()
-
 // ─── Profile PATCH ────────────────────────────────────────────────────────────
 
 export const profilePatchSchema = z.object({

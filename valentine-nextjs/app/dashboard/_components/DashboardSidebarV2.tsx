@@ -13,16 +13,18 @@ interface Props {
   setActiveTab: (tab: 'projetos' | 'conta') => void
 }
 
-export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
-  const { logout } = useAuth()
-  const [mobileOpen, setMobileOpen] = useState(false)
-
-  async function handleLogout() {
-    await logout()
-    window.location.href = LANDING_URL
-  }
-
-  const SidebarContent = () => (
+function SidebarContent({
+  activeTab,
+  setActiveTab,
+  onCloseMobile,
+  onLogout,
+}: {
+  activeTab: 'projetos' | 'conta'
+  setActiveTab: (tab: 'projetos' | 'conta') => void
+  onCloseMobile: () => void
+  onLogout: () => void
+}) {
+  return (
     <nav className="flex flex-col h-full" aria-label="Menu principal">
       {/* ── Logo ── */}
       <div className="px-6 pt-7 pb-6 border-b" style={{ borderColor: 'var(--wiz-border)' }}>
@@ -30,7 +32,7 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
           href={LANDING_URL}
           className="flex items-center gap-1 font-display font-semibold text-xl tracking-tight"
           style={{ color: 'var(--wiz-text)' }}
-          onClick={() => setMobileOpen(false)}
+          onClick={onCloseMobile}
         >
           Espa<span style={{ color: 'var(--wiz-rose)' }}>o</span>
           Am
@@ -43,7 +45,7 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
       <div className="px-4 pt-5 pb-2">
         <Link
           href="/criar"
-          onClick={() => setMobileOpen(false)}
+          onClick={onCloseMobile}
           className="group flex items-center justify-center gap-2.5 w-full py-3 rounded-xl font-semibold text-sm text-white transition-all duration-300 hover:-translate-y-0.5"
           style={{
             backgroundColor: 'var(--wiz-rose)',
@@ -70,13 +72,13 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
           icon={<TildaIcon name="loveenvelope" size={20} />}
           label="Projetos"
           active={activeTab === 'projetos'}
-          onClick={() => { setActiveTab('projetos'); setMobileOpen(false) }}
+          onClick={() => { setActiveTab('projetos'); onCloseMobile() }}
         />
         <NavItem
           icon={<TildaIcon name="lovecard" size={20} />}
           label="Galeria"
           active={false}
-          onClick={() => setMobileOpen(false)}
+          onClick={onCloseMobile}
           disabled
         />
       </div>
@@ -94,10 +96,10 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
           icon={<User size={18} strokeWidth={1.8} />}
           label="Minha Conta"
           active={activeTab === 'conta'}
-          onClick={() => { setActiveTab('conta'); setMobileOpen(false) }}
+          onClick={() => { setActiveTab('conta'); onCloseMobile() }}
         />
         <button
-          onClick={handleLogout}
+          onClick={onLogout}
           className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm transition-all duration-200 hover:bg-red-50 text-left group"
           style={{ color: 'var(--wiz-muted)' }}
         >
@@ -109,6 +111,16 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
       </div>
     </nav>
   )
+}
+
+export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
+  const { logout } = useAuth()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  async function handleLogout() {
+    await logout()
+    window.location.href = LANDING_URL
+  }
 
   return (
     <>
@@ -121,7 +133,7 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
         }}
         aria-label="Navegação lateral"
       >
-        <SidebarContent />
+        <SidebarContent activeTab={activeTab} setActiveTab={setActiveTab} onCloseMobile={() => setMobileOpen(false)} onLogout={handleLogout} />
       </aside>
 
       {/* Mobile top bar */}
@@ -181,7 +193,7 @@ export default function DashboardSidebarV2({ activeTab, setActiveTab }: Props) {
             >
               <X size={20} />
             </button>
-            <SidebarContent />
+            <SidebarContent activeTab={activeTab} setActiveTab={setActiveTab} onCloseMobile={() => setMobileOpen(false)} onLogout={handleLogout} />
           </aside>
         </>
       )}

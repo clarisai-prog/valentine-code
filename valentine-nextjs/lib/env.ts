@@ -68,12 +68,6 @@ const envSchema = z.object({
   // Landing page externa — fallback hardcoded existe, mas validar formato
   LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
 
-  // Legado — remover após migração completa
-  EMAILJS_SERVICE_ID: z.string().optional(),
-  EMAILJS_TEMPLATE_ID: z.string().optional(),
-  EMAILJS_PUBLIC_KEY: z.string().optional(),
-  EMAILJS_PRIVATE_KEY: z.string().optional(),
-
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 }).refine(
   (data) => {

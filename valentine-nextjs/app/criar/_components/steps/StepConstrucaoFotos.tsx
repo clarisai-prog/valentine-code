@@ -11,7 +11,7 @@ interface Props {
   presenteId: string | null
 }
 
-interface FotoItem { id: string; url: string }
+interface FotoUploadItem { id: string; url: string }
 
 export default function StepConstrucaoFotos({ data, update, presenteId }: Props) {
   const limite = PLANO_LIMITE_FOTOS[data.plano_tipo] ?? 8
@@ -19,8 +19,8 @@ export default function StepConstrucaoFotos({ data, update, presenteId }: Props)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [capa, setCapa] = useState<FotoItem | null>(null)
-  const [galeria, setGaleria] = useState<FotoItem[]>([])
+  const [capa, setCapa] = useState<FotoUploadItem | null>(null)
+  const [galeria, setGaleria] = useState<FotoUploadItem[]>([])
 
   useEffect(() => {
     if (!presenteId) return
@@ -47,7 +47,7 @@ export default function StepConstrucaoFotos({ data, update, presenteId }: Props)
       const res = await fetch(`/api/presentes/${presenteId}/fotos?tipo=${tipo}`, { method: 'POST', body: form })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Erro ao enviar')
-      const item: FotoItem = { id: json.foto.id, url: json.foto.url_storage }
+      const item: FotoUploadItem = { id: json.foto.id, url: json.foto.url_storage }
       if (tipo === 'capa') setCapa(item)
       else setGaleria((p) => [...p, item])
     } catch (err) {

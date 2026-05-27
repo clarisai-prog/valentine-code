@@ -4,15 +4,16 @@ export const dynamic = 'force-dynamic'
 
 interface Kpi {
   label: string
-  value: number
+  value: number | string
   sub?: string
+  tooltip?: string
 }
 
-function StatCard({ label, value, sub }: Kpi) {
+function StatCard({ label, value, sub, tooltip }: Kpi) {
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl p-5">
+    <div className="bg-white/5 border border-white/10 rounded-xl p-5" title={tooltip}>
       <p className="text-white/40 text-xs uppercase tracking-wider mb-1">{label}</p>
-      <p className="text-3xl font-bold text-white">{value.toLocaleString('pt-BR')}</p>
+      <p className="text-3xl font-bold text-white">{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</p>
       {sub && <p className="text-white/30 text-xs mt-1">{sub}</p>}
     </div>
   )
@@ -54,7 +55,7 @@ export default async function AdminDashboard() {
     { label: 'Usuários', value: totalUsers ?? 0 },
     { label: 'Presentes', value: totalPresentes ?? 0, sub: `${activePresentes ?? 0} ativos · ${inactivePresentes ?? 0} inativos` },
     { label: 'Assinaturas ativas', value: activeSubscriptions ?? 0 },
-    { label: 'Aberturas', value: 0 },
+    { label: 'Aberturas', value: '—', tooltip: 'Em desenvolvimento' },
     { label: 'Propostas aceitas', value: totalAcceptances ?? 0 },
   ]
 
