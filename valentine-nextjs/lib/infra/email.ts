@@ -64,7 +64,7 @@ function wrap(content: string): string {
     </div>
     <div class="body">${content}</div>
     <div class="footer">
-      Espaço AmOri · <a href="${BASE_URL}" style="color:#6b6b9a;">espacoamori.com.br</a><br/>
+      Espaço AmOri · <a href="${BASE_URL}" style="color:#6b6b9a;">${new URL(BASE_URL).hostname}</a><br/>
       Você recebe este e-mail porque criou um presente na plataforma.
     </div>
   </div>
