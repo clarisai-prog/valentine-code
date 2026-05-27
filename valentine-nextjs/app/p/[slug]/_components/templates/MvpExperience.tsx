@@ -1,0 +1,25 @@
+'use client'
+
+import type { PresenteContext, TemplateCallbacks } from './context'
+import TelaAbertura from './TelaAbertura'
+import TelaCarta from './TelaCarta'
+import TelaGaleria from './TelaGaleria'
+import TelaContador from './TelaContador'
+import TelaFim from './TelaFim'
+
+interface Props {
+  ctx: PresenteContext
+  callbacks: TemplateCallbacks
+}
+
+export default function MvpExperience({ ctx, callbacks }: Props) {
+  return (
+    <div className="relative">
+      <TelaAbertura ctx={ctx} />
+      <TelaCarta ctx={ctx} />
+      <TelaGaleria ctx={ctx} />
+      <TelaContador ctx={ctx} />
+      <TelaFim ctx={ctx} callbacks={callbacks} />
+    </div>
+  )
+}

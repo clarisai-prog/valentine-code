@@ -46,5 +46,5 @@ export default async function ExperiencePage({ params }: Props) {
   const presente = await getPresenteByHash(slug)
   if (!presente) notFound()
 
-  return <TelaDesbloqueioPage linkHash={slug} teaser={presente} />
+  return <TelaDesbloqueioPage linkHash={slug} teaser={presente as unknown as { nome_criador: string; nome_destinatario: string; config_universo: { universo_principal?: string } | null }} />
 }

@@ -1,8 +1,15 @@
 'use client'
 
 import type { PresenteContext, TemplateCallbacks } from './templates/context'
+import MvpExperience from './templates/MvpExperience'
 
-// TODO: implementar roteamento de templates por universo
-export default function TemplateRouter(_props: { ctx: PresenteContext; callbacks: TemplateCallbacks }) {
-  return null
+interface Props {
+  ctx: PresenteContext
+  callbacks: TemplateCallbacks
+}
+
+export default function TemplateRouter({ ctx, callbacks }: Props) {
+  // MVP: experiência genérica para todos os universos
+  // V2: roteamento por universo.principal com skins específicas
+  return <MvpExperience ctx={ctx} callbacks={callbacks} />
 }
