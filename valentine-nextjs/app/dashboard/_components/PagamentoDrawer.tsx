@@ -87,6 +87,12 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     return null
   }, [])
 
+  useEffect(() => {
+    if (!pixData) return
+    const cleanup = pollPagamento(pixData.transacao_id)
+    return cleanup
+  }, [pixData])
+
   function pollPagamento(transacaoId: string) {
     let tentativas = 0
     const timer = setInterval(async () => {
@@ -99,7 +105,6 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         onPaid?.()
       }
     }, 5000)
-    // cleanup no unmount
     return () => clearInterval(timer)
   }
 

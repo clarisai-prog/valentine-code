@@ -29,7 +29,7 @@ export interface PresenteContext {
 }
 
 export interface TemplateCallbacks {
-  onAcceitar:          () => Promise<void>
+  onAceitar:           () => Promise<void>
   onRecusar:           () => Promise<void>
   onResponderPergunta: (resposta: string) => Promise<void>
 }

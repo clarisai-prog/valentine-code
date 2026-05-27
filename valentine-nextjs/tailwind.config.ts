@@ -47,10 +47,11 @@ const config: Config = {
 
       // ── TIPOGRAFIA — espelha typography.* do DESIGN.md ─────────────
       fontFamily: {
-        sans:     ['Geist', 'system-ui', 'sans-serif'],
+        sans:     ['var(--font-poppins)', 'Poppins', 'system-ui', 'sans-serif'],
         display:  ['var(--font-playfair)', 'Playfair Display', 'Georgia', 'serif'],
         body:     ['var(--font-poppins)', 'Poppins', 'system-ui', 'sans-serif'],
         accent:   ['var(--font-dancing)', 'Dancing Script', 'cursive'],
+        script:   ['var(--font-dancing)', 'Dancing Script', 'cursive'],
         romantic: ['var(--font-playfair)', 'Playfair Display', 'Georgia', 'serif'],
       },
       fontSize: {
@@ -126,8 +127,8 @@ const config: Config = {
           to:   { opacity: '1', transform: 'translateY(0)' },
         },
         glowPulse: {
-          '0%, 100%': { boxShadow: '0 0 16px rgba(255, 61, 127, 0.3)' },
-          '50%':       { boxShadow: '0 0 40px rgba(255, 61, 127, 0.7)' },
+          '0%, 100%': { boxShadow: '0 0 16px rgba(201, 122, 142, 0.25)' },
+          '50%':       { boxShadow: '0 0 40px rgba(201, 122, 142, 0.50)' },
         },
         shimmer: {
           '0%':   { backgroundPosition: '-200% center' },
@@ -172,21 +173,21 @@ const config: Config = {
 
       // ── BOX SHADOW ──────────────────────────────────
       boxShadow: {
-        'glass':       '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)',
-        'glass-hover': '0 12px 48px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
-        'glow-sm':     '0 0 12px rgba(255, 61, 127, 0.4)',
-        'glow-md':     '0 0 24px rgba(255, 61, 127, 0.5)',
-        'glow-lg':     '0 0 48px rgba(255, 61, 127, 0.6)',
+        'glass':       '0 8px 32px rgba(91, 46, 62, 0.12), inset 0 1px 0 rgba(255,255,255,0.5)',
+        'glass-hover': '0 12px 48px rgba(91, 46, 62, 0.16), inset 0 1px 0 rgba(255,255,255,0.5)',
+        'glow-sm':     '0 0 12px rgba(209, 138, 158, 0.35)',
+        'glow-md':     '0 0 24px rgba(209, 138, 158, 0.45)',
+        'glow-lg':     '0 0 48px rgba(209, 138, 158, 0.55)',
         'glow-gold':   '0 0 24px rgba(212, 168, 83, 0.5)',
-        'card':        '0 4px 24px rgba(0, 0, 0, 0.4)',
-        'modal':       '0 24px 80px rgba(0, 0, 0, 0.6)',
+        'card':        '0 4px 24px rgba(91, 46, 62, 0.12)',
+        'modal':       '0 24px 80px rgba(91, 46, 62, 0.16)',
         // Page-info.md mapped shadows
-        'card-hover-pi': '0 8px 24px rgba(26, 26, 46, 0.10)',
-        'polaroid':      '4px 8px 16px rgba(26, 26, 46, 0.15)',
-        'robot':         '0 12px 24px -4px rgba(46, 44, 94, 0.20)',
+        'card-hover-pi': '0 8px 24px rgba(91, 46, 62, 0.10)',
+        'polaroid':      '4px 8px 16px rgba(91, 46, 62, 0.12)',
+        'robot':         '0 12px 24px -4px rgba(91, 46, 62, 0.15)',
         'cta':           '0 4px 12px rgba(209, 138, 158, 0.30)',
         'badge':         '0 2px 4px rgba(209, 138, 158, 0.30)',
-        'avatar':        '0 4px 8px rgba(26, 26, 46, 0.08)',
+        'avatar':        '0 4px 8px rgba(91, 46, 62, 0.08)',
       },
 
       // ── MAX WIDTH ──────────────────────────────────────

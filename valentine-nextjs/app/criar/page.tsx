@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
 
 // ── Steps novos (FASE 2) ───────────────────────────────────────────────────
@@ -19,6 +19,7 @@ import StepCheckout from '@/app/criar/_components/steps/StepCheckout'
 export default function CriarPage() {
   const wizard = useWizard()
   const [draftDecided, setDraftDecided] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
   // ── Recuperação de rascunho ──────────────────────────────────────────────
   const showDraftModal = wizard.hasDraft && !draftDecided
@@ -178,10 +179,10 @@ export default function CriarPage() {
       <AnimatePresence mode="wait">
         <motion.div
           key={wizard.step}
-          initial={{ opacity: 0, y: 16 }}
+          initial={(shouldReduceMotion ? false : { opacity: 0, y: 16 }) as any}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
+          exit={(shouldReduceMotion ? false : { opacity: 0, y: -8 }) as any}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
         >
           {/* Step 0 — Abertura (sem WizardShell, fundo escuro) */}
           {wizard.step === 0 && (

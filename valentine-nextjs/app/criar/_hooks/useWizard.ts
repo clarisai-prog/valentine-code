@@ -24,7 +24,7 @@ function deepMerge(base: any, patch: any): any {
   const result = { ...base }
   for (const key of Object.keys(patch)) {
     const v = patch[key]
-    if (v !== undefined && v !== null && typeof v === 'object' && !Array.isArray(v) && typeof base[key] === 'object' && !Array.isArray(base[key])) {
+    if (v !== undefined && v !== null && typeof v === 'object' && !Array.isArray(v) && base[key] !== null && typeof base[key] === 'object' && !Array.isArray(base[key])) {
       result[key] = deepMerge(base[key], v)
     } else if (v !== undefined) {
       result[key] = v

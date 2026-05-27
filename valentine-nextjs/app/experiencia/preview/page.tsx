@@ -1,7 +1,13 @@
+import { notFound } from 'next/navigation'
 import { mockExperiencia } from '@/lib/presente/mock'
 import ExperienciaPreviewClient from './ExperienciaPreviewClient'
 import type { ExperienciaData } from '@/lib/presente/types'
 import type { PresenteContext } from '@/app/p/[slug]/_components/templates/context'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
 
 function toPresenteContext(data: ExperienciaData): PresenteContext {
   return {
@@ -74,12 +80,13 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
     meta: {
       versao:    'v2',
       hash:      data.meta.hash,
-      criadoEm:  '2022-07-15T00:00:00Z',
+      criadoEm:  new Date().toISOString(),
     },
   }
 }
 
 export default function ExperienciaPreviewPage() {
+  if (process.env.NODE_ENV !== 'development') notFound()
   const ctx = toPresenteContext(mockExperiencia)
   return <ExperienciaPreviewClient ctx={ctx} />
 }

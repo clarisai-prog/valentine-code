@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
@@ -123,6 +123,12 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
     return null
   }
 
+  useEffect(() => {
+    if (!pixData) return
+    const cleanup = pollPagamento(pixData.transacao_id)
+    return cleanup
+  }, [pixData])
+
   function pollPagamento(transacaoId: string) {
     let tentativas = 0
     const timer = setInterval(async () => {
@@ -134,6 +140,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
         setConfirmacao(conf)
       }
     }, 5000)
+    return () => clearInterval(timer)
   }
 
   function copiar(texto: string, tipo: 'link' | 'codigo' | 'pix') {

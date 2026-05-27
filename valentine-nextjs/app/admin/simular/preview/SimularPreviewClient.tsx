@@ -13,7 +13,7 @@ export default function SimularPreviewClient({ data, universoNome }: Props) {
   const ctx = experienciaDataToContext(data)
 
   const callbacks = {
-    onAcceitar: async () => {},
+    onAceitar: async () => {},
     onRecusar: async () => {},
     onResponderPergunta: async (_resposta: string) => {},
   }

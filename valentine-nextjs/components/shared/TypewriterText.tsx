@@ -46,12 +46,13 @@ export default function TypewriterText({ text, speed = 35, onComplete, className
   }, [text, speed])
 
   return (
-    <p className={className || 'text-white/90 text-lg leading-relaxed whitespace-pre-line font-light'}>
+    <p className={className || 'text-on-surface text-lg leading-relaxed whitespace-pre-line font-light'}>
       <span aria-live="polite">{displayed}</span>
       {!done && (
         <span
           aria-hidden
-          className="inline-block w-0.5 h-5 bg-pink-400 ml-0.5 animate-pulse align-middle"
+          className="inline-block w-0.5 h-5 ml-0.5 animate-pulse align-middle"
+          style={{ backgroundColor: 'var(--wiz-rose)' }}
         />
       )}
     </p>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withApi } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { getClientIp } from '@/lib/http'
@@ -75,7 +76,7 @@ async function persistirImagem(
   }
 }
 
-export async function GET(req: NextRequest) {
+export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
   const ip = getClientIp(req)
   // 20 chamadas por IP por hora — protege quota da AstronomyAPI (paga por chamada)
   enforceRateLimit(`mapa-estrelas:ip:${ip}`, 20, 60 * 60 * 1000)
@@ -113,8 +114,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const appId = process.env.ASTRONOMY_APP_ID
-  const appSecret = process.env.ASTRONOMY_APP_SECRET
+  const appId = env.ASTRONOMY_API_APP_ID
+  const appSecret = env.ASTRONOMY_API_APP_SECRET
   if (!appId || !appSecret) {
     return NextResponse.json({ error: 'AstronomyAPI não configurada' }, { status: 500 })
   }
@@ -226,4 +227,4 @@ export async function GET(req: NextRequest) {
     .eq('id', presenteId)
 
   return NextResponse.json({ starUrl: starUrl || null, moonUrl: moonUrl || null })
-}
+})

@@ -5,7 +5,7 @@ import type { PresenteContext } from '@/app/p/[slug]/_components/templates/conte
 
 export default function ExperienciaPreviewClient({ ctx }: { ctx: PresenteContext }) {
   const callbacks = {
-    onAcceitar:          async () => {},
+    onAceitar:           async () => {},
     onRecusar:           async () => {},
     onResponderPergunta: async (_r: string) => {},
   }
