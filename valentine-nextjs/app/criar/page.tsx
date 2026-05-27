@@ -2,19 +2,19 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useWizard } from '@/hooks/useWizard'
+import { useWizard } from '@/app/criar/_hooks/useWizard'
 
 // ── Steps novos (FASE 2) ───────────────────────────────────────────────────
-import StepAbertura from '@/components/wizard/steps/StepAbertura'
-import StepMomento from '@/components/wizard/steps/StepMomento'
-import StepHistoria from '@/components/wizard/steps/StepHistoria'
+import StepAbertura from '@/app/criar/_components/steps/StepAbertura'
+import StepMomento from '@/app/criar/_components/steps/StepMomento'
+import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
 
 // ── Steps novos FASE 4–5 ─────────────────────────────────────────────────
-import StepUniverso from '@/components/wizard/steps/StepUniverso'
-import StepConstrucao from '@/components/wizard/steps/StepConstrucao'
-import StepExpansoes from '@/components/wizard/steps/StepExpansoes'
-import StepPlano from '@/components/wizard/steps/StepPlano'
-import StepCheckout from '@/components/wizard/steps/StepCheckout'
+import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
+import StepConstrucao from '@/app/criar/_components/steps/StepConstrucao'
+import StepExpansoes from '@/app/criar/_components/steps/StepExpansoes'
+import StepPlano from '@/app/criar/_components/steps/StepPlano'
+import StepCheckout from '@/app/criar/_components/steps/StepCheckout'
 
 export default function CriarPage() {
   const wizard = useWizard()

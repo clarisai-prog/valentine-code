@@ -3,11 +3,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Diamond, HeartCrack, Handshake, Gift, Pencil, CalendarHeart, Calendar, Cake, Heart, Plane, MapPin, Sparkles } from 'lucide-react'
-import WizardShell from '@/components/wizard/WizardShell'
-import OriChatBubble from '@/components/wizard/OriChatBubble'
-import UserChatBubble from '@/components/wizard/UserChatBubble'
-import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
-import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/hooks/useWizard'
+import WizardShell from '@/app/criar/_components/WizardShell'
+import OriChatBubble from '@/app/criar/_components/OriChatBubble'
+import UserChatBubble from '@/app/criar/_components/UserChatBubble'
+import OriTypingIndicator from '@/app/criar/_components/OriTypingIndicator'
+import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/app/criar/_hooks/useWizard'
 import type { ChatEstado } from '@/lib/presente/wizardData'
 
 interface Props {

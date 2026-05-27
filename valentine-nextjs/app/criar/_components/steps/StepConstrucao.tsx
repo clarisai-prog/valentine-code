@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import WizardShell from '@/components/wizard/WizardShell'
+import WizardShell from '@/app/criar/_components/WizardShell'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import PreviewVivo from './PreviewVivo'
 import StepConstrucaoFotos from './StepConstrucaoFotos'
 import StepConstrucaoPlaylist from './StepConstrucaoPlaylist'
 import StepConstrucaoCartas from './StepConstrucaoCartas'
-import { TOTAL_STEPS } from '@/hooks/useWizard'
-import type { WizardData } from '@/hooks/useWizard'
+import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
+import type { WizardData } from '@/app/criar/_hooks/useWizard'
 
 interface Props {
   data: WizardData

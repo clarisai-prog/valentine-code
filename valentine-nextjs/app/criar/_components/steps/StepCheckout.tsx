@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import WizardShell from '@/components/wizard/WizardShell'
-import { TOTAL_STEPS } from '@/hooks/useWizard'
-import type { WizardData } from '@/hooks/useWizard'
+import WizardShell from '@/app/criar/_components/WizardShell'
+import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
+import type { WizardData } from '@/app/criar/_hooks/useWizard'
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 

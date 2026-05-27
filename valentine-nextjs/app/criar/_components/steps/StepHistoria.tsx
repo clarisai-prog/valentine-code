@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import WizardShell from '@/components/wizard/WizardShell'
-import OriChatBubble from '@/components/wizard/OriChatBubble'
-import UserChatBubble from '@/components/wizard/UserChatBubble'
-import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
+import WizardShell from '@/app/criar/_components/WizardShell'
+import OriChatBubble from '@/app/criar/_components/OriChatBubble'
+import UserChatBubble from '@/app/criar/_components/UserChatBubble'
+import OriTypingIndicator from '@/app/criar/_components/OriTypingIndicator'
 import { useAstrologia } from '@/hooks/useAstrologia'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import { useProfile } from '@/hooks/useProfile'
 import { useConversationFlow } from '@/hooks/useConversationFlow'
-import { TOTAL_STEPS, type WizardData } from '@/hooks/useWizard'
+import { TOTAL_STEPS, type WizardData } from '@/app/criar/_hooks/useWizard'
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 const MESES_BR = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']

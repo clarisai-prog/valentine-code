@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { WizardData, PlaylistConfig } from '@/hooks/useWizard'
+import type { WizardData, PlaylistConfig } from '@/app/criar/_hooks/useWizard'
 import { PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
 
 interface Props {

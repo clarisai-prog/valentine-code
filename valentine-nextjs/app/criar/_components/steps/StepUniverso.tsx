@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import WizardShell from '@/components/wizard/WizardShell'
-import UniverseCard from '@/components/wizard/UniverseCard'
-import OriChatBubble from '@/components/wizard/OriChatBubble'
-import UserChatBubble from '@/components/wizard/UserChatBubble'
-import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
+import WizardShell from '@/app/criar/_components/WizardShell'
+import UniverseCard from '@/app/criar/_components/UniverseCard'
+import OriChatBubble from '@/app/criar/_components/OriChatBubble'
+import UserChatBubble from '@/app/criar/_components/UserChatBubble'
+import OriTypingIndicator from '@/app/criar/_components/OriTypingIndicator'
 import { useConversationFlow } from '@/hooks/useConversationFlow'
-import { TOTAL_STEPS, type WizardData, type UniversoId } from '@/hooks/useWizard'
+import { TOTAL_STEPS, type WizardData, type UniversoId } from '@/app/criar/_hooks/useWizard'
 import { UNIVERSOS, UNIVERSO_IDS } from '@/lib/universos'
 
 interface Props {

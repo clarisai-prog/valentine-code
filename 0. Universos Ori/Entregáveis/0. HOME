@@ -1,0 +1,93 @@
+Perfeito. Vamos construir aqui e só depois passar para o código. Deixa eu atualizar tudo com seus ajustes.
+
+***
+
+## Documento de Produto — Experiência Ori
+### Versão 2 — revisada
+
+***
+
+### Tela 1 — Suspense
+Primeira tela ao abrir o link. Atmosfera de mistério, nenhuma informação revelada ainda. As cores do universo já aplicadas como clima. Chamada para continuar.
+
+***
+
+### Tela 2 — Desbloqueio
+Campo para digitar o código de proteção. Após o código correto, a experiência começa — e a **música royalty-free começa a tocar aqui e permanece tocando por toda a experiência até o fim.**
+
+***
+
+### Tela 3 — Abertura com Carta ✉️
+Envelope kraft com lacre de cera, fotos polaroid ao redor, texto manuscrito de fundo. O destinatário toca no envelope — animação de abertura — carta de abertura aparece escrita pelo criador.
+
+***
+
+### Tela 4 — Contador de Tempo Juntos
+Tempo real desde a data especial. Fotos do casal aparecem aqui integradas ao contador.
+
+***
+
+### Tela 5 — Fotos espalhadas pela experiência
+Não há tela isolada de galeria. As fotos vivem dentro de cada seção conforme o papel de cada uma: `hero`, `polaroid`, `destaque`, `fundo`. O criador define o papel de cada foto no wizard — a experiência as posiciona automaticamente.
+
+***
+
+### Tela 6 — Música do Casal
+Lista das músicas escolhidas pelo criador com o motivo de cada uma. Sem player embed — cada música tem botão para abrir no Spotify ou YouTube Music. A trilha de fundo continua tocando independente dessa seção.
+
+***
+
+### Tela 7 — Flip Cards
+**IA gera os cards automaticamente** com base nos dados da história do casal. O criador pode editar livremente antes de publicar. Os cards têm frente e verso — memórias, momentos, declarações.
+
+***
+
+### Tela 8 — Linha do Tempo
+Marcos da história do casal em ordem cronológica. **IA sugere título, data e descrição** para cada marco — o criador pode editar. Cada marco tem um **ícone SVG** que pode variar por universo. Sem fotos nos marcos.
+
+***
+
+### Tela 9 — Modo Destino
+Experiência íntima, como se o universo estivesse narrando a história do casal.
+
+**Fluxo:**
+
+1. Signos calculados automaticamente pelo dia e mês de nascimento de cada um
+2. Visualização dos dois signos lado a lado com **SVG central** (sem emoji — SVG animado de coração ou estrelas)
+3. No lugar de um botão — **uma animação** revela o resultado gradualmente, como se o universo estivesse "lendo" a combinação
+4. Resultado aparece em sequência:
+   - Score em estrelas + % de conexão emocional
+   - Energia da relação
+   - Pontos fortes
+   - Desafios
+   - Bloco especial com frase única
+   - Carta do universo — mensagem como se fosse do destino
+
+***
+
+### Tela 10 — Mapa das Estrelas
+O céu exato da noite da data especial do casal, gerado pela API Astronomy. A experiência mostra o mapa de forma visual e poética.
+
+**Ao final de toda a experiência** — não dentro do mapa em si — aparece um link convidando o destinatário a abrir e compartilhar o quadro nas redes sociais. O quadro em alta resolução para impressão (A4, A3, Instagram, poster) fica no **dashboard do criador** para ele baixar e imprimir quando quiser.
+
+***
+
+### Tela 11 — Jogo Temático
+Mini-game personalizado pelo universo. 3 níveis com sistema de conquistas — cada nível completado desbloqueia uma conquista. O diferencial mais único do produto.
+
+***
+
+### Tela 12 — Carta Final
+Mensagem de encerramento escrita pelo criador. Fecha toda a experiência emocionalmente.
+
+***
+
+### Tela 13 — Proposta / Pedido Especial *(aparece só se ativo)*
+Pedido de namoro, casamento, ou presente extra. Variantes: sim/não, ou pergunta com opções personalizadas. Mensagem de sucesso após a resposta.
+
+***
+
+### Tela 14 — Encerramento
+Após tudo, aparece o link para ver e compartilhar o Mapa das Estrelas nas redes sociais. Fecha a jornada.
+
+***
