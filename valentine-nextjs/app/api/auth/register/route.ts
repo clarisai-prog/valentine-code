@@ -5,6 +5,7 @@ import { ensureUserProfile } from '@/lib/auth/authRepository'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
 import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { verifyTurnstileToken } from '@/lib/infra/turnstile'
 
 export const runtime = 'nodejs'
 
@@ -17,12 +18,21 @@ const RegisterSchema = z.object({
     .refine((s) => /[a-zA-Z]/.test(s) && /[0-9]/.test(s), 'Senha deve conter letras e números'),
   full_name: z.string().min(1).max(100).transform((s) => s.trim()).optional(),
   telefone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(),
+  turnstileToken: z.string().min(1, 'Verificação de segurança obrigatória'),
 })
 
 export const POST = withApi('auth.register', async (req, { ip, log }) => {
   await enforceRateLimitDistributed(`auth:register:ip:${ip}`, 5, 60 * 60 * 1000)
   const body = await readJson(req)
   const data = RegisterSchema.parse(body)
+
+  // Verificação anti-bot (Cloudflare Turnstile)
+  const turnstileOk = await verifyTurnstileToken(data.turnstileToken)
+  if (!turnstileOk) {
+    log.warn('register_turnstile_rejeitado', { ip })
+    throw errors.badRequest('Verificação de segurança falhou')
+  }
+
   await enforceRateLimitDistributed(`auth:register:email:${data.email}`, 3, 60 * 60 * 1000)
 
   const supabase = await supabaseServer()

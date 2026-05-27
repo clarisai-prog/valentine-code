@@ -79,7 +79,7 @@ export const POST = withApi('pagbank.webhook', async (req: NextRequest) => {
 
   try {
     if (resourceId.startsWith('ORDE_') || body.type === 'ORDER') {
-      await handleOrderNotification(resourceId)
+      await handleOrderNotification(resourceId, body.id)
     } else {
       log.info('webhook_unhandled', { id: resourceId, type: body.type })
     }
@@ -91,7 +91,25 @@ export const POST = withApi('pagbank.webhook', async (req: NextRequest) => {
   return NextResponse.json({ received: true })
 })
 
-async function handleOrderNotification(orderId: string): Promise<void> {
+async function isNotificationProcessed(notificationId: string): Promise<boolean> {
+  const { data } = await supabaseAdmin()
+    .from('processed_notifications' as any)
+    .select('id')
+    .eq('notification_id', notificationId)
+    .maybeSingle()
+  return !!data
+}
+
+async function markNotificationProcessed(notificationId: string): Promise<void> {
+  await supabaseAdmin()
+    .from('processed_notifications' as any)
+    .upsert(
+      { notification_id: notificationId, processed_at: new Date().toISOString() },
+      { onConflict: 'notification_id' },
+    )
+}
+
+async function handleOrderNotification(orderId: string, notificationId?: string): Promise<void> {
   const order = await getOrder(orderId)
   const paid = isOrderPaid(order)
 
@@ -111,10 +129,16 @@ async function handleOrderNotification(orderId: string): Promise<void> {
     return
   }
 
-  // Já processado — verificar via status_pagamento do presente (idempotência)
+  // Idempotência atômica via tabela de notificações processadas
+  if (notificationId && (await isNotificationProcessed(notificationId))) {
+    log.info('webhook_already_processed', { orderId, notificationId })
+    return
+  }
+
+  // Já processado — verificar via status_pagamento do presente (idempotência de domínio)
   const presenteParaCheck = await getPresenteById(pagamento.presente_id)
   if (presenteParaCheck?.status_pagamento === 'PAID') {
-    log.info('webhook_already_processed', { orderId })
+    log.info('webhook_already_processed_domain', { orderId })
     return
   }
 
@@ -132,10 +156,14 @@ async function handleOrderNotification(orderId: string): Promise<void> {
     return
   }
 
-  if (pagamento.tipo === 'addon_jogo') {
-    // Add-on Jogo: só liga a flag, não reativa o presente
+  if (pagamento.tipo === 'addon_jogo' && !presente.addon_jogo) {
+    // Add-on Jogo: só liga a flag se ainda não estiver ativa
     await updatePresente(pagamento.presente_id, { addon_jogo: true })
     log.info('addon_jogo_ativado', { presenteId: pagamento.presente_id })
+    // Marcar notificação como processada para idempotência
+    if (notificationId) {
+      await markNotificationProcessed(notificationId).catch(() => { /* não bloqueia */ })
+    }
     // TODO (Phase 7): enviar e-mail de confirmação add-on
     return
   }
@@ -246,6 +274,11 @@ async function handleOrderNotification(orderId: string): Promise<void> {
       codigoProtecao,
       planoNome: nomePlano,
     }).catch((err) => log.error('e1_send_failed', { err: (err as Error).message }))
+  }
+
+  // Marcar notificação como processada para idempotência futura
+  if (notificationId) {
+    await markNotificationProcessed(notificationId).catch(() => { /* não bloqueia fluxo */ })
   }
 }
 

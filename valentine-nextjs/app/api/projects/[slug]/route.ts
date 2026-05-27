@@ -66,6 +66,7 @@ export const GET = withApi<Params>('projects.show', async (_req, { params }) => 
     .from('presentes')
     .select('*, fotos(url_storage), playlist_items(config)')
     .eq('link_hash', params.slug)
+    .eq('status_ativo', true)
     .maybeSingle()
 
   if (error) throw error

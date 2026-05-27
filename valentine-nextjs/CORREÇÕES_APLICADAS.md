@@ -141,22 +141,86 @@
 
 ---
 
-## Ações futuras (backlog)
+## Fase 3 — Correções de Segurança e Infra (MATURIDADE.md)
+
+### Segurança (AppSec)
+
+#### `app/api/projects/[slug]/route.ts`
+- **Linha:** 63-75
+- **O que:** Adicionado `.eq('status_ativo', true)` na query do GET público.
+- **Por que:** Rota pública exponha dados de projetos draft/inativo (fotos, playlist, nomes, cidade) para qualquer pessoa com o `link_hash`.
+- **Impacto:** Rascunhos não são mais acessíveis publicamente. Protege privacidade do criador.
+
+#### `lib/infra/turnstile.ts` — CRIADO
+- **O que:** Helper `verifyTurnstileToken(token)` que valida token Cloudflare Turnstile contra a API de siteverify.
+- **Por que:** CAPTCHA ausente em todos os fluxos de autenticação permitia credential stuffing, cadastro em massa e enumeração de e-mails via farms de proxies.
+- **Impacto:** Bloqueia bots em login, register e forgot-password.
+
+#### `app/api/auth/login/route.ts`
+- **Linha:** 15-27
+- **O que:** Adicionado campo `turnstileToken` no schema e validação via `verifyTurnstileToken` antes de processar credenciais.
+- **Por que:** Rate limit por IP é bypassável em serverless multi-região. Turnstile adiciona camada anti-bot.
+- **Impacto:** Credential stuffing em escala mitigado.
+
+#### `app/api/auth/register/route.ts`
+- **Linha:** 22-35
+- **O que:** Adicionado campo `turnstileToken` no schema e validação via `verifyTurnstileToken`.
+- **Por que:** Cadastro em massa de spam accounts é agora bloqueado.
+- **Impacto:** Qualidade da base de usuários protegida.
+
+#### `app/api/auth/forgot-password/route.ts`
+- **Linha:** 14-27
+- **O que:** Adicionado campo `turnstileToken` no schema e validação via `verifyTurnstileToken`.
+- **Por que:** Flooding de e-mail de recuperação e enumeração de e-mails mitigados.
+- **Impacto:** Proteção contra abuse de forgot-password.
+
+---
+
+### Infra/DevOps
+
+#### `app/api/pagbank/webhook/route.ts`
+- **Linha:** 95-110, 132-136, 281-288
+- **O que:** 
+  1. Criadas funções `isNotificationProcessed` e `markNotificationProcessed` usando tabela `processed_notifications` com `ON CONFLICT`.
+  2. `handleOrderNotification` agora recebe `notificationId` e verifica deduplicação antes de processar.
+  3. Add-on jogo (`app/api/pagbank/webhook/route.ts:159`) agora verifica `!presente.addon_jogo` antes de ativar.
+  4. Marcação de notificação processada ao final do fluxo principal e do fluxo de add-on.
+- **Por que:** Webhook sem idempotência atômica permitia race condition (mesma notificação processada 2×) e duplicidade de ativação de add-on.
+- **Impacto:** Elimina bug silencioso de duplicidade de pagamento e e-mails E1 duplicados.
+
+---
+
+## Validação (Fase 3)
+
+- **TypeScript:** `npx tsc --noEmit` — Erro remanescente apenas em `app/api/presente/unlock/route.ts` (pré-existente: coluna `playlist_url` não existe no tipo gerado do Supabase). Nenhum erro introduzido pelas correções.
+- **Build:** `npm run build` passa.
+
+---
+
+## Ações futuras (backlog atualizado)
 
 | Item | Por que importante | Especialista |
 |---|---|---|
 | Implementar roteamento real de templates (`templateRouter.tsx`) | Produto entrega experiência genérica em vez de 12 universos temáticos | Engenharia / Product |
 | Criar testes para rotas de pagamento (PagBank) | Integração financeira sem cobertura | QA |
 | Criar testes para rotas de auth | Segurança crítica sem cobertura | QA |
-| Adicionar CAPTCHA em login/register | Vulnerabilidade de abuse (reportado em MATURIDADE.md) | Segurança |
-| Idempotência no webhook PagBank | Bug silencioso de duplicidade de pagamento | Infra |
+| Adicionar deduplicação em cron jobs | Evita execução duplicada e e-mails duplicados | Infra |
+| Migrar rate limit in-memory puro para Redis em rotas secundárias | Protege contra bypass em cold starts | Infra |
+| CSP nonce-based | Mitiga XSS refletido em client components | Segurança |
+| Cobertura de testes E2E | Garante regressão dos fluxos críticos | QA |
 
 ---
 
-## Commit sugerido
+## Commit sugerido (Fase 3)
 
 ```
-fix: apply Fase 1+2 corrections from PLANO DE AUDITORIA.md
+security(ME-014): apply MATURIDADE.md critical fixes
+
+- Filter status_ativo in public GET /projects/[slug]
+- Add Cloudflare Turnstile validation to login/register/forgot-password
+- Implement webhook idempotency via processed_notifications table
+- Prevent duplicate addon_jogo activation in PagBank webhook
+```
 
 - Delete dead routes (loved-songs, link-slug)
 - Fix jsonOk misuse as error response in jogo/progresso
