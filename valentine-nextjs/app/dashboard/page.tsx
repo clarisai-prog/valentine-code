@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { usePresentes } from '@/hooks/usePresentes'
+import { usePresentes } from '@/app/dashboard/_hooks/usePresentes'
 import { useAuth } from '@/hooks/useAuth'
 import { RefreshCw, Heart } from 'lucide-react'
-import PresenteAtelierCard from '@/components/dashboard/PresenteAtelierCard'
-import JornadaCard from '@/components/dashboard/JornadaCard'
-import AccountSettings from '@/components/dashboard/AccountSettings'
-import DashboardSidebarV2 from '@/components/dashboard/DashboardSidebarV2'
+import PresenteAtelierCard from '@/app/dashboard/_components/PresenteAtelierCard'
+import JornadaCard from '@/app/dashboard/_components/JornadaCard'
+import AccountSettings from '@/app/dashboard/_components/AccountSettings'
+import DashboardSidebarV2 from '@/app/dashboard/_components/DashboardSidebarV2'
 
 const POLL_INTERVAL_MS = 60_000
 
