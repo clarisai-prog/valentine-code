@@ -8,9 +8,6 @@
    Decisão vigente: TODO o sistema usa tema claro (commit f010893)
 ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ─── Fontes Ori (Playfair Display + Poppins + Dancing Script) ───────────── */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600&display=swap');
-
 /* ─── ORI BRAND TOKENS — disponíveis globalmente ────────────────────────── */
 :root {
   /* Backgrounds */
@@ -341,17 +338,19 @@ html, body {
 
   /* Input */
   .input {
-    @apply w-full bg-glass-low border border-ori-border/40 rounded-lg px-md py-3
+    @apply w-full bg-glass-low border rounded-lg px-md py-3
            text-on-surface text-body-md placeholder:text-on-surface-muted
            focus:outline-none focus:border-primary focus:border-opacity-60 focus:bg-glass-mid
            transition-all duration-200;
+    border-color: var(--ori-border);
   }
 
   /* Badge */
   .badge {
     @apply inline-flex items-center gap-1 px-3 py-1 rounded-full
-           bg-glass-mid border border-ori-border/20
+           bg-glass-mid border
            text-label text-on-surface-variant;
+    border-color: var(--ori-border);
   }
   .badge-primary {
     @apply badge bg-primary-container border-primary/20 text-on-surface;

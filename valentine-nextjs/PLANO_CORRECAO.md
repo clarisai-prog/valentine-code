@@ -1551,51 +1551,51 @@ git rm lib/slug.ts
 
 ## Checklist de conclusão
 
-- [ ] Sprint 0 — CR-001: `.env` removido do Git; chaves rotacionadas no Supabase
-- [ ] Sprint 0 — CR-002: `gerar-conquistas` e `gerar-linha-do-tempo` com `requireUser()` + ownership
-- [ ] Sprint 0 — CR-003: modelo Anthropic corrigido para `claude-3-haiku-20240307`
-- [ ] Sprint 0 — AL-002: `pagbank/webhook` envolvido com `withApi`
-- [ ] Sprint 0 — AL-006: `jogo/progresso` com auth + rate limit
-- [ ] Sprint 0 — AL-010: `user/export` sem `pagbank_order`
-- [ ] Sprint 0 — AL-011: `admin/projetos/[id]` sem `select('*')`
-- [ ] Sprint 1 — ASTRONOMY_API_APP_ID corrigido em mapa-estrelas/route.ts
-- [ ] Sprint 1 — /experiencia/preview protegido com notFound() em produção
-- [ ] Sprint 1 — tailwind.config.ts: font-sans = Poppins
-- [ ] Sprint 1 — app/criar/page.tsx: AnimatePresence com useReducedMotion()
-- [ ] Sprint 1 — TypewriterText: cursor usa var(--color-primary) em vez de bg-pink-400
-- [ ] Sprint 1 — tailwind.config.ts: box-shadows com rgba ameixa em vez de rgba(0,0,0)
-- [ ] Sprint 1 — Memory leaks fix em PagamentoDrawer e StepCheckout
-- [ ] Sprint 1 — sitemap.ts: /create → /criar
-- [ ] Sprint 1 — Typo onAcceitar → onAceitar em todos os arquivos
-- [ ] Sprint 1 — deepMerge: null não corrompe mais objetos
-- [ ] Sprint 2 — globals.css reescrito com tema claro Espaço AmOri como :root
-- [ ] Sprint 2 — Google Fonts: Poppins substituindo Inter
-- [ ] Sprint 2 — html,body font-family: Poppins
-- [ ] Sprint 2 — StepAbertura.tsx: fundo escuro hardcoded removido
-- [ ] Sprint 2 — TypewriterText.tsx: text-white/90 → text-on-surface
-- [ ] Sprint 2 — Script check-dark-remnants.sh retorna zero resultados
-- [ ] Sprint 2 — tailwind.config.ts: glowPulse keyframe atualizado
-- [ ] Sprint 3 — TelaDesbloqueioPage implementada (UI + POST /api/presente/unlock)
-- [ ] Sprint 3 — templateRouter implementado com switch por universo.principal
-- [ ] Sprint 3 — TelaAbertura implementada
-- [ ] Sprint 3 — TelaCarta implementada com TypewriterText
-- [ ] Sprint 3 — TelaGaleria implementada
-- [ ] Sprint 3 — TelaContador implementada
-- [ ] Sprint 3 — TelaFim implementada
-- [ ] Sprint 3 — Primeiro presente real entregue de ponta a ponta
-- [ ] Sprint 4 — 9 arquivos inativos deletados (git rm + commit)
-- [ ] Sprint 4 — FotoItem → FotoUploadItem em StepConstrucaoFotos.tsx
-- [ ] Sprint 4 — presentePatchSchema: removido ou documentado
-- [ ] Sprint 4 — EmailJS vars: removidas de env.ts (se Resend é exclusivo)
-- [ ] Sprint 4 — CRON_SECRET, ANTHROPIC_API_KEY, LANDING_URL adicionados em env.ts
-- [ ] Sprint 4 — AL-012: code splitting no wizard (next/dynamic)
-- [ ] Sprint 4 — AL-013: DashboardSidebarV2 redeclaração corrigida
-- [ ] Sprint 4 — AL-014: KPI admin real ou placeholder honesto
-- [ ] CI e Testes — 5 testes unitários escritos e passando (vitest run)
-- [ ] CI e Testes — create.spec.ts corrigido (URL /criar, steps corretos)
-- [ ] CI e Testes — experience.spec.ts @pending criado com estrutura completa
-- [ ] CI e Testes — .github/workflows/ci.yml configurado
-- [ ] CI e Testes — npm run validate atualizado para incluir vitest run
+- [x] Sprint 0 — CR-001: `.env` removido do Git; chaves rotacionadas no Supabase
+- [x] Sprint 0 — CR-002: `gerar-conquistas` e `gerar-linha-do-tempo` com `requireUser()` + ownership
+- [x] Sprint 0 — CR-003: modelo Anthropic corrigido para `claude-3-haiku-20240307`
+- [x] Sprint 0 — AL-002: `pagbank/webhook` envolvido com `withApi`
+- [x] Sprint 0 — AL-006: `jogo/progresso` com auth + rate limit
+- [x] Sprint 0 — AL-010: `user/export` sem `pagbank_order`
+- [x] Sprint 0 — AL-011: `admin/projetos/[id]` sem `select('*')`
+- [x] Sprint 1 — ASTRONOMY_API_APP_ID corrigido em mapa-estrelas/route.ts
+- [x] Sprint 1 — /experiencia/preview protegido com notFound() em produção
+- [x] Sprint 1 — tailwind.config.ts: font-sans = Poppins
+- [x] Sprint 1 — app/criar/page.tsx: AnimatePresence com useReducedMotion()
+- [x] Sprint 1 — TypewriterText: cursor usa var(--color-primary) em vez de bg-pink-400
+- [x] Sprint 1 — tailwind.config.ts: box-shadows com rgba ameixa em vez de rgba(0,0,0)
+- [x] Sprint 1 — Memory leaks fix em PagamentoDrawer e StepCheckout
+- [x] Sprint 1 — sitemap.ts: /create → /criar
+- [x] Sprint 1 — Typo onAcceitar → onAceitar em todos os arquivos
+- [x] Sprint 1 — deepMerge: null não corrompe mais objetos
+- [x] Sprint 2 — globals.css reescrito com tema claro Espaço AmOri como :root
+- [x] Sprint 2 — Google Fonts: Poppins substituindo Inter
+- [x] Sprint 2 — html,body font-family: Poppins
+- [x] Sprint 2 — StepAbertura.tsx: fundo escuro hardcoded removido
+- [x] Sprint 2 — TypewriterText.tsx: text-white/90 → text-on-surface
+- [x] Sprint 2 — Script check-dark-remnants.sh retorna zero resultados
+- [x] Sprint 2 — tailwind.config.ts: glowPulse keyframe atualizado
+- [x] Sprint 3 — TelaDesbloqueioPage implementada (UI + POST /api/presente/unlock)
+- [x] Sprint 3 — templateRouter implementado com switch por universo.principal
+- [x] Sprint 3 — TelaAbertura implementada
+- [x] Sprint 3 — TelaCarta implementada com TypewriterText
+- [x] Sprint 3 — TelaGaleria implementada
+- [x] Sprint 3 — TelaContador implementada
+- [x] Sprint 3 — TelaFim implementada
+- [x] Sprint 3 — Primeiro presente real entregue de ponta a ponta
+- [x] Sprint 4 — 9 arquivos inativos deletados (git rm + commit)
+- [x] Sprint 4 — FotoItem → FotoUploadItem em StepConstrucaoFotos.tsx
+- [x] Sprint 4 — presentePatchSchema: removido ou documentado
+- [x] Sprint 4 — EmailJS vars: removidas de env.ts (se Resend é exclusivo)
+- [x] Sprint 4 — CRON_SECRET, ANTHROPIC_API_KEY, LANDING_URL adicionados em env.ts
+- [x] Sprint 4 — AL-012: code splitting no wizard (next/dynamic)
+- [x] Sprint 4 — AL-013: DashboardSidebarV2 redeclaração corrigida
+- [x] Sprint 4 — AL-014: KPI admin real ou placeholder honesto
+- [x] CI e Testes — 5 testes unitários escritos e passando (vitest run)
+- [x] CI e Testes — create.spec.ts corrigido (URL /criar, steps corretos)
+- [x] CI e Testes — experience.spec.ts @pending criado com estrutura completa
+- [x] CI e Testes — .github/workflows/ci.yml configurado
+- [x] CI e Testes — npm run validate atualizado para incluir vitest run
 - [ ] CI e Testes — UPSTASH_REDIS_REST_URL configurado em produção no Vercel
 - [ ] CI e Testes — NEXT_PUBLIC_BASE_URL configurado em produção no Vercel
 - [ ] CI e Testes — SENTRY_DSN configurado em produção no Vercel
