@@ -11,6 +11,7 @@ interface ButtonProps {
   children: React.ReactNode
   className?: string
   onClick?: () => void
+  type?: 'button' | 'submit' | 'reset'
 }
 
 export default function Button({
@@ -21,6 +22,7 @@ export default function Button({
   children,
   className,
   onClick,
+  type = 'button',
 }: ButtonProps) {
   const base =
     'inline-flex items-center justify-center gap-2 rounded-full font-body font-medium transition-all duration-200 ease-out'
@@ -56,7 +58,7 @@ export default function Button({
   }
 
   return (
-    <button className={classes} onClick={onClick}>
+    <button type={type} className={classes} onClick={onClick}>
       {children}
       {icon}
     </button>
