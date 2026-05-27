@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Copy, Check, Timer, CreditCard } from 'lucide-react'
+import { X, Copy, Check, Timer, CreditCard, Tag } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
+import { PLANO_PRECOS } from '@/lib/presente/presenteConfig'
 
 interface Props {
   presenteId: string
@@ -26,13 +27,55 @@ interface ConfirmacaoData {
   transacao_id: string
 }
 
+interface CupomValidado {
+  valido: boolean
+  cupom?: { codigo: string; tipo: string; valor: number; descricao: string | null }
+  valorOriginal?: number
+  valorDesconto?: number
+  valorFinal?: number
+  mensagem?: string
+}
+
 export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid }: Props) {
   const [taxId, setTaxId] = useState('')
+  const [cupomCodigo, setCupomCodigo] = useState('')
+  const [cupom, setCupom] = useState<CupomValidado | null>(null)
+  const [validandoCupom, setValidandoCupom] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pixData, setPixData] = useState<PixData | null>(null)
   const [confirmacao, setConfirmacao] = useState<ConfirmacaoData | null>(null)
   const [copiado, setCopiado] = useState(false)
+
+  const valorOriginal = PLANO_PRECOS[planoTipo || 2] ?? 0
+  const valorFinal = cupom?.valorFinal ?? valorOriginal
+  const desconto = cupom?.valorDesconto ?? 0
+
+  const handleValidarCupom = async () => {
+    if (!cupomCodigo.trim()) return
+    setValidandoCupom(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/cupom/validar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          codigo: cupomCodigo.trim(),
+          valorOriginal,
+          planoTipo: planoTipo || 2,
+        }),
+      })
+      const json = await res.json()
+      setCupom(json)
+      if (!json.valido) {
+        setError(json.mensagem ?? 'Cupom inválido')
+      }
+    } catch {
+      setError('Erro ao validar cupom')
+    } finally {
+      setValidandoCupom(false)
+    }
+  }
 
   const handlePay = async () => {
     if (!taxId || taxId.replace(/\D/g, '').length < 11) {
@@ -42,11 +85,14 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     setLoading(true)
     setError(null)
     try {
-      const body = {
+      const body: Record<string, unknown> = {
         presenteId,
         planoTipo: planoTipo || 2,
         metodo: 'pix',
         taxId: taxId.replace(/\D/g, ''),
+      }
+      if (cupom?.valido && cupom.cupom) {
+        body.cupomCodigo = cupom.cupom.codigo
       }
       const res = await fetch('/api/pagbank/checkout', {
         method: 'POST',
@@ -91,7 +137,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     if (!pixData) return
     const cleanup = pollPagamento(pixData.transacao_id)
     return cleanup
-  }, [pixData])
+  }, [pixData, buscarConfirmacao])
 
   function pollPagamento(transacaoId: string) {
     let tentativas = 0
@@ -225,6 +271,63 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                   </div>
                 </div>
 
+                {/* Resumo de valores */}
+                <div className="rounded-xl p-3 space-y-1.5" style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}>
+                  <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-muted)' }}>
+                    <span>Subtotal</span>
+                    <span>R$ {valorOriginal.toFixed(2)}</span>
+                  </div>
+                  {desconto > 0 && (
+                    <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-rose)' }}>
+                      <span>Desconto ({cupom?.cupom?.tipo === 'percentual' ? `${cupom.cupom.valor}%` : 'R$ ' + cupom?.cupom?.valor})</span>
+                      <span>- R$ {desconto.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-base font-bold pt-1 border-t" style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-text)' }}>
+                    <span>Total</span>
+                    <span>R$ {valorFinal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                {/* Cupom */}
+                <div className="flex gap-2">
+                  <div className="flex-1 relative">
+                    <Tag size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--wiz-muted)' }} />
+                    <input
+                      type="text"
+                      placeholder="Cupom de desconto"
+                      value={cupomCodigo}
+                      onChange={(e) => { setCupomCodigo(e.target.value); setError(null); setCupom(null) }}
+                      className="w-full rounded-xl pl-9 pr-3 py-2.5 text-sm border outline-none transition-all"
+                      style={{
+                        backgroundColor: 'var(--wiz-input-bg)',
+                        borderColor: cupom?.valido ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                        color: 'var(--wiz-text)',
+                      }}
+                      onFocus={(e) => { if (!cupom?.valido) e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                      onBlur={(e) => { if (!cupom?.valido) e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleValidarCupom() }}
+                    />
+                  </div>
+                  <button
+                    onClick={handleValidarCupom}
+                    disabled={validandoCupom || !cupomCodigo.trim()}
+                    className="px-3 py-2.5 rounded-xl text-sm font-medium border transition disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--wiz-border)',
+                      color: 'var(--wiz-muted)',
+                      backgroundColor: 'var(--wiz-input-bg)',
+                    }}
+                  >
+                    {validandoCupom ? '...' : 'Aplicar'}
+                  </button>
+                </div>
+                {cupom?.valido && cupom.cupom && (
+                  <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>
+                    Cupom <strong>{cupom.cupom.codigo}</strong> aplicado{cupom.cupom.descricao ? ` — ${cupom.cupom.descricao}` : ''}
+                  </p>
+                )}
+
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>CPF/CNPJ (para o PagBank)</span>
                   <input
@@ -263,7 +366,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                   ) : (
                     <>
                       <CreditCard size={16} />
-                      Gerar PIX
+                      Gerar PIX — R$ {valorFinal.toFixed(2)}
                     </>
                   )}
                 </button>

@@ -787,6 +787,8 @@ export type Database = {
           metodo: 'pix' | 'cartao' | null
           status: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order: Json | null
+          cupom_id: string | null
+          valor_desconto: number
           created_at: string
         }
         Insert: {
@@ -798,6 +800,8 @@ export type Database = {
           metodo?: 'pix' | 'cartao' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order?: Json | null
+          cupom_id?: string | null
+          valor_desconto?: number
           created_at?: string
         }
         Update: {
@@ -806,6 +810,90 @@ export type Database = {
           metodo?: 'pix' | 'cartao' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order?: Json | null
+          cupom_id?: string | null
+          valor_desconto?: number
+        }
+        Relationships: []
+      }
+      cupons: {
+        Row: {
+          id: string
+          codigo: string
+          descricao: string | null
+          tipo: 'percentual' | 'fixo'
+          valor: number
+          minimo_compra: number
+          limite_global: number
+          limite_por_usuario: number
+          valido_de: string
+          valido_ate: string | null
+          planos_validos: string[]
+          ativo: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          codigo: string
+          descricao?: string | null
+          tipo: 'percentual' | 'fixo'
+          valor: number
+          minimo_compra?: number
+          limite_global?: number
+          limite_por_usuario?: number
+          valido_de?: string
+          valido_ate?: string | null
+          planos_validos?: string[]
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          codigo?: string
+          descricao?: string | null
+          tipo?: 'percentual' | 'fixo'
+          valor?: number
+          minimo_compra?: number
+          limite_global?: number
+          limite_por_usuario?: number
+          valido_de?: string
+          valido_ate?: string | null
+          planos_validos?: string[]
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      uso_cupons: {
+        Row: {
+          id: string
+          cupom_id: string
+          usuario_id: string
+          pagamento_id: string | null
+          valor_original: number
+          valor_desconto: number
+          valor_final: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          cupom_id: string
+          usuario_id: string
+          pagamento_id?: string | null
+          valor_original: number
+          valor_desconto: number
+          valor_final: number
+          created_at?: string
+        }
+        Update: {
+          cupom_id?: string
+          usuario_id?: string
+          pagamento_id?: string | null
+          valor_original?: number
+          valor_desconto?: number
+          valor_final?: number
+          created_at?: string
         }
         Relationships: []
       }

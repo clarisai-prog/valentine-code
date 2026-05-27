@@ -4,6 +4,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { errors } from '@/lib/errors'
 import { createPixOrder, createCardOrder, extractPixQrCode } from '@/lib/pagamento/pagbankClient'
+import { aplicarCupom } from '@/lib/pagamento/cupomService'
 import {
   getPresenteById,
   createPagamentoPendente,
@@ -25,6 +26,7 @@ const bodySchema = z.object({
   metodo: z.enum(['pix', 'cartao']).default('pix'),
   taxId: z.string().min(11).max(14).transform((v) => v.replace(/\D/g, '')),
   cardId: z.string().optional(), // token PagBank.js — obrigatório se metodo=cartao
+  cupomCodigo: z.string().optional(),
 })
 
 // Rejeita explicitamente payloads que ainda enviem dados raw de cartão.
@@ -63,7 +65,18 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
     body.addMomentoFinal && !inclusos.includes('momento_final') ? ADDON_PRECOS.momento_final : 0,
   ]
   const totalExtras = extras.reduce((a, b) => a + b, 0)
-  const totalBrl = precoPlano + totalExtras
+  const subtotalBrl = precoPlano + totalExtras
+
+  // Aplicar cupom de desconto
+  let cupomAplicado: Awaited<ReturnType<typeof aplicarCupom>> = null
+  if (body.cupomCodigo) {
+    cupomAplicado = await aplicarCupom(body.cupomCodigo, subtotalBrl, body.planoTipo, user.id)
+    if (!cupomAplicado) {
+      throw errors.badRequest('Cupom inválido, expirado ou não aplicável a esta compra.')
+    }
+  }
+
+  const totalBrl = cupomAplicado ? cupomAplicado.valorFinal : subtotalBrl
   const totalCents = Math.round(totalBrl * 100)
 
   const partes = [`Espaço AmOri — ${nomePlano(body.planoTipo)}`]
@@ -74,6 +87,31 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
 
   const webhookUrl = `${env.NEXT_PUBLIC_BASE_URL}/api/pagbank/webhook`
   const referenceId = `presente-${body.presenteId}-${Date.now()}`
+
+  const pagamentoPendentePayload: {
+    presente_id: string
+    tipo: 'plano'
+    transacao_id: string
+    valor: number
+    metodo: 'pix' | 'cartao'
+    status: 'pendente'
+    pagbank_order: import('@/lib/db-types').Json
+    cupom_id?: string
+    valor_desconto?: number
+  } = {
+    presente_id: body.presenteId,
+    tipo: 'plano',
+    transacao_id: '',
+    valor: totalBrl,
+    metodo: body.metodo,
+    status: 'pendente',
+    pagbank_order: {} as import('@/lib/db-types').Json,
+  }
+
+  if (cupomAplicado) {
+    pagamentoPendentePayload.cupom_id = cupomAplicado.cupom.id
+    pagamentoPendentePayload.valor_desconto = cupomAplicado.valorDesconto
+  }
 
   if (body.metodo === 'cartao') {
     if (!body.cardId) throw errors.badRequest('cardId é obrigatório para pagamento com cartão')
@@ -89,21 +127,18 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
       webhookUrl,
     })
 
-    await createPagamentoPendente({
-      presente_id: body.presenteId,
-      tipo: 'plano',
-      transacao_id: order.id,
-      valor: totalBrl,
-      metodo: 'cartao',
-      status: 'pendente',
-      pagbank_order: order as unknown as import('@/lib/db-types').Json,
-    })
+    pagamentoPendentePayload.transacao_id = order.id
+    pagamentoPendentePayload.pagbank_order = order as unknown as import('@/lib/db-types').Json
+    await createPagamentoPendente(pagamentoPendentePayload)
 
     return jsonOk({
       orderId: order.id,
       metodo: 'cartao',
       status: order.charges[0]?.status ?? 'WAITING',
       amountBrl: totalBrl,
+      subtotalBrl,
+      descontoBrl: cupomAplicado?.valorDesconto ?? 0,
+      cupomCodigo: cupomAplicado?.cupom.codigo ?? null,
     })
   }
 
@@ -122,15 +157,9 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
   const qrCode = extractPixQrCode(order)
   if (!qrCode) throw errors.upstream('PagBank não retornou QR Code Pix')
 
-  await createPagamentoPendente({
-    presente_id: body.presenteId,
-    tipo: 'plano',
-    transacao_id: order.id,
-    valor: totalBrl,
-    metodo: 'pix',
-    status: 'pendente',
-    pagbank_order: order as unknown as import('@/lib/db-types').Json,
-  })
+  pagamentoPendentePayload.transacao_id = order.id
+  pagamentoPendentePayload.pagbank_order = order as unknown as import('@/lib/db-types').Json
+  await createPagamentoPendente(pagamentoPendentePayload)
 
   return jsonOk({
     orderId: order.id,
@@ -139,6 +168,9 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
     pixQrCodeUrl: qrCode.links.find((l) => l.rel === 'QRCODE.PNG')?.href ?? null,
     expiresAt: qrCode.expiration_date,
     amountBrl: totalBrl,
+    subtotalBrl,
+    descontoBrl: cupomAplicado?.valorDesconto ?? 0,
+    cupomCodigo: cupomAplicado?.cupom.codigo ?? null,
   })
 })
 

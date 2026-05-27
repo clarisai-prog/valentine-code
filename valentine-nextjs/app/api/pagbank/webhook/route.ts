@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { getOrder, isOrderPaid } from '@/lib/pagamento/pagbankClient'
+import { registrarUsoCupom } from '@/lib/pagamento/cupomService'
 import { logger } from '@/lib/logger'
 import {
   getPagamentoByTransacao,
@@ -255,6 +256,23 @@ async function handleOrderNotification(orderId: string, notificationId?: string)
       log.info('modulos_ativos_v2_atualizado', { presenteId: pagamento.presente_id })
     } catch (err) {
       log.error('modulos_ativos_v2_falhou', { err: (err as Error).message })
+    }
+  }
+
+  // Registrar uso do cupom, se houver
+  if (pagamento.cupom_id && pagamento.valor_desconto > 0) {
+    try {
+      await registrarUsoCupom(
+        pagamento.cupom_id,
+        presente.usuario_id,
+        pagamento.id,
+        pagamento.valor + pagamento.valor_desconto,
+        pagamento.valor_desconto,
+        pagamento.valor,
+      )
+      log.info('cupom_uso_registrado', { cupomId: pagamento.cupom_id, pagamentoId: pagamento.id })
+    } catch (err) {
+      log.error('cupom_uso_registro_falhou', { err: (err as Error).message })
     }
   }
 
