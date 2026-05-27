@@ -52,19 +52,6 @@ export const POST = withApi('projects.create', async (req, { ip }) => {
   throw errors.gone('Criação via /api/projects foi descontinuada. Use o wizard /api/wizard.')
 })
 
-export const GET = withApi('projects.read', async (req) => {
-  const slug = new URL(req.url).searchParams.get('slug')
-  if (!slug) throw errors.badRequest('Parâmetro slug é obrigatório')
-
-  const db = supabaseAdmin()
-  const { data, error } = await db
-    .from('presentes')
-    .select('*, fotos(url_storage), playlist_items(config)')
-    .eq('link_hash', slug)
-    .maybeSingle()
-
-  if (error) throw error
-  if (!data) throw errors.notFound('Projeto não encontrado')
-
-  return jsonOk({ project: normalizePresenteToLegacy(data as unknown as Parameters<typeof normalizePresenteToLegacy>[0]) })
+export const GET = withApi('projects.read', async () => {
+  throw errors.gone('Leitura via /api/projects foi descontinuada. Use /api/presentes/:id ou /p/:slug.')
 })

@@ -1,7 +1,7 @@
 // Cliente HTTP do browser para chamadas /api/*. Centraliza retry, timeout,
 // envelopes de erro e correlação por request_id.
 
-export interface ApiSuccess<T> {
+interface ApiSuccess<T> {
   success: true
   requestId?: string
   data: T

@@ -13,7 +13,7 @@ function getToken(): string {
   return token
 }
 
-export class PagBankError extends Error {
+class PagBankError extends Error {
   constructor(
     public readonly status: number,
     public readonly body: string,

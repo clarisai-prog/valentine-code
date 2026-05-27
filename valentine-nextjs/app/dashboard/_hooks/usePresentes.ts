@@ -21,7 +21,6 @@ export interface PresenteSummary {
   totalFotos: number
   totalMusicas: number
   marcaZeroData: string | null
-  // Onda B (null até migration 009+ + data_entrega preenchida)
   dataEntrega: string | null
 }
 
