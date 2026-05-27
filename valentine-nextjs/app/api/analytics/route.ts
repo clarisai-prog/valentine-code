@@ -1,7 +1,7 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getPresenteByHash } from '@/lib/presente/presenteRepository'
-import { AnalyticsEventSchema } from '@/lib/projectSchema'
+import { AnalyticsEventSchema } from '@/lib/validations'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
 import { enforceRateLimit } from '@/lib/infra/rateLimit'

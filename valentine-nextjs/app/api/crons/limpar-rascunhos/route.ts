@@ -11,6 +11,7 @@ const log = logger.child({ cron: 'limpar-rascunhos' })
 // Roda todo domingo às 03:00 UTC.
 // Remove rascunhos (status_ativo=false, sem pagamento) com mais de 30 dias.
 export async function GET(req: Request) {
+  try {
   const unauth = requireCronAuth(req)
   if (unauth) return unauth
 
@@ -56,4 +57,8 @@ export async function GET(req: Request) {
 
   log.info('done', { deletados: count ?? 0 })
   return NextResponse.json({ deletados: count ?? 0 })
+  } catch (err) {
+    log.error('unhandled_error', { err: (err as Error).message })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
+  }
 }

@@ -13,6 +13,7 @@ const log = logger.child({ cron: 'aniversario-destinatario' })
 // Busca presentes cujo nasc_destinatario (MM-DD) cai em 15 dias.
 // Só dispara se ultimo_aviso_aniversario_em é null ou > 350 dias atrás.
 export async function GET(req: Request) {
+  try {
   const unauth = requireCronAuth(req)
   if (unauth) return unauth
 
@@ -68,4 +69,8 @@ export async function GET(req: Request) {
 
   log.info('done', { enviados, mmdd })
   return NextResponse.json({ enviados, mmdd })
+  } catch (err) {
+    log.error('unhandled_error', { err: (err as Error).message })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
+  }
 }

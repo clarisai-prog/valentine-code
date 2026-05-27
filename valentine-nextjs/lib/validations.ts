@@ -1,5 +1,13 @@
 import { z } from 'zod'
 
+// ─── Helpers reutilizáveis ────────────────────────────────────────────────────
+
+const safeText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform((s) => s.replace(/[\x00-\x1F\x7F]/g, '').trim())
+
 // ─── Primitivos reutilizáveis ─────────────────────────────────────────────────
 
 export const zDiaMes = z
@@ -47,7 +55,19 @@ export const presenteCreateSchema = z.object({
   schema_version: z.literal(2).default(2),
 })
 
-// ─── Profile PATCH ────────────────────────────────────────────────────────────
+// ─── Schemas de endpoints públicos (movidos de projectSchema.ts) ──────────────
+
+export const AnalyticsEventSchema = z.object({
+  slug: safeText(80).pipe(z.string().min(1).max(80)),
+  event: z.enum(['open', 'complete', 'time_spent', 'step_reached']),
+  data: z.record(z.unknown()).optional(),
+})
+
+export const AcceptanceSchema = z.object({
+  slug: safeText(80).pipe(z.string().min(1).max(80)),
+  answer: z.enum(['yes', 'no']),
+  message: safeText(500).optional(),
+})
 
 export const profilePatchSchema = z.object({
   full_name: zNome.optional(),

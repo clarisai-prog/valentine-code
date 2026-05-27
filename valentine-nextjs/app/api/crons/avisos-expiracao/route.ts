@@ -13,6 +13,7 @@ const log = logger.child({ cron: 'avisos-expiracao' })
 // Roda todo dia às 09:00 UTC.
 // Busca presentes que expiram em exatamente 15 dias e envia E6 para o criador.
 export async function GET(req: Request) {
+  try {
   const unauth = requireCronAuth(req)
   if (unauth) return unauth
 
@@ -65,4 +66,8 @@ export async function GET(req: Request) {
 
   log.info('done', { enviados, total: presentes?.length ?? 0 })
   return NextResponse.json({ enviados, total: presentes?.length ?? 0 })
+  } catch (err) {
+    log.error('unhandled_error', { err: (err as Error).message })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
+  }
 }

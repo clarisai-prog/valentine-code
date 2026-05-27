@@ -12,10 +12,10 @@ export const PATCH = withApi('jogo.progresso', async (req: NextRequest) => {
   const { link_hash, nivel } = body as { link_hash: string; nivel: number }
 
   if (!link_hash || typeof nivel !== 'number') {
-    return jsonOk({ error: 'link_hash e nivel obrigatórios' }, { status: 400 })
+    throw errors.badRequest('link_hash e nivel obrigatórios')
   }
   if (nivel < 1 || nivel > 3) {
-    return jsonOk({ error: 'nivel deve ser 1, 2 ou 3' }, { status: 400 })
+    throw errors.badRequest('nivel deve ser 1, 2 ou 3')
   }
 
   const ip = getClientIp(req)

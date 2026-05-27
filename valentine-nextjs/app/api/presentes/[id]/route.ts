@@ -4,6 +4,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById, updatePresente } from '@/lib/presente/presenteRepository'
 import { errors } from '@/lib/errors'
+import type { Json } from '@/lib/db-types'
 
 const PatchSchema = z.object({
   nome_criador: z.string().min(1).max(100).optional(),
@@ -37,12 +38,12 @@ const PatchSchema = z.object({
   tipo_presente: z.enum(['relacionamento', 'pedido_surpresa']).nullable().optional(),
   titulo_presente: z.string().max(200).nullable().optional(),
   frase_especial: z.string().max(500).nullable().optional(),
-  config_universo: z.record(z.unknown()).optional(),
-  metadados_casal: z.record(z.unknown()).optional(),
-  textos_abertos: z.record(z.unknown()).optional(),
+  config_universo: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
+  metadados_casal: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
+  textos_abertos: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
   carta_texto: z.string().max(5000).nullable().optional(),
   carta_assinatura: z.string().max(100).nullable().optional(),
-  modulos_ativos: z.record(z.unknown()).optional(),
+  modulos_ativos: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
   layout_galeria: z.enum(['cartoes', 'stories']).optional(),
   email_destinatario: z.string().email().nullable().optional(),
   plano_tipo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
@@ -58,7 +59,7 @@ export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) =
   if (presente.status_ativo) throw errors.badRequest('Presente já ativado não pode ser editado')
 
   const body = PatchSchema.parse(await req.json())
-  await updatePresente(id, body as Parameters<typeof updatePresente>[1])
+  await updatePresente(id, body)
 
   return jsonOk()
 })

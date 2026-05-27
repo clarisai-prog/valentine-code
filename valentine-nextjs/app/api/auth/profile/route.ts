@@ -10,7 +10,7 @@ import type { NextRequest } from 'next/server'
 
 export const runtime = 'nodejs'
 
-export const GET = withApi('auth.profile.get', async () => {
+export const GET = withApi('auth.profile.get', async (_req: NextRequest, _ctx) => {
   const user = await requireUser()
   const profile = await getProfileById(user.id)
   if (!profile) throw errors.notFound('Perfil não encontrado')

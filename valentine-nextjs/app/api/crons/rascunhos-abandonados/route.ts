@@ -12,6 +12,7 @@ const log = logger.child({ cron: 'rascunhos-abandonados' })
 // Roda todo dia às 10:00 UTC.
 // Busca presentes criados há 24–48h, sem pagamento aprovado, e envia E7.
 export async function GET(req: Request) {
+  try {
   const unauth = requireCronAuth(req)
   if (unauth) return unauth
 
@@ -67,4 +68,8 @@ export async function GET(req: Request) {
 
   log.info('done', { enviados, total: rascunhos?.length ?? 0 })
   return NextResponse.json({ enviados, total: rascunhos?.length ?? 0 })
+  } catch (err) {
+    log.error('unhandled_error', { err: (err as Error).message })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
+  }
 }
