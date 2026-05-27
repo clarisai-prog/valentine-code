@@ -66,6 +66,10 @@ const envSchema = z.object({
   // Anthropic — opcional; se ausente, rotas de IA retornam fallback
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
 
+  // Cloudflare Turnstile — opcional; se ausente, auth aceita sem CAPTCHA em dev.
+  // Em produção, rotas de login/register/forgot-password rejeitam sem token válido.
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+
   // Landing page externa — fallback hardcoded existe, mas validar formato
   LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
 
