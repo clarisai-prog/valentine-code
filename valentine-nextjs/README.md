@@ -312,3 +312,103 @@ Ou cole cada arquivo em ordem no SQL Editor do Supabase Studio.
 ## Licença
 
 Privado — uso interno.
+
+---
+
+## Status de desenvolvimento
+
+| Feature | Status | O que falta |
+|---|---|---|
+| Wizard de criação (8 steps: 0–7) | 🟢 Funcional | — |
+| Dashboard do criador | 🟢 Funcional | — |
+| Autenticação (login/OAuth) | 🟢 Funcional | — |
+| Pagamento PagBank + PIX | 🟢 Funcional | — |
+| Mini-game (jogo do Ori) | 🟢 Funcional (API) | UI da tela de jogo |
+| Admin (painel interno) | 🟢 Funcional | — |
+| Tela de desbloqueio | 🔴 Stub | Implementar `TelaDesbloqueioPage.tsx` |
+| TemplateRouter (roteamento por universo) | 🔴 Stub | Implementar lógica de roteamento |
+| Templates da experiência (12 telas) | 🔴 Não iniciado | Criar todos os 12 componentes de tela |
+| Modo Destino (astrologia) | 🟡 Lógica pronta | UI do componente |
+| Mapa de estrelas | 🟡 Lógica pronta | UI do componente |
+
+---
+
+## Fluxo do criador
+
+> **⚠ Nota — ordem corrigida em relação ao planejamento original:**
+> O fluxo implementado difere do planejado: `StepAbertura` é uma tela de
+> boas-vindas sem coleta de dados (não coleta nomes/datas do casal).
+> A ordem real dos steps é **Abertura → Momento → História → Universo**,
+> e não Universo → Abertura → História → Momento como estava rascunhado.
+> Nomes, datas e cidade são coletados em `StepHistória` (Step 2),
+> que é o primeiro step a salvar dados no banco.
+
+1. Acessa `/criar` autenticado
+2. **Step 0 — Boas-vindas**: tela de apresentação animada do Ori — `StepAbertura`
+3. **Step 1 — O Momento**: escolhe o tipo de relação/momento especial (namoro, amizade, aniversário…) — `StepMomento`
+4. **Step 2 — A História**: informa nomes, datas, cidade e como se conheceram — `StepHistória` *(primeiro save no banco)*
+5. **Step 3 — O Universo**: escolhe o universo temático (12 opções) — `StepUniverso`
+6. **Step 4 — Construção**: faz upload de fotos, adiciona músicas à playlist e escreve as cartas — `StepConstrucao`
+7. **Step 5 — Expansões**: ativa módulos opcionais (jogo do Ori, mapa de estrelas, proposta) — `StepExpansoes`
+8. **Step 6 — Plano**: escolhe o plano (Básico/Completo) — `StepPlano`
+9. **Step 7 — Checkout**: paga via PIX ou cartão (PagBank) — `StepCheckout`
+10. IA gera conquistas, linha do tempo e sugestão de carta com base na história preenchida
+11. Recebe link único (`/p/[slug]`) para enviar ao destinatário
+
+---
+
+## Fluxo do destinatário
+
+> **⚠ Nota — experiência não conectada na rota pública:**
+> `TelaDesbloqueioPage.tsx` e `templateRouter.tsx` são stubs (`return null`).
+> O fluxo descrito abaixo é o fluxo **intencional** — a API de unlock já retorna
+> os dados completos e o `PresenteContext` já está definido, mas os componentes
+> visuais da experiência ainda precisam ser implementados e conectados.
+> A rota `/p/[slug]` existe e faz a busca por hash, mas o destinatário
+> vê tela em branco até os templates serem implementados.
+
+1. Recebe link `/p/[slug]` enviado pelo criador
+2. Vê tela de desbloqueio — digita código de proteção (`StepDesbloqueio`, a implementar)
+3. Experiência começa: 12 telas em sequência, personalizadas pelo universo escolhido:
+   - **Tela 1**: Abertura → **Tela 2**: Carta → **Tela 3**: Contador de tempo juntos →
+     **Tela 4**: Playlist → **Tela 5**: Galeria de fotos → **Tela 6**: Flip cards →
+     **Tela 7**: Linha do tempo → **Tela 8**: Modo Destino *(opcional)* →
+     **Tela 9**: Mapa de estrelas *(opcional)* → **Tela 10**: Mini-game *(opcional)* →
+     **Tela 11**: Proposta/Pergunta personalizada *(opcional)* → **Tela 12**: Tela final
+4. Na tela de proposta: responde sim/não ou pergunta personalizada
+5. Resposta é registrada no banco e notifica o criador por e-mail
+
+---
+
+## Camada de dados — como o presente flui pelo sistema
+
+> **⚠ Nota — paths atualizados após refactoring (feature folders):**
+> O arquivo `context.tsx` foi movido de `components/presente/templates/context.tsx`
+> para `app/p/[slug]/_components/templates/context.tsx`.
+> `UniversoProvider` (`components/shared/`) não faz parte do pipeline de dados
+> dos templates — é usado em outros contextos da aplicação.
+
+O dado do presente passa por 4 transformações desde o banco até a tela:
+
+```
+PresenteRow  (lib/db-types.ts — tipos gerados do schema Supabase)
+     │
+     │  /api/presente/unlock → retorna objeto raw com:
+     │  presente + fotos + playlist + linha_tempo + conquistas + proposta
+     ▼
+ExperienciaData  (lib/presente/types.ts — schema normalizado v2)
+     │
+     │  experienciaDataToContext()
+     │  em app/p/[slug]/_components/templates/context.tsx
+     ▼
+PresenteContext  (app/p/[slug]/_components/templates/context.tsx)
+     │
+     │  injetado via props diretas no TemplateRouter
+     ▼
+Template do universo  (app/p/[slug]/_components/templates/*.tsx)
+```
+
+- **`PresenteRow`**: tipos gerados direto do schema Supabase (`lib/db-types.ts`)
+- **`ExperienciaData`**: schema normalizado v2 — usado pelo wizard, preview e editor; definido em `lib/presente/types.ts`
+- **`PresenteContext`**: contrato de props que todo template recebe — inclui `jaRespondeu`, `versao`, `criadoEm` e dados enriquecidos que não existem no `ExperienciaData` bruto
+- **`Template`**: componente React que renderiza as 12 telas da experiência usando `PresenteContext` + `ConfigUniverso` (de `lib/universos/index.ts`)

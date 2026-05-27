@@ -1,39 +1,95 @@
 # /p/[slug] — Experiência do Destinatário
 
 ## O que é
-Página pública acessada pelo destinatário via link único. Exibe a tela de desbloqueio (proteção por código) e depois renderiza a experiência de 12 telas personalizada.
+Página pública que o destinatário abre pelo link recebido.
+Exibe tela de desbloqueio e depois as 14 telas da experiência personalizada no universo escolhido pelo criador.
 
 ## Status
-🟢 Funcional — desbloqueio e experiência romantico template funcionando. Outros universos usam fallback romantico.
+🟡 Parcialmente implementado — `page.tsx` funcional; `TelaDesbloqueioPage` e `templateRouter` são stubs; templates não existem.
+
+> ⚠ **Nota:** O conteúdo original dizia "🔴 Em construção — estrutura e contratos prontos, telas não implementadas."
+> O status correto é 🟡: `page.tsx` já é funcional (Server Component real com fetch, metadata OG e validação de hash).
+> O que é stub são os dois Client Components e a pasta de templates.
 
 ## Arquivos desta pasta
+
 | Arquivo | O que faz | Status |
-|---------|-----------|--------|
-| `page.tsx` | Server Component: busca dados do presente pelo hash, passa teaser para client | 🟢 |
-| `_components/TelaDesbloqueioPage.tsx` | Client: gerencia estado unlock → template; chama callbacks de resposta | 🟢 |
-| `_components/templateRouter.tsx` | Seleciona o template correto pelo universo; fallback para romantico | 🟢 |
-| `_components/templates/context.tsx` | Normaliza dados brutos do Supabase para `PresenteContext` tipado | 🟢 |
+|---|---|---|
+| `page.tsx` | Server Component — valida hash, busca teaser no Supabase, gera OG metadata, renderiza `TelaDesbloqueioPage` | 🟢 |
+| `_components/TelaDesbloqueioPage.tsx` | Tela de senha/nome antes de iniciar | 🔴 Stub |
+| `_components/templateRouter.tsx` | Roteia para o template do universo correto | 🔴 Stub |
+| `_components/templates/context.tsx` | Contrato `PresenteContext` + `experienciaDataToContext()` | 🟢 |
+| `_components/templates/` | Pasta dos 14 templates de tela | 🔴 Vazia |
+
+> ⚠ **Notas sobre a tabela acima:**
+> - `page.tsx` foi marcado 🟡 Stub no conteúdo original — está **errado**. É um Server Component
+>   completamente funcional: valida o formato do hash (`/^[a-z0-9]{12}$/`), busca no Supabase
+>   via `supabaseAdmin`, gera `generateMetadata` com OG tags, e chama `notFound()` quando necessário.
+> - `page.tsx` **não monta PresenteContext** nem **não renderiza TemplateRouter** diretamente —
+>   ele renderiza `TelaDesbloqueioPage` com o teaser (dados mínimos pré-unlock). O `PresenteContext`
+>   completo só é construído após o desbloqueio, dentro de `TelaDesbloqueioPage` (quando implementada).
+> - `_components/templates/` tem apenas `context.tsx` — não está vazia, mas não tem templates de tela.
+
+## As 14 telas a implementar
+
+| # | Componente | O que exibe | Status |
+|---|---|---|---|
+| 1 | `TelaAbertura.tsx` | Frase de abertura + nome do destinatário + Ori | 🔴 |
+| 2 | `TelaCarta.tsx` | Carta escrita pelo criador com TypewriterText | 🔴 |
+| 3 | `TelaGaleria.tsx` | Fotos em grid/polaroid temático | 🔴 |
+| 4 | `TelaPlaylist.tsx` | Músicas com embed e motivo de cada escolha | 🔴 |
+| 5 | `TelaFlipCards.tsx` | Cards viráveis com memórias | 🔴 |
+| 6 | `TelaLinhaTempo.tsx` | Linha do tempo da história | 🔴 |
+| 7 | `TelaConquistas.tsx` | Conquistas do casal no estilo do universo | 🔴 |
+| 8 | `TelaContador.tsx` | Contador de tempo juntos (anos/meses/dias) | 🔴 |
+| 9 | `TelaModoDestino.tsx` | Compatibilidade por signos — condicional se `extras.destino.ativo` | 🔴 |
+| 10 | `TelaMapaEstrelas.tsx` | Mapa do céu na data especial — condicional se `extras.mapaEstrelas.ativo` | 🔴 |
+| 11 | `TelaJogo.tsx` | Mini-game do Ori — condicional se `extras.jogo.ativo` | 🔴 |
+| 12 | `TelaCartaFinal.tsx` | Carta de encerramento + assinatura | 🔴 |
+| 13 | `TelaProposta.tsx` | Pergunta sim/não ou personalizada — condicional se `extras.proposta.ativo` | 🔴 |
+| 14 | `TelaFim.tsx` | Tela final com frase do universo | 🔴 |
+
+## Como criar um template
+1. Crie o arquivo em `_components/templates/NomeDaTela.tsx`
+2. Receba as props: `ctx: PresenteContext` e `callbacks: TemplateCallbacks`
+3. Importe o universo: `const universo = UNIVERSOS[ctx.universo.principal as UniversoId]`
+4. Use `universo.paleta` para cores, `universo.microcopys` para textos,
+   `universo.frases` para frases temáticas, `universo.ori` para o avatar
+5. Registre o componente no `templateRouter.tsx`
+
+> ⚠ **Nota:** O passo 3 original usava `UNIVERSOS[ctx.universo.principal]` sem cast,
+> o que gera erro TypeScript pois `ctx.universo.principal` é `string`, não `UniversoId`.
+> Use o cast `as UniversoId` ou um helper de lookup.
 
 ## Depende de
-- `lib/supabase/admin` — busca server-side dos dados do presente
-- `app/api/presente/teaser/[hash]` — dados públicos pré-desbloqueio
-- `app/api/presente/unlock` — desbloqueio com código de proteção
-- `app/api/acceptance` — resposta à proposta do criador
-- `app/api/respostas` — resposta à pergunta personalizada
-- `components/experiencia/` — Tela01–12, OriFloating, templates por universo
+- `lib/universos/index.ts` — `ConfigUniverso` com `paleta`, `microcopys`, `frases`, `ori`, `jogo`
+- `lib/presente/getPresente.ts` — busca presente com cache por slug
+- `lib/presente/contador.ts` — textos do contador de tempo
+- `lib/presente/modoDestino.ts` — lógica do modo destino
+- `lib/supabase/admin` — acesso server-side no `page.tsx`
+- `components/shared/TypewriterText.tsx` — animação de texto nas cartas
+- `components/shared/UniversoProvider.tsx` — injeta universo no contexto React
+- `app/api/presente/unlock` — valida desbloqueio e retorna dados completos
+- `app/api/acceptance` — registra resposta da proposta
 
-## Fluxo
-1. `page.tsx` (Server) busca o presente pelo `slug` (link_hash) no Supabase
-2. Se não encontrado → `notFound()`
-3. Passa dados do teaser (nome, universo, status) para `TelaDesbloqueioPage`
-4. Destinatário vê tela de desbloqueio → digita código (se houver) → POST `/api/presente/unlock`
-5. Unlock retorna dados completos → `normalizarParaContexto` transforma em `PresenteContext`
-6. `templateRouter` seleciona o template pelo `universo.principal`
-7. Usuário navega pelas 12 telas com transições cinematográficas
-8. Ao responder proposta/pergunta → callbacks fazem POST nas APIs correspondentes
+> ⚠ **Nota:** O conteúdo original listava `app/api/presente/acceptance` — o caminho real
+> é `app/api/acceptance/route.ts` (raiz da API, não sob `/presente/`).
+
+## Fluxo interno
+1. `page.tsx` (Server) valida o hash → busca teaser (nome, universo, status) no Supabase
+2. Se não encontrado ou hash inválido → `notFound()`
+3. Renderiza `TelaDesbloqueioPage` com o teaser
+4. *(a implementar)* Destinatário digita código → POST `/api/presente/unlock` → retorna dados completos
+5. *(a implementar)* `experienciaDataToContext()` transforma `ExperienciaData` em `PresenteContext`
+6. *(a implementar)* `templateRouter` seleciona o template pelo `universo.principal`
+7. *(a implementar)* Destinatário navega pelas 14 telas com transições cinematográficas
+8. *(a implementar)* Ao responder proposta → callbacks fazem POST em `/api/acceptance`
 
 ## O que falta
-- [ ] Templates individuais por universo (viagem, gamer, etc.) — hoje todos usam romantico
+- [ ] Implementar `TelaDesbloqueioPage.tsx` (unlock + bridge para templateRouter)
+- [ ] Implementar `templateRouter.tsx` com switch por universo
+- [ ] Criar os 14 templates listados acima
+- [ ] Animação de transição entre telas (Framer Motion — infra já criada em `components/experiencia/transitions.ts`)
+- [ ] Persistir progresso de tela no banco (qual tela o destinatário parou)
 - [ ] OG image dinâmica por presente para compartilhamento social
-- [ ] Proteção contra bots (rate limiting no unlock)
-- [ ] Analytics de tempo por tela
+- [ ] Rate limiting no endpoint de unlock

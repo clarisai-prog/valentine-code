@@ -1,47 +1,68 @@
-# Dashboard — Painel do Criador
+# /dashboard — Painel do Criador
 
 ## O que é
-Área autenticada onde o criador gerencia seus presentes: acompanha status, personaliza conteúdo, acessa métricas e configura a conta.
+Área autenticada onde o criador gerencia seus presentes, acompanha visualizações,
+compartilha o link e acessa configurações de conta.
 
 ## Status
-🟢 Funcional — visualização de projetos e conta funcionando. Drawer de personalização em refinamento.
+🟢 Funcional.
 
 ## Arquivos desta pasta
+
 | Arquivo | O que faz | Status |
-|---------|-----------|--------|
-| `page.tsx` | Entry point do dashboard; controla abas (Projetos / Conta) e polling de status | 🟢 |
-| `_components/DashboardHeader.tsx` | Cabeçalho com logo e botão de logout | 🟢 |
-| `_components/DashboardSidebarV2.tsx` | Sidebar de navegação entre seções | 🟢 |
-| `_components/PresenteCard.tsx` | Card de presente na lista: status, link, ações | 🟢 |
-| `_components/PresenteAtelierCard.tsx` | Card expandido estilo ateliê com timeline stepper | 🟢 |
-| `_components/JornadaCard.tsx` | Card de "próximo passo" da jornada do criador | 🟢 |
-| `_components/StatCard.tsx` | Card de métrica individual (views, acessos, etc.) | 🟢 |
-| `_components/EmptyState.tsx` | Estado vazio quando não há presentes criados | 🟢 |
-| `_components/PagamentoDrawer.tsx` | Drawer de detalhes e reembolso de pagamento | 🟡 |
-| `_components/PersonalizarDrawer.tsx` | Drawer para editar um presente após criação | 🟡 |
-| `_components/PreviewEntregavelModal.tsx` | Modal de preview do link entregável ao destinatário | 🟢 |
-| `_components/ShareSheet.tsx` | Bottom sheet de compartilhamento do link | 🟢 |
-| `_components/AccountSettings.tsx` | Configurações de conta: senha, e-mail, exclusão | 🟢 |
-| `_hooks/usePresentes.ts` | Busca e refresh da lista de presentes do usuário | 🟢 |
-| `_hooks/usePresenteEdit.ts` | Estado de edição de um presente existente | 🟡 Usado parcialmente |
+|---|---|---|
+| `page.tsx` | Client Component — verifica auth via `useAuth`, lista presentes, renderiza tabs Projetos/Conta | 🟢 |
+| `_components/DashboardSidebarV2.tsx` | Navegação lateral (desktop) + bottom bar (mobile) | 🟢 |
+| `_components/PresenteAtelierCard.tsx` | Card principal de um presente com ações (compartilhar, editar, pagamento) | 🟢 |
+| `_components/JornadaCard.tsx` | Card de onboarding exibido quando não há presentes criados | 🟢 |
+| `_components/AccountSettings.tsx` | Configurações de conta do usuário | 🟢 |
+| `_components/ShareSheet.tsx` | Sheet de compartilhamento do link (usado por PresenteAtelierCard) | 🟢 |
+| `_components/PersonalizarDrawer.tsx` | Drawer de edição pós-publicação (usado por PresenteAtelierCard) | 🟢 |
+| `_components/PagamentoDrawer.tsx` | Drawer de detalhes de pagamento (usado por PresenteAtelierCard) | 🟢 |
+| `_components/DashboardHeader.tsx` | Cabeçalho com nome e avatar | 🟡 Existe, não usado |
+| `_components/PresenteCard.tsx` | Card simplificado de presente (versão anterior) | 🟡 Existe, não usado |
+| `_components/StatCard.tsx` | Card de métrica (views, cliques) | 🟡 Existe, não usado |
+| `_components/EmptyState.tsx` | Estado vazio genérico | 🟡 Existe, não usado |
+| `_components/PreviewEntregavelModal.tsx` | Modal de preview antes de enviar | 🟡 Existe, não usado |
+| `_hooks/usePresentes.ts` | Busca e atualiza lista de presentes do usuário via API | 🟢 |
+| `_hooks/usePresenteEdit.ts` | Edição de presente já publicado | 🟢 |
+
+> ⚠ **Notas sobre a tabela acima:**
+> - `page.tsx` foi descrito no conteúdo original como "Server Component" — está **errado**.
+>   É `'use client'`: usa `useAuth`, `useRouter`, `useState`, `useEffect`. A autenticação
+>   é verificada no lado cliente com redirect via `router.replace('/auth?next=/dashboard')`.
+> - `_hooks/useProfile.ts` foi listado no conteúdo original como hook local do dashboard —
+>   **não existe** em `app/dashboard/_hooks/`. O `useProfile` fica em `hooks/useProfile.ts`
+>   (global) e é importado diretamente por `AccountSettings.tsx` via `@/hooks/useProfile`.
+> - `DashboardHeader`, `PresenteCard`, `StatCard`, `EmptyState` e `PreviewEntregavelModal`
+>   existem como arquivos mas **não são importados** pelo `page.tsx` atual nem por
+>   `PresenteAtelierCard`. Podem ser legados ou reservados para uso futuro.
+> - O estado vazio quando `presentes.length === 0` é exibido por `JornadaCard`, não por `EmptyState`.
 
 ## Depende de
-- `hooks/useAuth.ts` — autenticação e logout (global, usado em NavBar também)
-- `hooks/useProfile.ts` — dados do perfil do criador (global, usado no wizard também)
-- `lib/apiClient.ts` — cliente HTTP autenticado
-- `app/api/dashboard/` — endpoint de dados consolidados do dashboard
-- `app/api/presentes/` — CRUD de presentes
-- `app/api/auth/` — troca de senha, exclusão de conta
+- `lib/presente/presenteRepository.ts` — CRUD de presentes
+- `lib/presente/presenteConfig.ts` — limites por plano
+- `lib/apiClient.ts` — wrapper de fetch autenticado usado pelos drawers
+- `hooks/useAuth.ts` — verificação de autenticação no lado cliente
+- `hooks/useProfile.ts` — dados do perfil (consumido por `AccountSettings`)
+- `app/api/presentes/` — rotas de leitura e atualização
+- `app/api/pagbank/` — status de pagamento
 
-## Fluxo
-1. Usuário acessa `/dashboard` (requer autenticação — redirect para `/auth` se não logado)
-2. `usePresentes` busca lista de presentes do usuário via `/api/dashboard`
-3. Polling a cada 60s para atualizar status de pagamento
-4. Aba "Projetos": lista de presentes com ações (compartilhar, personalizar, preview)
-5. Aba "Conta": configurações de perfil e segurança via `AccountSettings`
+> ⚠ **Nota:** O conteúdo original listava `lib/auth/auth.ts — requireUser()` como dependência.
+> O dashboard não usa `requireUser()` — a proteção de rota é client-side via `useAuth` + redirect.
+> `lib/auth/auth.ts` existe mas é usado por rotas de API e middleware, não pelo dashboard diretamente.
+
+## Fluxo interno
+1. `page.tsx` monta e chama `useAuth()` — se não autenticado, redireciona para `/auth`
+2. `usePresentes()` faz fetch em `/api/presentes` e retorna lista com polling a cada 60s
+3. Se `presentes.length === 0` → exibe `JornadaCard` (onboarding)
+4. Se há presentes → exibe um `PresenteAtelierCard` por presente
+5. `PresenteAtelierCard` abre `ShareSheet`, `PersonalizarDrawer` ou `PagamentoDrawer` conforme ação
+6. Tab "Minha Conta" → exibe `AccountSettings` com dados do `useProfile`
+7. `DashboardSidebarV2` controla qual tab está ativa via props `activeTab / setActiveTab`
 
 ## O que falta
-- [ ] PersonalizarDrawer: edição de carta e fotos em produção
-- [ ] PagamentoDrawer: reembolso via PagBank ainda não implementado
-- [ ] Notificações em tempo real quando destinatário abrir o presente
-- [ ] Métricas detalhadas por presente (views, tempo de leitura)
+- [ ] Notificação em tempo real quando destinatário abre o presente
+- [ ] Analytics de telas visualizadas dentro da experiência
+- [ ] Ativar / integrar `StatCard` com métricas reais de visualização
+- [ ] Definir uso de `DashboardHeader`, `EmptyState` e `PreviewEntregavelModal` ou remover
