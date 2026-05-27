@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 export const GET = withApi('auth.me', async () => {
   const user = await getCurrentUser()
   if (!user) {
-    return NextResponse.json({ authenticated: false }, { status: 200 })
+    return NextResponse.json({ authenticated: false }, { status: 401 })
   }
   return NextResponse.json({
     authenticated: true,
