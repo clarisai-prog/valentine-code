@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import TelaDesbloqueioPage from '@/components/presente/TelaDesbloqueioPage'
+import TelaDesbloqueioPage from '@/app/p/[slug]/_components/TelaDesbloqueioPage'
 
 interface Props {
   params: Promise<{ slug: string }>

@@ -1,7 +1,7 @@
 import { mockExperiencia } from '@/lib/presente/mock'
 import ExperienciaPreviewClient from './ExperienciaPreviewClient'
 import type { ExperienciaData } from '@/lib/presente/types'
-import type { PresenteContext } from '@/components/presente/templates/context'
+import type { PresenteContext } from '@/app/p/[slug]/_components/templates/context'
 
 function toPresenteContext(data: ExperienciaData): PresenteContext {
   return {

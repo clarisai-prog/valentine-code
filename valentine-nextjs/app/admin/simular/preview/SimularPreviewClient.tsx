@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import TemplateRouter from '@/components/presente/templateRouter'
-import { experienciaDataToContext } from '@/components/presente/templates/context'
+import TemplateRouter from '@/app/p/[slug]/_components/templateRouter'
+import { experienciaDataToContext } from '@/app/p/[slug]/_components/templates/context'
 interface Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: any
