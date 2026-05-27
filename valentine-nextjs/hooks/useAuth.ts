@@ -71,11 +71,11 @@ export function useAuth() {
     return () => ctl.abort()
   }, [fetchMe])
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, turnstileToken?: string) => {
     try {
       const data = await apiFetch<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: { email, password },
+        body: { email, password, turnstileToken },
       })
       setState({ authenticated: true, email: data.email, loading: false, error: null })
       return { success: true as const, email: data.email }
@@ -88,7 +88,7 @@ export function useAuth() {
   const register = useCallback(async (
     email: string,
     password: string,
-    extra?: { full_name?: string; telefone?: string }
+    extra?: { full_name?: string; telefone?: string; turnstileToken?: string }
   ) => {
     try {
       const data = await apiFetch<RegisterResponse>('/api/auth/register', {

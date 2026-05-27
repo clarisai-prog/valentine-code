@@ -70,6 +70,9 @@ const envSchema = z.object({
   // Em produção, rotas de login/register/forgot-password rejeitam sem token válido.
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 
+  // Chave pública do Turnstile (exposta no bundle do client)
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+
   // Landing page externa — fallback hardcoded existe, mas validar formato
   LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
 

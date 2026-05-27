@@ -8,6 +8,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { safeNextPath } from '@/lib/safeRedirect'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { Check, Mail, KeyRound, Sparkles, ArrowRight } from 'lucide-react'
+import { Turnstile } from '@marsidev/react-turnstile'
+import { env } from '@/lib/env'
 
 type Mode = 'login' | 'register' | 'forgot'
 type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
@@ -153,6 +155,7 @@ function AuthForm() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
   const [nome, setNome] = useState('')
   const [telefone, setTelefone] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(
     erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null
   )
@@ -166,6 +169,7 @@ function AuthForm() {
     setAcceptedPrivacy(false)
     setNome('')
     setTelefone('')
+    setTurnstileToken(null)
     if (info) setInfoMessage(info)
   }
 
@@ -190,22 +194,28 @@ function AuthForm() {
       setError('Você precisa aceitar a Política de Privacidade para criar uma conta')
       return
     }
+    if (!turnstileToken) {
+      setError('Complete a verificação de segurança')
+      return
+    }
 
     setStatus('loading')
 
     if (mode === 'login') {
-      const result = await login(email, password)
+      const result = await login(email, password, turnstileToken)
       if (result.success) {
         setSuccessEmail(result.email ?? email)
         setStatus('login_success')
       } else {
         setStatus('idle')
         setError(friendlyLoginError(result.error))
+        setTurnstileToken(null)
       }
     } else if (mode === 'register') {
       const result = await register(email, password, {
         full_name: nome.trim(),
         telefone: telefone.replace(/\D/g, ''),
+        turnstileToken,
       })
       if (result.success) {
         setSuccessEmail(result.email ?? email)
@@ -217,17 +227,22 @@ function AuthForm() {
         } else {
           setError(friendlyRegisterError(result.error))
         }
+        setTurnstileToken(null)
       }
     } else {
       try {
         await import('@/lib/apiClient').then(({ apiFetch }) =>
-          apiFetch('/api/auth/forgot-password', { method: 'POST', body: { email } })
+          apiFetch('/api/auth/forgot-password', {
+            method: 'POST',
+            body: { email, turnstileToken },
+          })
         )
         setSuccessEmail(email)
         setStatus('forgot_success')
       } catch {
         setStatus('idle')
         setError('Não foi possível enviar o e-mail. Tente novamente.')
+        setTurnstileToken(null)
       }
     }
   }
@@ -504,9 +519,23 @@ function AuthForm() {
                 </div>
               )}
 
+              {env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+                <div className="flex justify-center">
+                  <Turnstile
+                    siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                    onSuccess={setTurnstileToken}
+                    onError={() => {
+                      setTurnstileToken(null)
+                      setError('Falha na verificação de segurança. Recarregue a página.')
+                    }}
+                    onExpire={() => setTurnstileToken(null)}
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || (!!env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
                 className="relative py-3 rounded-xl font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 hover:-translate-y-0.5"
                 style={{
                   backgroundColor: 'var(--wiz-rose)',
