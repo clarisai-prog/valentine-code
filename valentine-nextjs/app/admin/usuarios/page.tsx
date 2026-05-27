@@ -21,7 +21,8 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (q) query = query.or(`email.ilike.%${q}%,full_name.ilike.%${q}%`)
+  const safeQ = q.replace(/[(),%*\\]/g, '').trim().slice(0, 100)
+  if (safeQ) query = query.or(`email.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%`)
 
   const { data: profiles, count } = await query
 

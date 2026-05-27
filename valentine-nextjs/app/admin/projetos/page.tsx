@@ -26,7 +26,8 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (q) query = query.or(`nome_criador.ilike.%${q}%,nome_destinatario.ilike.%${q}%,link_hash.ilike.%${q}%`)
+  const safeQ = q.replace(/[(),%*\\]/g, '').trim().slice(0, 100)
+  if (safeQ) query = query.or(`nome_criador.ilike.%${safeQ}%,nome_destinatario.ilike.%${safeQ}%,link_hash.ilike.%${safeQ}%`)
   if (status) {
     const active = status === 'published' || status === 'true'
     query = query.eq('status_ativo', active)
