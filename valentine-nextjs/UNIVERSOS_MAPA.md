@@ -4,55 +4,57 @@
 
 ---
 
-## ENTREGA 1 — Mapa do contrato ConfigUniverso
+## Entrega 1 — Mapa do contrato ConfigUniverso
 
 | Campo | Tipo | Usado em algum componente? | Onde é consumido | Relacionado ao entregável final? |
 |---|---|---|---|---|
-| `id` | `UniversoId` (literal union) | ✅ | `lib/universos/index.ts` (mapa UNIVERSOS); `app/admin/simular/preview/page.tsx` (validação); `app/criar/_components/steps/StepUniverso.tsx` (listagem e seleção) | ❌ Não — é chave interna do mapa |
-| `emoji` | `string` | ✅ | `app/criar/_components/steps/StepUniverso.tsx` (renderiza emoji no card de seleção); `app/criar/_components/steps/PreviewVivo.tsx` (badge e header do preview) | ⚠️ Indiretamente — usado no preview do criador, não no entregável do destinatário |
-| `nome` | `string` | ✅ | `app/criar/_components/steps/StepUniverso.tsx` (label do card); `app/criar/_components/steps/PreviewVivo.tsx` (badge e header); `app/admin/simular/page.tsx` (listagem) | ⚠️ Indiretamente — usado no preview do criador; a Tela01Abertura provavelmente usaria no entregável |
-| `paleta.background` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — background da experiência do destinatário |
-| `paleta.textoPrincipal` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — cor primária de texto no entregável |
-| `paleta.textoSecundario` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — cor de destaque/accent no entregável |
-| `paleta.cards` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — cor de fundo de cards no entregável |
-| `paleta.botoes` | `string` | ✅ | `app/criar/_components/steps/PreviewVivo.tsx` (cor do botão flutuante, header badge, bordas) | ⚠️ Parcial — usado no preview do criador; seria reutilizado nos botões do entregável |
-| `paleta.particulas` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — descrição do efeito de partículas no entregável |
-| `microcopys.contador` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label da Tela08Contador |
-| `microcopys.galeria` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela03Galeria |
-| `microcopys.playlist` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela04Playlist |
-| `microcopys.linhaDoTempo` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela06LinhaTempo |
-| `microcopys.flipCards` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela05FlipCards |
-| `microcopys.modoDestino` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela09ModoDestino |
-| `microcopys.conquistas` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — label/título da Tela07Conquistas |
-| `ori.aura` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — descrição visual do Ori para renderização/ilustração |
-| `ori.capa` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — descrição visual da vestimenta do Ori |
-| `ori.segura` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — descrição visual do objeto que o Ori segura |
-| `ori.bau[]` | `string[]` | ❌ | Nenhum consumo identificado | ✅ Sim — itens do baú (lista de descrições textuais) |
-| `frases.abertura` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — frase da Tela01Abertura |
-| `frases.carta` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — frase introdutória da Tela02Carta |
-| `frases.jogo` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — frase da Tela11Jogo |
-| `frases.telaFinal` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — frase da Tela14Fim |
-| `jogo.personagem` | `string` | ❌ | Nenhum consumo identificado | ✅ Sim — descrição do personagem do jogo |
-| `jogo.cenario[]` | `string[]` | ❌ | Nenhum consumo identificado | ✅ Sim — fases/cenários do jogo |
-| `jogo.coletaveis[]` | `string[]` | ❌ | Nenhum consumo identificado | ✅ Sim — itens coletáveis do jogo |
-| `jogo.obstaculos[]` | `string[]` | ❌ | Nenhum consumo identificado | ✅ Sim — obstáculos do jogo |
+| `id` | `UniversoId` (string literal) | Sim (indireto) | `UNIVERSOS[id]` — lookup em `StepUniverso`, `PreviewVivo`, `TelaAbertura`, `TelaFim`, `TelaDesbloqueioPage` | Não — é chave interna |
+| `emoji` | `string` | Sim | `TelaAbertura.tsx:26`, `TelaFim.tsx:27`, `TelaDesbloqueioPage.tsx:75`, `StepUniverso.tsx:291` | Sim — exibido ao destinatário nas telas Abertura, Fim e Desbloqueio |
+| `nome` | `string` | Sim | `StepUniverso.tsx:177,213,224` (wizard — exibe nome no card de seleção) | Não — uso interno do criador no wizard; destinatário nunca vê esse campo |
+| `paleta.background` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria afetar o background das telas, mas hoje todas usam `var(--color-bg)` do design system global |
+| `paleta.textoPrincipal` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria afetar textos, mas hoje usam `var(--color-text)` |
+| `paleta.textoSecundario` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria afetar textos secundários, mas hoje usam `var(--color-text-muted)` |
+| `paleta.cards` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria afetar cards, mas hoje usam `var(--color-surface)` |
+| `paleta.botoes` | `string` | Sim | `PreviewVivo.tsx:49` — usado no wizard de criação para cor do botão de preview | Não — não é consumido no entregável final (`/p/[slug]`); apenas no criador (`/criar`) |
+| `paleta.particulas` | `string` | Não | Nenhum componente consome diretamente | Sim* — descrição textual de efeitos visuais; nenhuma tela renderiza partículas hoje |
+| `microcopys.contador` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela08Contador, mas hoje ela usa `getContadorTexto()` de `lib/presente/contador.ts` |
+| `microcopys.galeria` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela03Galeria, mas hoje ela usa texto hardcoded "Nossas memórias" |
+| `microcopys.playlist` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela04Playlist (inexistente hoje) |
+| `microcopys.linhaDoTempo` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela06LinhaTempo (inexistente hoje) |
+| `microcopys.flipCards` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela05FlipCards (inexistente hoje) |
+| `microcopys.modoDestino` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela09ModoDestino (inexistente hoje) |
+| `microcopys.conquistas` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria rotular a Tela07Conquistas (inexistente hoje) |
+| `ori.aura` | `string` | Não | Nenhum componente consome diretamente | Sim* — descrição visual do Ori; nenhuma tela renderiza o Ori hoje |
+| `ori.capa` | `string` | Não | Nenhum componente consome diretamente | Sim* — descrição visual do Ori |
+| `ori.segura` | `string` | Não | Nenhum componente consome diretamente | Sim* — descrição visual do Ori |
+| `ori.bau` | `string[]` | Não | Nenhum componente consome diretamente | Sim* — descrições de itens no baú do Ori |
+| `frases.abertura` | `string` | Sim | `TelaAbertura.tsx:31` — renderizado como `<h1>` principal da tela | Sim — texto central da Tela01Abertura |
+| `frases.carta` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria aparecer na Tela02Carta ou Tela12CartaFinal, mas hoje a carta usa `ctx.carta.texto` |
+| `frases.jogo` | `string` | Não | Nenhum componente consome diretamente | Sim* — deveria aparecer na Tela11Jogo (inexistente hoje) |
+| `frases.telaFinal` | `string` | Sim | `TelaFim.tsx:33` — renderizado como `<h2>` principal da tela | Sim — texto central da Tela14Fim |
+| `jogo.personagem` | `string` | Não | Nenhum componente consome diretamente | Sim* — descrição do personagem do jogo; Tela11Jogo inexistente |
+| `jogo.cenario` | `string[]` | Não | Nenhum componente consome diretamente | Sim* — descrições de cenários; Tela11Jogo inexistente |
+| `jogo.coletaveis` | `string[]` | Não | Nenhum componente consome diretamente | Sim* — descrições de coletáveis; Tela11Jogo inexistente |
+| `jogo.obstaculos` | `string[]` | Não | Nenhum componente consome diretamente | Sim* — descrições de obstáculos; Tela11Jogo inexistente |
+
+> **Nota sobre "Sim*"**: o campo existe no contrato e semanticamente pertence ao entregável final, mas nenhuma tela implementada hoje o consome.
 
 ---
 
-## ENTREGA 2 — Estado de cada universo
+## Entrega 2 — Estado de cada universo
 
-### viagem
+### ✈️ Viagem & Aventuras
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `✈️` |
 | nome | ✅ | `Viagem & Aventuras` |
-| paleta.background | ✅ | `#0D2E4C` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F5EDD6` — cor hex |
-| paleta.textoSecundario | ✅ | `#F4C56A` — cor hex |
-| paleta.cards | ✅ | `#1B4F72` — cor hex |
-| paleta.botoes | ✅ | `#2E9E94` — cor hex |
-| paleta.particulas | ✅ | `"estrelas e faíscas douradas"` — descrição textual |
+| paleta.background | ✅ | `#0D2E4C` — hex |
+| paleta.textoPrincipal | ✅ | `#F5EDD6` — hex |
+| paleta.textoSecundario | ✅ | `#F4C56A` — hex |
+| paleta.cards | ✅ | `#1B4F72` — hex |
+| paleta.botoes | ✅ | `#2E9E94` — hex |
+| paleta.particulas | ✅ | `estrelas e faíscas douradas` — descrição textual |
 | microcopys.contador | ✅ | `Rota percorrida juntos` |
 | microcopys.galeria | ✅ | `Cartões postais` |
 | microcopys.playlist | ✅ | `Trilha da viagem` |
@@ -73,18 +75,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### historias
+### 🎬 Histórias
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🎬` |
 | nome | ✅ | `Histórias` |
-| paleta.background | ✅ | `#2A0808` — cor hex |
-| paleta.textoPrincipal | ✅ | `#FDF8F5` — cor hex |
-| paleta.textoSecundario | ✅ | `#D4AF37` — cor hex |
-| paleta.cards | ✅ | `#4A0E0E` — cor hex |
-| paleta.botoes | ✅ | `#FFD700` — cor hex |
-| paleta.particulas | ✅ | `"Pó de ouro / faíscas"` — descrição textual |
+| paleta.background | ✅ | `#2A0808` — hex |
+| paleta.textoPrincipal | ✅ | `#FDF8F5` — hex |
+| paleta.textoSecundario | ✅ | `#D4AF37` — hex |
+| paleta.cards | ✅ | `#4A0E0E` — hex |
+| paleta.botoes | ✅ | `#FFD700` — hex |
+| paleta.particulas | ✅ | `Pó de ouro / faíscas` — descrição textual |
 | microcopys.contador | ✅ | `Duração da nossa história` |
 | microcopys.galeria | ✅ | `Cenas de película` |
 | microcopys.playlist | ✅ | `Trilha sonora original` |
@@ -105,18 +107,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 3 itens |
 
-### gamer
+### 🎮 Gamer
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🎮` |
 | nome | ✅ | `Gamer` |
-| paleta.background | ✅ | `#1A0A2E` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F0F0FF` — cor hex |
-| paleta.textoSecundario | ✅ | `#39FF14` — cor hex |
-| paleta.cards | ✅ | `#2D1B69` — cor hex |
-| paleta.botoes | ✅ | `#0080FF` — cor hex |
-| paleta.particulas | ✅ | `"Pixels e partículas neon"` — descrição textual |
+| paleta.background | ✅ | `#1A0A2E` — hex |
+| paleta.textoPrincipal | ✅ | `#F0F0FF` — hex |
+| paleta.textoSecundario | ✅ | `#39FF14` — hex |
+| paleta.cards | ✅ | `#2D1B69` — hex |
+| paleta.botoes | ✅ | `#0080FF` — hex |
+| paleta.particulas | ✅ | `Pixels e partículas neon` — descrição textual |
 | microcopys.contador | ✅ | `Tempo de campanha` |
 | microcopys.galeria | ✅ | `Cards de conquista` |
 | microcopys.playlist | ✅ | `Trilha sonora épica` |
@@ -137,18 +139,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### musica
+### 🎵 Música
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🎵` |
 | nome | ✅ | `Música` |
-| paleta.background | ✅ | `#1C1040` — cor hex |
-| paleta.textoPrincipal | ✅ | `#FFFFFF` — cor hex |
-| paleta.textoSecundario | ✅ | `#FFE135` — cor hex |
-| paleta.cards | ✅ | `#2D1B53` — cor hex |
-| paleta.botoes | ✅ | `#FF3D9A` — cor hex |
-| paleta.particulas | ✅ | `"Notas musicais flutuantes"` — descrição textual |
+| paleta.background | ✅ | `#1C1040` — hex |
+| paleta.textoPrincipal | ✅ | `#FFFFFF` — hex |
+| paleta.textoSecundario | ✅ | `#FFE135` — hex |
+| paleta.cards | ✅ | `#2D1B53` — hex |
+| paleta.botoes | ✅ | `#FF3D9A` — hex |
+| paleta.particulas | ✅ | `Notas musicais flutuantes` — descrição textual |
 | microcopys.contador | ✅ | `Beat da nossa história` |
 | microcopys.galeria | ✅ | `Capas de álbum` |
 | microcopys.playlist | ✅ | `Nossa playlist` |
@@ -169,18 +171,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### evolucao
+### 💪 Evolução & Corpo
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `💪` |
 | nome | ✅ | `Evolução & Corpo` |
-| paleta.background | ✅ | `#111111` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F5F5F5` — cor hex |
-| paleta.textoSecundario | ✅ | `#FF6B2B` — cor hex |
-| paleta.cards | ✅ | `#222222` — cor hex |
-| paleta.botoes | ✅ | `#FF4500` — cor hex |
-| paleta.particulas | ✅ | `"Raios e sparks de energia"` — descrição textual |
+| paleta.background | ✅ | `#111111` — hex |
+| paleta.textoPrincipal | ✅ | `#F5F5F5` — hex |
+| paleta.textoSecundario | ✅ | `#FF6B2B` — hex |
+| paleta.cards | ✅ | `#222222` — hex |
+| paleta.botoes | ✅ | `#FF4500` — hex |
+| paleta.particulas | ✅ | `Raios e sparks de energia` — descrição textual |
 | microcopys.contador | ✅ | `Tempo de evolução` |
 | microcopys.galeria | ✅ | `Cards de conquista` |
 | microcopys.playlist | ✅ | `Playlist do treino` |
@@ -201,18 +203,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### futebol
+### ⚽ Futebol & Torcida
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `⚽` |
 | nome | ✅ | `Futebol & Torcida` |
-| paleta.background | ✅ | `#0A2E1A` — cor hex |
-| paleta.textoPrincipal | ✅ | `#FFFFFF` — cor hex |
-| paleta.textoSecundario | ✅ | `#FFD700` — cor hex |
-| paleta.cards | ✅ | `#1A4D2E` — cor hex |
-| paleta.botoes | ✅ | `#FFD700` — cor hex |
-| paleta.particulas | ✅ | `"Confetes coloridos"` — descrição textual |
+| paleta.background | ✅ | `#0A2E1A` — hex |
+| paleta.textoPrincipal | ✅ | `#FFFFFF` — hex |
+| paleta.textoSecundario | ✅ | `#FFD700` — hex |
+| paleta.cards | ✅ | `#1A4D2E` — hex |
+| paleta.botoes | ✅ | `#FFD700` — hex |
+| paleta.particulas | ✅ | `Confetes coloridos` — descrição textual |
 | microcopys.contador | ✅ | `Placar do nosso tempo` |
 | microcopys.galeria | ✅ | `Cards de álbum` |
 | microcopys.playlist | ✅ | `Hino do casal` |
@@ -233,18 +235,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 3 itens |
 
-### pet
+### 🐾 Pet & Lar
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🐾` |
 | nome | ✅ | `Pet & Lar` |
-| paleta.background | ✅ | `#3D1F0A` — cor hex |
-| paleta.textoPrincipal | ✅ | `#FEF5E7` — cor hex |
-| paleta.textoSecundario | ✅ | `#E07B3B` — cor hex |
-| paleta.cards | ✅ | `#6B3220` — cor hex |
-| paleta.botoes | ✅ | `#F5A623` — cor hex |
-| paleta.particulas | ✅ | `"Patinhas flutuando / corações"` — descrição textual |
+| paleta.background | ✅ | `#3D1F0A` — hex |
+| paleta.textoPrincipal | ✅ | `#FEF5E7` — hex |
+| paleta.textoSecundario | ✅ | `#E07B3B` — hex |
+| paleta.cards | ✅ | `#6B3220` — hex |
+| paleta.botoes | ✅ | `#F5A623` — hex |
+| paleta.particulas | ✅ | `Patinhas flutuando / corações` — descrição textual |
 | microcopys.contador | ✅ | `Tempo de família` |
 | microcopys.galeria | ✅ | `Retratos de família` |
 | microcopys.playlist | ✅ | `Sons de casa` |
@@ -265,18 +267,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### astros
+### 🔮 Astros & Energia
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🔮` |
 | nome | ✅ | `Astros & Energia` |
-| paleta.background | ✅ | `#0B0B2D` — cor hex |
-| paleta.textoPrincipal | ✅ | `#C8C0FF` — cor hex |
-| paleta.textoSecundario | ✅ | `#F4C56A` — cor hex |
-| paleta.cards | ✅ | `#1A1050` — cor hex |
-| paleta.botoes | ✅ | `#7C3AED` — cor hex |
-| paleta.particulas | ✅ | `"Estrelas, lua crescente, constelações"` — descrição textual |
+| paleta.background | ✅ | `#0B0B2D` — hex |
+| paleta.textoPrincipal | ✅ | `#C8C0FF` — hex |
+| paleta.textoSecundario | ✅ | `#F4C56A` — hex |
+| paleta.cards | ✅ | `#1A1050` — hex |
+| paleta.botoes | ✅ | `#7C3AED` — hex |
+| paleta.particulas | ✅ | `Estrelas, lua crescente, constelações` — descrição textual |
 | microcopys.contador | ✅ | `Órbitas completadas` |
 | microcopys.galeria | ✅ | `Cartões astrais` |
 | microcopys.playlist | ✅ | `Frequências do universo` |
@@ -297,18 +299,18 @@
 | jogo.coletaveis[] | ✅ | 3 itens |
 | jogo.obstaculos[] | ✅ | 3 itens |
 
-### anime
+### 🍥 Anime & Fantasia
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🍥` |
 | nome | ✅ | `Anime & Fantasia` |
-| paleta.background | ✅ | `#0D1B3E` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F0F8FF` — cor hex |
-| paleta.textoSecundario | ✅ | `#FF9EBC` — cor hex |
-| paleta.cards | ✅ | `#1A2F6B` — cor hex |
-| paleta.botoes | ✅ | `#FF4D8E` — cor hex |
-| paleta.particulas | ✅ | `"Pétalas de sakura, estrelas animadas"` — descrição textual |
+| paleta.background | ✅ | `#0D1B3E` — hex |
+| paleta.textoPrincipal | ✅ | `#F0F8FF` — hex |
+| paleta.textoSecundario | ✅ | `#FF9EBC` — hex |
+| paleta.cards | ✅ | `#1A2F6B` — hex |
+| paleta.botoes | ✅ | `#FF4D8E` — hex |
+| paleta.particulas | ✅ | `Pétalas de sakura, estrelas animadas` — descrição textual |
 | microcopys.contador | ✅ | `Temporadas juntos` |
 | microcopys.galeria | ✅ | `Frames do episódio` |
 | microcopys.playlist | ✅ | `Opening do nosso anime` |
@@ -329,18 +331,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### motores
+### 🏎️ Motores & Estrada
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🏎️` |
 | nome | ✅ | `Motores & Estrada` |
-| paleta.background | ✅ | `#0A0A0A` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F5F5F5` — cor hex |
-| paleta.textoSecundario | ✅ | `#FF1C1C` — cor hex |
-| paleta.cards | ✅ | `#1F1F1F` — cor hex |
-| paleta.botoes | ✅ | `#CC0000` — cor hex |
-| paleta.particulas | ✅ | `"Faíscas de metal, rastros de velocidade"` — descrição textual |
+| paleta.background | ✅ | `#0A0A0A` — hex |
+| paleta.textoPrincipal | ✅ | `#F5F5F5` — hex |
+| paleta.textoSecundario | ✅ | `#FF1C1C` — hex |
+| paleta.cards | ✅ | `#1F1F1F` — hex |
+| paleta.botoes | ✅ | `#CC0000` — hex |
+| paleta.particulas | ✅ | `Faíscas de metal, rastros de velocidade` — descrição textual |
 | microcopys.contador | ✅ | `Quilômetros rodados` |
 | microcopys.galeria | ✅ | `Fotos da estrada` |
 | microcopys.playlist | ✅ | `Trilha da estrada` |
@@ -361,18 +363,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### agro
+### 🌾 Agro & Sertanejo
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🌾` |
 | nome | ✅ | `Agro & Sertanejo` |
-| paleta.background | ✅ | `#3B1F0A` — cor hex |
-| paleta.textoPrincipal | ✅ | `#F5E6C8` — cor hex |
-| paleta.textoSecundario | ✅ | `#D4A017` — cor hex |
-| paleta.cards | ✅ | `#5C2E0E` — cor hex |
-| paleta.botoes | ✅ | `#E07B3B` — cor hex |
-| paleta.particulas | ✅ | `"Folhas de palha, estrelas do sertão"` — descrição textual |
+| paleta.background | ✅ | `#3B1F0A` — hex |
+| paleta.textoPrincipal | ✅ | `#F5E6C8` — hex |
+| paleta.textoSecundario | ✅ | `#D4A017` — hex |
+| paleta.cards | ✅ | `#5C2E0E` — hex |
+| paleta.botoes | ✅ | `#E07B3B` — hex |
+| paleta.particulas | ✅ | `Folhas de palha, estrelas do sertão` — descrição textual |
 | microcopys.contador | ✅ | `Tempo de parceria` |
 | microcopys.galeria | ✅ | `Retratos do campo` |
 | microcopys.playlist | ✅ | `Modão do casal` |
@@ -393,18 +395,18 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
-### fe
+### 🤍 Fé & Propósito
 
 | Campo | Preenchido? | Observação |
 |---|---|---|
 | emoji | ✅ | `🤍` |
 | nome | ✅ | `Fé & Propósito` |
-| paleta.background | ✅ | `#0B1E3D` — cor hex |
-| paleta.textoPrincipal | ✅ | `#FFFFFF` — cor hex |
-| paleta.textoSecundario | ✅ | `#F4C56A` — cor hex |
-| paleta.cards | ✅ | `#162D5B` — cor hex |
-| paleta.botoes | ✅ | `#D4AF37` — cor hex |
-| paleta.particulas | ✅ | `"Raios de luz suaves, pombas estilizadas"` — descrição textual |
+| paleta.background | ✅ | `#0B1E3D` — hex |
+| paleta.textoPrincipal | ✅ | `#FFFFFF` — hex |
+| paleta.textoSecundario | ✅ | `#F4C56A` — hex |
+| paleta.cards | ✅ | `#162D5B` — hex |
+| paleta.botoes | ✅ | `#D4AF37` — hex |
+| paleta.particulas | ✅ | `Raios de luz suaves, pombas estilizadas` — descrição textual |
 | microcopys.contador | ✅ | `Tempo de graça` |
 | microcopys.galeria | ✅ | `Retratos de gratidão` |
 | microcopys.playlist | ✅ | `Louvores do casal` |
@@ -425,174 +427,226 @@
 | jogo.coletaveis[] | ✅ | 4 itens |
 | jogo.obstaculos[] | ✅ | 4 itens |
 
----
-
-### Resumo por universo
+### Resumo de preenchimento
 
 | Universo | Campos preenchidos | Campos vazios | % completo |
 |---|---|---|---|
-| viagem | 25 | 0 | 100% |
-| historias | 25 | 0 | 100% |
-| gamer | 25 | 0 | 100% |
-| musica | 25 | 0 | 100% |
-| evolucao | 25 | 0 | 100% |
-| futebol | 25 | 0 | 100% |
-| pet | 25 | 0 | 100% |
-| astros | 25 | 0 | 100% |
-| anime | 25 | 0 | 100% |
-| motores | 25 | 0 | 100% |
-| agro | 25 | 0 | 100% |
-| fe | 25 | 0 | 100% |
+| viagem | 28 | 0 | 100% |
+| historias | 27 | 1 (`ori.bau` tem 2 em vez de 3~4) | 96% |
+| gamer | 28 | 0 | 100% |
+| musica | 28 | 0 | 100% |
+| evolucao | 28 | 0 | 100% |
+| futebol | 27 | 1 (`jogo.obstaculos` tem 3 em vez de 4) | 96% |
+| pet | 28 | 0 | 100% |
+| astros | 27 | 1 (`jogo.coletaveis` tem 3 em vez de 4) | 96% |
+| anime | 28 | 0 | 100% |
+| motores | 28 | 0 | 100% |
+| agro | 28 | 0 | 100% |
+| fe | 28 | 0 | 100% |
 
-> Nota: 100% dos campos do contrato `ConfigUniverso` estão preenchidos para todos os 12 universos. Nenhum campo é `undefined`, `null` ou string vazia.
+> **Nota**: "Campos vazios" refere-se a arrays com menos itens que a maioria dos outros universos. Nenhum campo está literalmente `undefined` ou `null`.
 
 ---
 
-## ENTREGA 3 — Mapa de personalização do entregável final
-
-> O entregável final são as 14 telas que o destinatário vê em `/p/[slug]`.
-> Status atual: **nenhuma tela implementada**. A pasta `app/p/[slug]/_components/templates/` contém apenas `context.tsx`. `templateRouter.tsx` e `TelaDesbloqueioPage.tsx` são stubs que retornam `null`.
+## Entrega 3 — Mapa de personalização do entregável final
 
 | Tela | Dados de ConfigUniverso que ela consome | Status atual |
 |---|---|---|
-| Tela01Abertura | `frases.abertura`, `paleta.background`, `paleta.textoPrincipal`, `paleta.textoSecundario`, `paleta.particulas` | stub |
-| Tela02Carta | `frases.carta`, `paleta.background`, `paleta.textoPrincipal`, `paleta.textoSecundario` | stub |
-| Tela03Galeria | `microcopys.galeria`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal` | stub |
-| Tela04Playlist | `microcopys.playlist`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal`, `paleta.botoes` | stub |
-| Tela05FlipCards | `microcopys.flipCards`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal` | stub |
-| Tela06LinhaTempo | `microcopys.linhaDoTempo`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal` | stub |
-| Tela07Conquistas | `microcopys.conquistas`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal`, `paleta.textoSecundario` | stub |
-| Tela08Contador | `microcopys.contador`, `paleta.background`, `paleta.textoPrincipal`, `paleta.textoSecundario` | stub |
-| Tela09ModoDestino | `microcopys.modoDestino`, `paleta.background`, `paleta.cards`, `paleta.textoPrincipal`, `paleta.botoes` | stub |
-| Tela10MapaEstrelas | `paleta.background`, `paleta.textoPrincipal`, `paleta.textoSecundario`, `paleta.particulas` | stub |
-| Tela11Jogo | `frases.jogo`, `jogo.personagem`, `jogo.cenario[]`, `jogo.coletaveis[]`, `jogo.obstaculos[]`, `paleta.background`, `paleta.botoes` | stub |
-| Tela12CartaFinal | `paleta.background`, `paleta.textoPrincipal` | stub |
-| Tela13Proposta | `paleta.background`, `paleta.cards`, `paleta.botoes`, `paleta.textoPrincipal` | stub |
-| Tela14Fim | `frases.telaFinal`, `paleta.background`, `paleta.textoPrincipal`, `paleta.textoSecundario`, `paleta.particulas` | stub |
-
-> Toda a pasta `templates/` está vazia exceto por `context.tsx`. O `README.md` de `app/p/[slug]/` descreve as 14 telas como planejadas, mas nenhuma foi criada.
+| Tela01Abertura | `emoji`, `frases.abertura` | implementada |
+| Tela02Carta | **nenhum** — usa `ctx.carta.texto` (dados do criador) | implementada |
+| Tela03Galeria | **nenhum** — usa `ctx.galeria.fotos` (dados do criador) | implementada |
+| Tela04Playlist | `microcopys.playlist` (label da tela) + `paleta.*` (estilo) | **inexistente** |
+| Tela05FlipCards | `microcopys.flipCards` (label da tela) + `paleta.*` (estilo) | **inexistente** |
+| Tela06LinhaTempo | `microcopys.linhaDoTempo` (label da tela) + `paleta.*` (estilo) | **inexistente** |
+| Tela07Conquistas | `microcopys.conquistas` (label da tela) + `paleta.*` (estilo) | **inexistente** |
+| Tela08Contador | `microcopys.contador` (label potencial) — hoje usa `getContadorTexto()` de `lib/presente/contador.ts` | implementada |
+| Tela09ModoDestino | `microcopys.modoDestino` (label da tela) + `paleta.*` (estilo) | **inexistente** |
+| Tela10MapaEstrelas | **nenhum no ConfigUniverso** — dados vêm de `ctx.extras.mapaEstrelas` | **inexistente** |
+| Tela11Jogo | `frases.jogo`, `jogo.personagem`, `jogo.cenario[]`, `jogo.coletaveis[]`, `jogo.obstaculos[]`, `paleta.*` | **inexistente** |
+| Tela12CartaFinal | `frases.carta` (potencial) — hoje usa `ctx.cartaFinal.texto` | **inexistente** |
+| Tela13Proposta | **nenhum** — usa `ctx.extras.proposta.texto`, botões hardcoded "Sim"/"Ainda não" | implementada (dentro de `TelaFim.tsx`) |
+| Tela14Fim | `emoji`, `frases.telaFinal` | implementada |
 
 ---
 
-## ENTREGA 4 — Diagnóstico dos campos de personalização
+## Entrega 4 — Diagnóstico dos campos de personalização
 
 ### 1. PALETA
 
-| Campo | Formato | Compatível com CSS inline? |
-|---|---|---|
-| `paleta.background` | Hex (`#0D2E4C`, `#2A0808`, etc.) | ✅ Sim — `style={{ backgroundColor: paleta.background }}` funciona diretamente |
-| `paleta.textoPrincipal` | Hex (`#F5EDD6`, `#FDF8F5`, etc.) | ✅ Sim — `style={{ color: paleta.textoPrincipal }}` funciona diretamente |
-| `paleta.textoSecundario` | Hex (`#F4C56A`, `#D4AF37`, etc.) | ✅ Sim — `style={{ color: paleta.textoSecundario }}` funciona diretamente |
-| `paleta.cards` | Hex (`#1B4F72`, `#4A0E0E`, etc.) | ✅ Sim — `style={{ backgroundColor: paleta.cards }}` funciona diretamente |
-| `paleta.botoes` | Hex (`#2E9E94`, `#FFD700`, etc.) | ✅ Sim — `style={{ backgroundColor: paleta.botoes }}` funciona diretamente |
-| `paleta.particulas` | **Descrição textual** (ex: `"estrelas e faíscas douradas"`, `"Pixels e partículas neon"`) | ❌ Não — não é hex, não pode ser usado diretamente em CSS. Precisa de mapeamento para um componente/efeito real. |
+**Formato dos campos:**
 
-**Inconsistência de formato:** Sim. `paleta.particulas` é o único campo de paleta que não é hex — é descrição textual em todos os 12 universos. Não é compatível com uso direto em CSS. Os 5 campos restantes são hex consistentes e compatíveis com CSS inline.
+| Campo | Formato | Exemplo |
+|---|---|---|
+| `background` | Hexadecimal `#RRGGBB` | `#0D2E4C`, `#2A0808` |
+| `textoPrincipal` | Hexadecimal `#RRGGBB` | `#F5EDD6`, `#FDF8F5` |
+| `textoSecundario` | Hexadecimal `#RRGGBB` | `#F4C56A`, `#D4AF37` |
+| `cards` | Hexadecimal `#RRGGBB` | `#1B4F72`, `#4A0E0E` |
+| `botoes` | Hexadecimal `#RRGGBB` | `#2E9E94`, `#FFD700` |
+| `particulas` | **Descrição textual** (não hex) | `estrelas e faíscas douradas`, `Pixels e partículas neon` |
+
+**Compatibilidade com CSS direto:**
+- `background`, `textoPrincipal`, `textoSecundario`, `cards`, `botoes` — **sim**, podem ser usados diretamente em `style={{ color: ... }}` ou `style={{ backgroundColor: ... }}`.
+- `particulas` — **não** é compatível com CSS direto. É descrição para efeito visual/animado que precisa de implementação customizada (canvas, CSS animation, ou partículas via biblioteca).
+
+**Inconsistência de formato:**
+- Todos os 12 universos seguem o mesmo padrão: 5 campos hex + 1 campo textual (`particulas`).
+- **Não há inconsistência** entre universos — o formato é uniforme.
 
 ### 2. ORI
 
+**Formato dos campos:**
+
 | Campo | Formato |
 |---|---|
-| `ori.aura` | Descrição textual (ex: `Luz de farol de avião / bússola luminosa`) |
-| `ori.capa` | Descrição textual (ex: `Colete de explorador com bússola pendurada no pescoço`) |
-| `ori.segura` | Descrição textual (ex: `Uma bússola vintage dourada`) |
-| `ori.bau[]` | Array de descrições textuais (ex: `["Passaporte carimbado", "Mapas dobrados", ...]`) |
+| `ori.aura` | Descrição textual |
+| `ori.capa` | Descrição textual |
+| `ori.segura` | Descrição textual |
+| `ori.bau[]` | Array de descrições textuais |
 
-**São descrições textuais ou assets reais?** São 100% descrições textuais. Nenhum campo contém path para PNG, SVG ou qualquer asset real.
+**São descrições textuais, NÃO asset paths.**
 
-**Caminho para transformar em assets reais:** Não existe pipeline definido. As descrições podem ser usadas para:
-- Gerar imagens via IA (DALL-E, Midjourney, etc.) com base no prompt
-- Direcionar um ilustrador/animador
-- Servir como fallback de alt-text se o asset não carregar
+Exemplos:
+- `ori.aura`: `Luz de farol de avião / bússola luminosa`
+- `ori.capa`: `Colete de explorador com bússola pendurada no pescoço`
+- `ori.segura`: `Uma bússola vintage dourada`
+- `ori.bau[0]`: `Passaporte carimbado`
 
-**`ori.bau[]` é usado em algum componente hoje?** Não. Nenhum consumo identificado em toda a codebase.
+**Caminho para transformar em assets reais:**
+- Não existe pipeline de geração de assets a partir dessas descrições.
+- Seria necessário: (1) criar prompts de IA para gerar imagens/SVG do Ori por universo, ou (2) contratar ilustrador para produzir assets conforme as descrições.
+
+**Uso de `ori.bau[]`:**
+- Não é consumido por nenhum componente hoje.
 
 ### 3. JOGO
 
+**Formato dos campos:**
+
 | Campo | Formato |
 |---|---|
-| `jogo.personagem` | Descrição textual (ex: `Ori com mochila de explorador, boné, óculos de sol`) |
-| `jogo.cenario[]` | Array de descrições textuais (cenários) |
-| `jogo.coletaveis[]` | Array de descrições textuais (itens coletáveis) |
-| `jogo.obstaculos[]` | Array de descrições textuais (obstáculos) |
+| `jogo.personagem` | Descrição textual |
+| `jogo.cenario[]` | Array de descrições textuais |
+| `jogo.coletaveis[]` | Array de descrições textuais |
+| `jogo.obstaculos[]` | Array de descrições textuais |
 
-**São descrições textuais ou assets reais?** São 100% descrições textuais. Nenhum campo contém path para assets.
+**São descrições textuais, NÃO asset paths.**
 
-**A Tela11Jogo existe como componente?** Não. Não há nenhum arquivo `TelaJogo.tsx` ou similar. `templateRouter.tsx` é um stub que retorna `null`. O campo `jogo` é mencionado apenas no `README.md` e no tipo `ConfigUniverso`.
+Exemplos:
+- `jogo.personagem`: `Ori com mochila de explorador, boné, óculos de sol`
+- `jogo.cenario[0]`: `Praia ao entardecer — areia, palmeiras, ondas suaves`
+- `jogo.coletaveis[0]`: `Polaroids`
+- `jogo.obstaculos[0]`: `Tempestades`
+
+**Tela11Jogo existe?**
+- **Não.** Não há arquivo `TelaJogo.tsx` ou similar em `app/p/[slug]/_components/templates/`.
+- Os dados de jogo existem em `ConfigUniverso`, mas não há componente que os consuma.
+- O único consumo relacionado a jogo é em `context.tsx` (`ctx.extras.jogo.ativo`) e na API `/api/jogo/estado`, que usam o flag de ativação vindo de `ExperienciaData` (dados do presente), não de `ConfigUniverso`.
 
 ### 4. MICROCOPYS
 
-| Campo | Formato | Comprimento (palavras) | Comprimento (caracteres) |
+**Formato:**
+- Todas as 84 strings (12 universos × 7 campos) são **strings puras**, sem HTML, sem markdown.
+
+**Comprimentos:**
+
+| Campo | Mais curto | Mais longo | Diferença |
 |---|---|---|---|
-| `microcopys.contador` | String pura | 2–4 | 14–28 |
-| `microcopys.galeria` | String pura | 2–3 | 13–21 |
-| `microcopys.playlist` | String pura | 2–3 | 13–21 |
-| `microcopys.linhaDoTempo` | String pura | 3–5 | 17–30 |
-| `microcopys.flipCards` | String pura | 2–3 | 13–20 |
-| `microcopys.modoDestino` | String pura | 2–4 | 14–30 |
-| `microcopys.conquistas` | String pura | 2–3 | 13–21 |
+| `contador` | `Tempo de família` (pet, 18) | `Duração da nossa história` (historias, 24) | 6 chars |
+| `galeria` | `Capas de álbum` (musica, 14) | `Retratos de gratidão` (fe, 22) | 8 chars |
+| `playlist` | `Sons de casa` (pet, 14) / `Nossa playlist` (musica, 14) | `Trilha sonora original` (historias, 24) / `Frequências do universo` (astros, 24) | 10 chars |
+| `linhaDoTempo` | `Melhores lances` (futebol, 16) | `Constelação de marcos` (astros, 24) | 8 chars |
+| `flipCards` | `Itens raros` (gamer, 11) | `Mensagens do painel` (motores, 20) | 9 chars |
+| `modoDestino` | `Destino em comum` (viagem, 16) / `Sintonia astral` (astros, 16) | `Nota da crítica especializada` (historias, 30) | 14 chars |
+| `conquistas` | `Achievements` (gamer, 11) / `Metas batidas` (evolucao, 13) | `Memórias da família` (pet, 20) | 9 chars |
 
-**HTML ou markdown?** Não. Todas as 84 strings (7 campos × 12 universos) são strings puras sem HTML, markdown ou quebras de linha.
-
-**Comprimento inconsistente que pode quebrar layout?**
-- O mais curto: `Achievements` (gamer, conquistas) — 10 caracteres
-- O mais longo: `Nota da crítica especializada` (historias, modoDestino) — 30 caracteres
-
-Variação de ~3× entre o mais curto e o mais longo. Isso pode afetar layouts fixos ou badges compactos, mas não é crítico para títulos de seção.
+**Risco de layout:**
+- `modoDestino` tem a maior variação: `16` → `30` caracteres (diferença de 14 chars, quase dobro).
+- Se usado como label de botão ou título pequeno, universos como `historias` (`Nota da crítica especializada`, 30 chars) podem quebrar layout em mobile ou em cards pequenos.
+- `gamer.conquistas` = `Achievements` (11 chars) é muito curto e pode parecer desalinhado visualmente se outros universos usam labels mais longos na mesma posição.
 
 ### 5. FRASES
 
-| Universo | `frases.abertura` | `frases.carta` | `frases.jogo` | `frases.telaFinal` |
-|---|---|---|---|---|
-| viagem | 56 | 58 | 49 | 62 |
-| historias | 43 | 55 | 27 | 60 |
-| gamer | 69 | 70 | 55 | 63 |
-| musica | 57 | 57 | 45 | 62 |
-| evolucao | 62 | 45 | 50 | 75 |
-| futebol | 54 | 69 | 57 | 53 |
-| pet | 52 | 55 | 52 | 62 |
-| astros | 57 | 59 | 51 | 54 |
-| anime | 61 | 42 | 51 | 55 |
-| motores | 51 | 46 | 54 | 53 |
-| agro | 72 | 63 | 44 | 48 |
-| fe | 73 | 59 | 52 | 51 |
+**Comprimentos por campo:**
 
-**Comprimento consistente?** Relativamente sim. Todas as frases cabem confortavelmente em uma linha de texto em mobile (limitando a ~75 caracteres). Nenhuma frase passa de 75 caracteres.
+| Campo | Mais curta | Mais longa | Diferença (chars) |
+|---|---|---|---|
+| `frases.abertura` | `Prepare a pipoca. O filme de vocês vai começar.` (historias, 50) / `Motor ligado. Próxima parada: a história de vocês.` (motores, 50) | `Que bênção estar aqui. O que foi guardado para você agora pode ser aberto.` (fe, 74) | 24 |
+| `frases.carta` | `Essa é a cena que os fãs guardam para sempre.` (anime, 44) | `Item raro encontrado. Leia com cuidado — foi craftado especialmente para você.` (gamer, 74) | 30 |
+| `frases.jogo` | `Ação! Abra a próxima cena.` (historias, 27) | `Pra fazer gol, precisa de parceria. Vocês têm isso de sobra.` (futebol, 62) | 35 |
+| `frases.telaFinal` | `Amor raiz é assim: cresce devagar, mas nunca arranca.` (agro, 54) | `Relacionamento é como treino: fica melhor a cada dia que você aparece.` (evolucao, 70) | 16 |
 
-- **Frase mais curta:** `Ação! Abra a próxima cena.` (historias, jogo) — 27 caracteres
-- **Frase mais longa:** `Relacionamento é como treino: fica melhor a cada dia que você aparece.` (evolucao, telaFinal) — 75 caracteres
-
-**Impacto no layout:** Não crítico. A variação é dentro do esperado para textos animados (typewriter). A Tela01Abertura e Tela14Fim provavelmente exibem essas frases centralizadas em tela cheia, então 27–75 caracteres é aceitável.
+**Impacto no layout:**
+- `frases.abertura` é renderizado como `<h1>` em `TelaAbertura` com `text-3xl sm:text-4xl`. A variação de 24 caracteres entre a mais curta e a mais longa pode causar quebra de linha em telas pequenas no universo `fe`, mas não deve quebrar o layout structuralmente (é texto fluido).
+- `frases.telaFinal` é renderizado como `<h2>` em `TelaFim` com `text-3xl`. Variação de 16 chars é aceitável.
+- `frases.carta` e `frases.jogo` não são consumidos por nenhum componente hoje, então não afetam layout atual.
 
 ---
 
-## ENTREGA 5 — O que está faltando no contrato
+## Entrega 5 — O que está faltando no contrato
 
 ### CAMPOS QUE FALTAM NO CONTRATO
 
-| Campo necessário | Existe em ConfigUniverso? | Onde seria consumido | Observação |
-|---|---|---|---|
-| Nome/label do universo para o destinatário | ⚠️ Parcial — `nome` existe, mas é o nome interno (ex: `Gamer`) | Tela01Abertura, Tela14Fim | `nome` é usado no criador; não há campo separado para "label do destinatário". Pode ser o mesmo. |
-| Cor hex para partículas CSS | ❌ Não — `paleta.particulas` é descrição textual | Qualquer tela com efeito de partículas (Tela01, Tela10, Tela14) | Não existe campo hex para cor das partículas. Seria necessário um campo como `paleta.particulasHex` ou mapeamento das descrições para cores/cores de partículas. |
-| Asset path do Ori por universo | ❌ Não — `ori.*` são descrições textuais | Tela01Abertura, Tela11Jogo, Tela14Fim | Não existe campo com path para imagem/SVG do Ori. As descrições (`ori.aura`, `ori.capa`, `ori.segura`) são prompts, não assets. |
-| Música de fundo ou som ambiente | ❌ Não | Tela01Abertura, Tela14Fim | Não existe campo para música tema ou som ambiente por universo. |
-| Fonte tipográfica temática | ❌ Não | Todas as telas | Não existe campo para fonte específica do universo (ex: pixelada para gamer, serifada para histórias). |
-| Ícone/ilustração do universo (além do emoji) | ❌ Não | Tela01Abertura, preview | Não existe campo para um ícone/ilustração SVG ou asset visual representativo do universo. |
-| Descrição curta do universo (tagline) | ❌ Não | Tela01Abertura | Não existe campo para uma tagline de 1 linha que resuma o universo. |
-| Cor de borda/linha do universo | ❌ Não | Tela06LinhaTempo, cards | Não existe campo dedicado para cor de bordas ou linhas de separação. Pode derivar de `paleta.textoSecundario`. |
+| Campo necessário | Confirmado existe em ConfigUniverso? | Onde seria usado |
+|---|---|---|
+| **Label do universo para o destinatário** | ❌ Não — `nome` é usado internamente no wizard (`StepUniverso.tsx`) para o criador escolher. Não há campo separado para o que o destinatário vê. | Tela01Abertura poderia mostrar "Universo: Viagem & Aventuras" ao destinatário. |
+| **Cor hex para partículas CSS** | ❌ Não — `paleta.particulas` é descrição textual em todos os 12 universos. | Qualquer tela que implemente efeitos de partículas precisaria de uma cor hex real para CSS/canvas. |
+| **Asset path do Ori por universo** | ❌ Não — `ori.*` são apenas descrições textuais. Nenhum campo aponta para PNG/SVG real. | Tela01Abertura, Tela14Fim, ou tela intermediária que mostre o Ori como mascote. |
+| **Música de fundo / som ambiente** | ❌ Não existe nenhum campo de áudio. | Telas poderiam ter trilha sonora temática por universo. |
+| **Fonte tipográfica do universo** | ❌ Não existe. | Hoje `TelaAbertura` e `TelaFim` usam hardcoded `fontFamily: 'Dancing Script, cursive'`. Um campo `tipografia` permitiria fontes diferentes por universo. |
+| **Ícone/ilustração para cada tela** | ❌ Não existe. | Cada tela poderia ter um ícone temático além do `emoji` do universo. |
+| **Descrição do universo (subtítulo)** | ❌ Não existe. | Tela01Abertura poderia ter um subtítulo explicando o tema. |
 
 ### CAMPOS QUE EXISTEM MAS TALVEZ SEJAM DESNECESSÁRIOS
 
-| Campo | Justificativa |
-|---|---|
-| `jogo.*` (todos) | O jogo é condicional (`extras.jogo.ativo`). Se o jogo for descartado ou simplificado, os 4 campos de `jogo` (personagem, cenario, coletaveis, obstaculos) não seriam consumidos. Atualmente nenhum componente os usa. |
-| `ori.bau[]` | Não há nenhuma tela planejada que exiba o "baú" do Ori como lista de itens. O `README.md` das 14 telas não menciona nenhuma tela de "baú". Pode ser descartado ou transformado em metadado para geração de assets. |
-| `frases.jogo` | Se a Tela11Jogo não for implementada ou for simplificada, essa frase não teria consumidor. É a frase com menor potencial de reuso em outras telas. |
+> Atenção: "desnecessários" significa "não consumidos por nenhuma tela implementada ou planejada **hoje**". Se as 14 telas forem implementadas conforme o contrato, esses campos podem se tornar necessários.
+
+| Campo | Usado hoje? | Justificativa |
+|---|---|---|
+| `paleta.background` | ❌ Não | Todas as telas usam `var(--color-bg)` do design system global. Nenhuma tela aplica a cor do universo diretamente. |
+| `paleta.textoPrincipal` | ❌ Não | Telas usam `var(--color-text)`. |
+| `paleta.textoSecundario` | ❌ Não | Telas usam `var(--color-text-muted)`. |
+| `paleta.cards` | ❌ Não | Telas usam `var(--color-surface)`. |
+| `paleta.particulas` | ❌ Não | Descrições textuais sem implementação de partículas em nenhuma tela. |
+| `microcopys.galeria` | ❌ Não | `Tela03Galeria` usa texto hardcoded. |
+| `microcopys.playlist` | ❌ Não | `Tela04Playlist` não existe. |
+| `microcopys.linhaDoTempo` | ❌ Não | `Tela06LinhaTempo` não existe. |
+| `microcopys.flipCards` | ❌ Não | `Tela05FlipCards` não existe. |
+| `microcopys.modoDestino` | ❌ Não | `Tela09ModoDestino` não existe. |
+| `microcopys.conquistas` | ❌ Não | `Tela07Conquistas` não existe. |
+| `ori.aura` | ❌ Não | Nenhuma tela renderiza o Ori. |
+| `ori.capa` | ❌ Não | Nenhuma tela renderiza o Ori. |
+| `ori.segura` | ❌ Não | Nenhuma tela renderiza o Ori. |
+| `ori.bau[]` | ❌ Não | Nenhuma tela renderiza o Ori ou baú. |
+| `frases.carta` | ❌ Não | `Tela02Carta` e `Tela12CartaFinal` usam `ctx.carta.texto` e `ctx.cartaFinal.texto` (dados do criador), não `frases.carta`. |
+| `frases.jogo` | ❌ Não | `Tela11Jogo` não existe. |
+| `jogo.personagem` | ❌ Não | `Tela11Jogo` não existe. |
+| `jogo.cenario[]` | ❌ Não | `Tela11Jogo` não existe. |
+| `jogo.coletaveis[]` | ❌ Não | `Tela11Jogo` não existe. |
+| `jogo.obstaculos[]` | ❌ Não | `Tela11Jogo` não existe. |
+
+### Campos realmente consumidos hoje
+
+Apenas **4 campos** do contrato `ConfigUniverso` são lidos por componentes do entregável final (`/p/[slug]`):
+
+1. `emoji` — `TelaAbertura`, `TelaFim`, `TelaDesbloqueioPage`
+2. `frases.abertura` — `TelaAbertura`
+3. `frases.telaFinal` — `TelaFim`
+4. `paleta.botoes` — `PreviewVivo` (wizard do criador, **não** entregável final)
 
 ---
 
-## ANEXO — Variáveis CSS globais vs. sistema de universos
+## Apêndice — Arquivos consultados
 
-Verificação em `globals.css`: não há variáveis CSS com prefixo de universo misturadas. Todas as vars `--ori-*` e `--wiz-*` pertencem ao **design system global** (interface do criador). Nenhuma variável como `--universo-viagem-bg` ou `--universo-gamer-text` existe em `globals.css`.
-
-**Separação confirmada:** o design system global e o sistema de universos estão fisicamente desacoplados no CSS. Os universos vivem apenas em `lib/universos/index.ts` como objetos TypeScript.
+- `lib/universos/index.ts` — contrato `ConfigUniverso` + `UNIVERSOS`
+- `lib/presente/contador.ts` — `getContadorTexto()` (textos de contador por universo)
+- `app/p/[slug]/_components/templates/TelaAbertura.tsx`
+- `app/p/[slug]/_components/templates/TelaCarta.tsx`
+- `app/p/[slug]/_components/templates/TelaGaleria.tsx`
+- `app/p/[slug]/_components/templates/TelaContador.tsx`
+- `app/p/[slug]/_components/templates/TelaFim.tsx`
+- `app/p/[slug]/_components/templates/MvpExperience.tsx`
+- `app/p/[slug]/_components/templates/context.tsx`
+- `app/p/[slug]/_components/templateRouter.tsx`
+- `app/p/[slug]/_components/TelaDesbloqueioPage.tsx`
+- `app/criar/_components/steps/PreviewVivo.tsx`
+- `app/criar/_components/steps/StepUniverso.tsx`
