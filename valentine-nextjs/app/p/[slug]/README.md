@@ -2,39 +2,44 @@
 
 ## O que é
 Página pública que o destinatário abre pelo link recebido.
-Exibe tela de desbloqueio e depois as 14 telas da experiência personalizada no universo escolhido pelo criador.
+Exibe tela de desbloqueio e depois as telas da experiência personalizada no universo escolhido pelo criador.
 
 ## Status
-🟡 Parcialmente implementado — `page.tsx` funcional; `TelaDesbloqueioPage` e `templateRouter` são stubs; templates não existem.
+🟡 Parcialmente implementado — tela de desbloqueio e router funcionais; 7 de 14 telas criadas.
 
 ## Arquivos desta pasta
 
 | Arquivo | O que faz | Status |
 |---|---|---|
 | `page.tsx` | Server Component — valida hash, busca teaser no Supabase, gera OG metadata, renderiza `TelaDesbloqueioPage` | 🟢 |
-| `_components/TelaDesbloqueioPage.tsx` | Tela de senha/nome antes de iniciar | 🔴 Stub |
-| `_components/templateRouter.tsx` | Roteia para o template do universo correto | 🔴 Stub |
+| `_components/TelaDesbloqueioPage.tsx` | Tela de senha/nome antes de iniciar + bridge para templateRouter | 🟢 |
+| `_components/templateRouter.tsx` | Roteia para o template do universo correto | 🟢 |
 | `_components/templates/context.tsx` | Contrato `PresenteContext` + `experienciaDataToContext()` | 🟢 |
-| `_components/templates/` | Pasta dos 14 templates de tela | 🔴 Vazia |
+| `_components/templates/TelaAbertura.tsx` | Frase de abertura + nome do destinatário | 🟢 |
+| `_components/templates/TelaCarta.tsx` | Carta escrita pelo criador com TypewriterText | 🟢 |
+| `_components/templates/TelaGaleria.tsx` | Fotos em grid/polaroid temático | 🟢 |
+| `_components/templates/TelaContador.tsx` | Contador de tempo juntos | 🟢 |
+| `_components/templates/TelaFim.tsx` | Tela final com frase do universo | 🟢 |
+| `_components/templates/MvpExperience.tsx` | Template MVP que orquestra múltiplas telas | 🟢 |
 
-## As 14 telas a implementar
+## As 14 telas planejadas
 
 | # | Componente | O que exibe | Status |
 |---|---|---|---|
-| 1 | `TelaAbertura.tsx` | Frase de abertura + nome do destinatário + Ori | 🔴 |
-| 2 | `TelaCarta.tsx` | Carta escrita pelo criador com TypewriterText | 🔴 |
-| 3 | `TelaGaleria.tsx` | Fotos em grid/polaroid temático | 🔴 |
+| 1 | `TelaAbertura.tsx` | Frase de abertura + nome do destinatário + Ori | 🟢 |
+| 2 | `TelaCarta.tsx` | Carta escrita pelo criador com TypewriterText | 🟢 |
+| 3 | `TelaGaleria.tsx` | Fotos em grid/polaroid temático | 🟢 |
 | 4 | `TelaPlaylist.tsx` | Músicas com embed e motivo de cada escolha | 🔴 |
 | 5 | `TelaFlipCards.tsx` | Cards viráveis com memórias | 🔴 |
 | 6 | `TelaLinhaTempo.tsx` | Linha do tempo da história | 🔴 |
 | 7 | `TelaConquistas.tsx` | Conquistas do casal no estilo do universo | 🔴 |
-| 8 | `TelaContador.tsx` | Contador de tempo juntos (anos/meses/dias) | 🔴 |
-| 9 | `TelaModoDestino.tsx` | Compatibilidade por signos — condicional se `extras.destino.ativo` | 🔴 |
-| 10 | `TelaMapaEstrelas.tsx` | Mapa do céu na data especial — condicional se `extras.mapaEstrelas.ativo` | 🔴 |
-| 11 | `TelaJogo.tsx` | Mini-game do Ori — condicional se `extras.jogo.ativo` | 🔴 |
+| 8 | `TelaContador.tsx` | Contador de tempo juntos (anos/meses/dias) | 🟢 |
+| 9 | `TelaModoDestino.tsx` | Compatibilidade por signos — condicional | 🔴 |
+| 10 | `TelaMapaEstrelas.tsx` | Mapa do céu na data especial — condicional | 🔴 |
+| 11 | `TelaJogo.tsx` | Mini-game do Ori — condicional | 🔴 |
 | 12 | `TelaCartaFinal.tsx` | Carta de encerramento + assinatura | 🔴 |
-| 13 | `TelaProposta.tsx` | Pergunta sim/não ou personalizada — condicional se `extras.proposta.ativo` | 🔴 |
-| 14 | `TelaFim.tsx` | Tela final com frase do universo | 🔴 |
+| 13 | `TelaProposta.tsx` | Pergunta sim/não ou personalizada — condicional | 🔴 |
+| 14 | `TelaFim.tsx` | Tela final com frase do universo | 🟢 |
 
 ## Como criar um template
 1. Crie o arquivo em `_components/templates/NomeDaTela.tsx`
@@ -59,16 +64,14 @@ Exibe tela de desbloqueio e depois as 14 telas da experiência personalizada no 
 1. `page.tsx` (Server) valida o hash → busca teaser (nome, universo, status) no Supabase
 2. Se não encontrado ou hash inválido → `notFound()`
 3. Renderiza `TelaDesbloqueioPage` com o teaser
-4. *(a implementar)* Destinatário digita código → POST `/api/presente/unlock` → retorna dados completos
-5. *(a implementar)* `experienciaDataToContext()` transforma `ExperienciaData` em `PresenteContext`
-6. *(a implementar)* `templateRouter` seleciona o template pelo `universo.principal`
-7. *(a implementar)* Destinatário navega pelas 14 telas com transições cinematográficas
-8. *(a implementar)* Ao responder proposta → callbacks fazem POST em `/api/acceptance`
+4. Destinatário digita código → POST `/api/presente/unlock` → retorna dados completos
+5. `experienciaDataToContext()` transforma `ExperienciaData` em `PresenteContext`
+6. `templateRouter` seleciona o template pelo `universo.principal`
+7. Destinatário navega pelas telas com transições cinematográficas
+8. Ao responder proposta → callbacks fazem POST em `/api/acceptance`
 
 ## O que falta
-- [ ] Implementar `TelaDesbloqueioPage.tsx` (unlock + bridge para templateRouter)
-- [ ] Implementar `templateRouter.tsx` com switch por universo
-- [ ] Criar os 14 templates listados acima
+- [ ] Criar os 7 templates restantes (Playlist, FlipCards, LinhaTempo, Conquistas, ModoDestino, MapaEstrelas, Jogo, CartaFinal, Proposta)
 - [ ] Animação de transição entre telas (Framer Motion — infra já criada em `components/experiencia/transitions.ts`)
 - [ ] Persistir progresso de tela no banco (qual tela o destinatário parou)
 - [ ] OG image dinâmica por presente para compartilhamento social

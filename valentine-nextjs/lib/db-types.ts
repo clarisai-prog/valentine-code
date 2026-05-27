@@ -451,8 +451,10 @@ export type Database = {
           textos_abertos: Json
           carta_texto: string | null
           carta_assinatura: string | null
+          carta_abertura_texto: string | null
+          carta_abertura_assinatura: string | null
           modulos_ativos: Json
-          layout_galeria: 'cartoes' | 'stories'
+          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados: Json | null
           mapa_estrelas_url: string | null
           addon_jogo: boolean
@@ -506,8 +508,10 @@ export type Database = {
           textos_abertos?: Json
           carta_texto?: string | null
           carta_assinatura?: string | null
+          carta_abertura_texto?: string | null
+          carta_abertura_assinatura?: string | null
           modulos_ativos?: Json
-          layout_galeria?: 'cartoes' | 'stories'
+          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados?: Json | null
           mapa_estrelas_url?: string | null
           addon_jogo?: boolean
@@ -559,8 +563,10 @@ export type Database = {
           textos_abertos?: Json
           carta_texto?: string | null
           carta_assinatura?: string | null
+          carta_abertura_texto?: string | null
+          carta_abertura_assinatura?: string | null
           modulos_ativos?: Json
-          layout_galeria?: 'cartoes' | 'stories'
+          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados?: Json | null
           mapa_estrelas_url?: string | null
           addon_jogo?: boolean
@@ -894,6 +900,23 @@ export type Database = {
           valor_desconto?: number
           valor_final?: number
           created_at?: string
+        }
+        Relationships: []
+      }
+      processed_notifications: {
+        Row: {
+          id: string
+          notification_id: string
+          processed_at: string
+        }
+        Insert: {
+          id?: string
+          notification_id: string
+          processed_at?: string
+        }
+        Update: {
+          notification_id?: string
+          processed_at?: string
         }
         Relationships: []
       }

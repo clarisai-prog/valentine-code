@@ -113,7 +113,6 @@ export interface WizardData {
   // ── Compat v1 (mantidos para leitura de presentes antigos) ────────────────
   tipo_presente?: 'relacionamento' | 'pedido_surpresa' | ''
   email_destinatario?: string
-  layout_galeria?: 'cartoes' | 'stories'
   textos_abertos?: {
     como_conheceram?: string
     momento_marcante?: string
@@ -159,7 +158,6 @@ interface WizardDataV1Partial {
   schema_version?: 1 | undefined
   tipo_presente?: string
   email_destinatario?: string
-  layout_galeria?: string
   textos_abertos?: {
     como_conheceram?: string
     momento_marcante?: string
@@ -258,7 +256,6 @@ export const DEFAULT_WIZARD: WizardData = {
   // Compat v1
   tipo_presente: 'relacionamento',
   email_destinatario: '',
-  layout_galeria: 'cartoes',
   textos_abertos: { como_conheceram: '' },
   addon_jogo: false,
   carta_texto: '',

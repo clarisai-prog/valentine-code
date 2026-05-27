@@ -37,6 +37,7 @@ interface CupomValidado {
 }
 
 export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid }: Props) {
+  const [customerName, setCustomerName] = useState('')
   const [taxId, setTaxId] = useState('')
   const [cupomCodigo, setCupomCodigo] = useState('')
   const [cupom, setCupom] = useState<CupomValidado | null>(null)
@@ -78,6 +79,10 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   }
 
   const handlePay = async () => {
+    if (!customerName.trim()) {
+      setError('Digite o nome completo')
+      return
+    }
     if (!taxId || taxId.replace(/\D/g, '').length < 11) {
       setError('Digite um CPF/CNPJ válido')
       return
@@ -89,6 +94,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         presenteId,
         planoTipo: planoTipo || 2,
         metodo: 'pix',
+        customerName: customerName.trim(),
         taxId: taxId.replace(/\D/g, ''),
       }
       if (cupom?.valido && cupom.cupom) {
@@ -327,6 +333,24 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                     Cupom <strong>{cupom.cupom.codigo}</strong> aplicado{cupom.cupom.descricao ? ` — ${cupom.cupom.descricao}` : ''}
                   </p>
                 )}
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Nome completo</span>
+                  <input
+                    type="text"
+                    placeholder="Como consta no CPF"
+                    value={customerName}
+                    onChange={(e) => { setCustomerName(e.target.value); setError(null) }}
+                    className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
+                    style={{
+                      backgroundColor: 'var(--wiz-input-bg)',
+                      borderColor: 'var(--wiz-border)',
+                      color: 'var(--wiz-text)',
+                    }}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                  />
+                </label>
 
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>CPF/CNPJ (para o PagBank)</span>

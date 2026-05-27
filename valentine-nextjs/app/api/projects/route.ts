@@ -13,7 +13,7 @@ function mapUniversoToTheme(universo: string): string {
   return map[universo] ?? 'rose'
 }
 
-function normalizePresenteToLegacy(p: Record<string, unknown> & { config_universo?: Record<string, unknown> | null; link_hash: string; nome_criador: string; nome_destinatario: string; created_at: string; status_ativo?: boolean; usuario_id?: string | null; marco_zero_data?: string | null; metadados_casal?: Record<string, unknown> | null; carta_texto?: string | null; flip_cards_gerados?: unknown[] | null; modulos_ativos?: Record<string, unknown> | null; layout_galeria?: string | null; fotos?: Array<{ url_storage: string }>; playlist_items?: Array<{ config?: Record<string, unknown> }> }) {
+function normalizePresenteToLegacy(p: Record<string, unknown> & { config_universo?: Record<string, unknown> | null; link_hash: string; nome_criador: string; nome_destinatario: string; created_at: string; status_ativo?: boolean; usuario_id?: string | null; marco_zero_data?: string | null; metadados_casal?: Record<string, unknown> | null; carta_texto?: string | null; flip_cards_gerados?: unknown[] | null; modulos_ativos?: Record<string, unknown> | null; fotos?: Array<{ url_storage: string }>; playlist_items?: Array<{ config?: Record<string, unknown> }> }) {
   const config = p.config_universo ?? {}
   const universo = (config as Record<string, unknown>).principal as string ?? 'romantico'
   const theme = mapUniversoToTheme(universo)

@@ -76,6 +76,9 @@ const envSchema = z.object({
   // Landing page externa — fallback hardcoded existe, mas validar formato
   LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
 
+  // Landing page para o browser (client-side navigation, logout)
+  NEXT_PUBLIC_LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
+
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 }).refine(
   (data) => {

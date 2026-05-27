@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { Menu, X, Heart } from 'lucide-react'
 
-const LANDING_URL = 'https://www.espacoamori.com'
+const LANDING_URL = process.env.NEXT_PUBLIC_LANDING_URL || 'https://espacoamori.com'
 
 export default function NavBar() {
   const { authenticated, loading, logout } = useAuth()

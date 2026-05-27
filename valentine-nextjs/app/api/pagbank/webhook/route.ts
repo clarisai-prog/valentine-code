@@ -94,7 +94,7 @@ export const POST = withApi('pagbank.webhook', async (req: NextRequest) => {
 
 async function isNotificationProcessed(notificationId: string): Promise<boolean> {
   const { data } = await supabaseAdmin()
-    .from('processed_notifications' as any)
+    .from('processed_notifications')
     .select('id')
     .eq('notification_id', notificationId)
     .maybeSingle()
@@ -103,7 +103,7 @@ async function isNotificationProcessed(notificationId: string): Promise<boolean>
 
 async function markNotificationProcessed(notificationId: string): Promise<void> {
   await supabaseAdmin()
-    .from('processed_notifications' as any)
+    .from('processed_notifications')
     .upsert(
       { notification_id: notificationId, processed_at: new Date().toISOString() },
       { onConflict: 'notification_id' },

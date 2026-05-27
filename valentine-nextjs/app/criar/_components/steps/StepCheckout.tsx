@@ -33,6 +33,7 @@ interface ConfirmacaoData {
 
 export default function StepCheckout({ data, presenteId, onBack, saving }: Props) {
   const [metodo, setMetodo] = useState<Metodo>('pix')
+  const [customerName, setCustomerName] = useState('')
   const [taxId, setTaxId] = useState('')
   const [cardNumber, setCardNumber] = useState('')
   const [cardName, setCardName] = useState('')
@@ -75,6 +76,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
         addCeuEstelar: data.addon_ceu_estelar,
         addMomentoFinal: data.addon_momento_final,
         metodo,
+        customerName: customerName.trim(),
         taxId: taxId.replace(/\D/g, ''),
       }
       if (metodo === 'cartao') {
@@ -267,6 +269,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
       nextLabel={loading ? 'Processando…' : 'Finalizar experiência →'}
       loading={loading}
       nextDisabled={
+        !customerName.trim() ||
         !taxId ||
         (metodo === 'cartao' && (!cardNumber || !cardName || !cardExpiry || !cardCvv)) ||
         !presenteId
@@ -343,6 +346,28 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
               </button>
             )
           })}
+        </div>
+
+        {/* Nome completo */}
+        <div>
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
+            Nome completo
+          </label>
+          <input
+            type="text"
+            placeholder="Como consta no CPF"
+            maxLength={120}
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+            style={{
+              backgroundColor: 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-text)',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+          />
         </div>
 
         {/* CPF/CNPJ */}

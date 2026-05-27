@@ -16,7 +16,7 @@ export default async function AdminPagamentosWebhooks({ searchParams }: SearchPr
   const db = supabaseAdmin()
 
   const { data: rawNotifications, count } = await db
-    .from('processed_notifications' as any)
+    .from('processed_notifications')
     .select('id, notification_id, processed_at', { count: 'exact' })
     .order('processed_at', { ascending: false })
     .range(offset, offset + limit - 1)

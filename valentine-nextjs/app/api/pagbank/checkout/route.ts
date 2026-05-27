@@ -24,6 +24,7 @@ const bodySchema = z.object({
   addCeuEstelar: z.boolean().default(false),
   addMomentoFinal: z.boolean().default(false),
   metodo: z.enum(['pix', 'cartao']).default('pix'),
+  customerName: z.string().min(3).max(120),
   taxId: z.string().min(11).max(14).transform((v) => v.replace(/\D/g, '')),
   cardId: z.string().optional(), // token PagBank.js — obrigatório se metodo=cartao
   cupomCodigo: z.string().optional(),
@@ -118,7 +119,7 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
 
     const order = await createCardOrder({
       referenceId,
-      customerName: user.user_metadata?.full_name ?? user.email ?? 'Cliente',
+      customerName: body.customerName,
       customerEmail: user.email!,
       customerTaxId: body.taxId,
       itemName: nomeItem,
@@ -145,7 +146,7 @@ export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip })
   // Pix (padrão)
   const order = await createPixOrder({
     referenceId,
-    customerName: user.user_metadata?.full_name ?? user.email ?? 'Cliente',
+    customerName: body.customerName,
     customerEmail: user.email!,
     customerTaxId: body.taxId,
     itemName: nomeItem,

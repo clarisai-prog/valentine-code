@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { User, LogOut, Menu, X } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
 
-const LANDING_URL = 'https://www.espacoamori.com'
+const LANDING_URL = process.env.NEXT_PUBLIC_LANDING_URL || 'https://espacoamori.com'
 
 interface Props {
   activeTab: 'projetos' | 'conta'

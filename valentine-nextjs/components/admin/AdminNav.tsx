@@ -9,7 +9,6 @@ const links = [
   { href: '/admin/projetos', label: 'Projetos', icon: '💝' },
   { href: '/admin/pagamentos', label: 'Pagamentos', icon: '💳' },
   { href: '/admin/configuracoes', label: 'Config', icon: '⚙️' },
-  { href: '/admin/simular', label: 'Simular', icon: '🎭' },
 ]
 
 export default function AdminNav() {

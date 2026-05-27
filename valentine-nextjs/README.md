@@ -24,16 +24,16 @@ valentine-nextjs/
 │   │   ├── presente/             # teaser público, unlock, e-mail destinatário
 │   │   ├── wizard/etapa-1-5/     # persistência de cada etapa do wizard
 │   │   ├── pagbank/              # checkout, webhook, assinatura, add-ons
+│   │   ├── cupom/                # validação e aplicação de cupons
 │   │   ├── crons/                # jobs automáticos (aniversário, expiração, rascunhos)
 │   │   ├── jogo/                 # estado e progresso do mini-game
 │   │   └── [outros]              # upload, mapa-estrelas, analytics, saúde, mensagens
 │   ├── admin/                    # páginas admin (protegidas por requireAdmin)
 │   │   ├── configuracoes/        # configurações gerais
-│   │   ├── pagamentos/           # listagem de pagamentos
+│   │   ├── pagamentos/           # listagem de pagamentos, webhooks, export CSV
 │   │   ├── projetos/[id]/        # detalhe de projeto
-│   │   ├── simular/              # simulador de universos com dados fictícios
-│   │   │   └── preview/          # tela de preview do simulador
 │   │   └── usuarios/[id]/        # detalhe de usuário
+│   ├── comprovante/[id]/         # comprovante de pagamento (print-friendly)
 │   ├── auth/                     # login, callback OAuth, redefinir senha
 │   ├── criar/                    # wizard de criação (8 steps: 0–7)
 │   │   ├── _components/          # WizardShell, Header, Ori, steps 0–7, PreviewVivo
@@ -44,7 +44,7 @@ valentine-nextjs/
 │   ├── experiencia/preview/      # simulador interno da experiência (dev only)
 │   ├── p/[slug]/                 # experiência pública do destinatário
 │   │   ├── _components/          # TelaDesbloqueioPage, templateRouter
-│   │   │   └── templates/        # context.tsx + 14 telas (a implementar)
+│   │   │   └── templates/        # context.tsx + 7 telas (parcial — 14 planejadas)
 │   │   └── _hooks/               # hooks específicos da experiência
 │   ├── privacy/ + terms/         # páginas legais
 │   ├── layout.tsx                # root layout (NavBar + CookieBanner)
@@ -92,6 +92,8 @@ valentine-nextjs/
 │   ├── pagamento/
 │   │   ├── pagbank.ts            # integração PagBank (ordens, pix)
 │   │   ├── pagbankClient.ts      # client HTTP PagBank
+│   │   ├── pagbankConfig.ts      # config sandbox/produção
+│   │   ├── cupomService.ts       # aplicação e registro de cupons
 │   │   └── subscriptionRepository.ts # planos e assinaturas
 │   ├── infra/
 │   │   ├── rateLimit.ts          # sliding window em memória
@@ -141,7 +143,7 @@ valentine-nextjs/
 ├── scripts/                      # scripts CLI (setup PagBank, seed, migrate)
 │
 ├── supabase/                     # Supabase CLI — NÃO confundir com lib/supabase/
-│   └── migrations/               # 10 migrações SQL em ordem (001 → 010)
+│   └── migrations/               # 13 migrações SQL em ordem (001 → 013)
 │       ├── 001_init.sql
 │       ├── 002_hardening.sql
 │       ├── 003_pagbank.sql
@@ -151,7 +153,10 @@ valentine-nextjs/
 │       ├── 007_amori_plans.sql
 │       ├── 008_indexes.sql
 │       ├── 009_wizard_v2.sql
-│       └── 010_wizard_v2_colunas.sql
+│       ├── 010_wizard_v2_colunas.sql
+│       ├── 011_processed_notifications.sql
+│       ├── 012_cupons.sql
+│       └── 013_pagamentos_cupom.sql
 │
 ├── middleware.ts                 # refresh automático de sessão + proteção de rotas
 ├── instrumentation.ts            # hook Sentry/OTel (Node)
@@ -172,12 +177,12 @@ valentine-nextjs/
 
 ```bash
 npm install
-cp .env.example .env.local
-# preencha SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+# crie .env.local com as variáveis obrigatórias (ver tabela abaixo)
+# ou use o .env.local existente (valores de build local apenas)
 npm run dev
 ```
 
-Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 010`.
+Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 013`.
 
 ## Scripts
 
@@ -201,7 +206,15 @@ Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 010`.
 | `SUPABASE_STORAGE_BUCKET`   | (default `media`) | upload route     |
 | `NEXT_PUBLIC_SUPABASE_URL`  | ✅          | browser client         |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅      | browser client         |
-| `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG  |
+| `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG, webhooks |
+| `PAGBANK_TOKEN`             | ✅ em prod  | checkout PagBank       |
+| `PAGBANK_WEBHOOK_SECRET`    | ✅ em prod  | validação de webhooks  |
+| `TURNSTILE_SECRET_KEY`      | opcional    | validação Turnstile (server) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | opcional | Turnstile widget (browser) |
+| `RESEND_API_KEY`            | opcional    | e-mails transacionais  |
+| `CRON_SECRET`               | ✅ em prod  | proteção de endpoints cron |
+| `ASTRONOMY_APP_ID`          | opcional    | mapa de estrelas       |
+| `ASTRONOMY_APP_SECRET`      | opcional    | mapa de estrelas       |
 | `SENTRY_DSN`                | opcional    | observabilidade        |
 | `LOG_LEVEL`                 | opcional    | `info` em prod         |
 
@@ -247,6 +260,12 @@ vercel env add SUPABASE_URL production
 vercel env add SUPABASE_ANON_KEY production
 vercel env add SUPABASE_SERVICE_ROLE_KEY production
 vercel env add NEXT_PUBLIC_BASE_URL production
+vercel env add PAGBANK_TOKEN production
+vercel env add PAGBANK_WEBHOOK_SECRET production
+vercel env add NEXT_PUBLIC_TURNSTILE_SITE_KEY production
+vercel env add TURNSTILE_SECRET_KEY production
+vercel env add RESEND_API_KEY production
+vercel env add CRON_SECRET production
 vercel --prod
 ```
 
@@ -269,10 +288,13 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [x] Skip link + foco visível
 - [x] `sendBeacon` para analytics no unload
 - [x] CI-friendly: `npm run validate`
+- [x] Turnstile (Cloudflare) em login/registro
+- [x] Cupons de desconto no checkout
+- [x] Comprovante de pagamento no dashboard
+- [x] Admin financeiro completo (pagamentos, webhooks, export CSV)
 - [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
 - [ ] Sentry/OTel habilitados — placeholder pronto
-- [ ] CAPTCHA em login/registro — adicione hCaptcha quando o volume justificar
-- [ ] Templates da experiência — 14 telas em `app/p/[slug]/_components/templates/`
+- [ ] Templates da experiência — 14 telas em `app/p/[slug]/_components/templates/` (7 implementadas)
 
 ## Migrações
 
@@ -287,6 +309,9 @@ Funções com configuração customizada de memória/timeout estão definidas em
 # 008: índices de performance
 # 009: campos wizard v2
 # 010: colunas adicionais wizard v2
+# 011: tabela de notificações processadas (idempotência de webhooks)
+# 012: tabelas de cupons de desconto
+# 013: campos de cupom em pagamentos_presentes
 ```
 
 Use o CLI do Supabase para aplicar todas de uma vez:
@@ -313,9 +338,8 @@ Privado — uso interno.
 | Pagamento PagBank + PIX | 🟢 Funcional | — |
 | Mini-game (jogo do Ori) | 🟢 Funcional (API) | UI da tela de jogo |
 | Admin (painel interno) | 🟢 Funcional | — |
-| Tela de desbloqueio | 🔴 Stub | Implementar `TelaDesbloqueioPage.tsx` |
-| TemplateRouter (roteamento por universo) | 🔴 Stub | Implementar lógica de roteamento |
-| Templates da experiência (14 telas) | 🔴 Não iniciado | Criar os 14 componentes em app/p/[slug]/_components/templates/ |
+| Tela de desbloqueio | 🟢 Funcional | `TelaDesbloqueioPage.tsx` + `templateRouter.tsx` |
+| Templates da experiência (14 telas) | 🟡 Parcial | 7 telas implementadas (Abertura, Carta, Galeria, Contador, Fim, MVP, Context) |
 | Modo Destino (astrologia) | 🟡 Lógica pronta | UI do componente |
 | Mapa de estrelas | 🟡 Lógica pronta | UI do componente |
 
@@ -340,8 +364,8 @@ Privado — uso interno.
 ## Fluxo do destinatário
 
 1. Recebe link `/p/[slug]` enviado pelo criador
-2. Vê tela de desbloqueio — digita código de proteção (`TelaDesbloqueioPage`, a implementar)
-3. Experiência começa: 14 telas em sequência, personalizadas pelo universo escolhido:
+2. Vê tela de desbloqueio — digita código de proteção (`TelaDesbloqueioPage`)
+3. Experiência começa: telas em sequência, personalizadas pelo universo escolhido:
    - **Tela 1**: Abertura → **Tela 2**: Carta → **Tela 3**: Galeria →
      **Tela 4**: Playlist → **Tela 5**: Flip Cards → **Tela 6**: Linha do tempo →
      **Tela 7**: Conquistas → **Tela 8**: Contador → **Tela 9**: Modo Destino *(opcional)* →

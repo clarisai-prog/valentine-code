@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
-
 export default function HomePage() {
-  redirect(process.env.LANDING_URL || 'https://espacoamori.com')
+  // Redirect de / para a landing page é feito em next.config.ts (redirects).
+  // Esta página existe apenas para evitar 404 se o redirect do next.config falhar.
+  return null
 }

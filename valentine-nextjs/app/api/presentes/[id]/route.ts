@@ -44,7 +44,6 @@ const PatchSchema = z.object({
   carta_texto: z.string().max(5000).nullable().optional(),
   carta_assinatura: z.string().max(100).nullable().optional(),
   modulos_ativos: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
-  layout_galeria: z.enum(['cartoes', 'stories']).optional(),
   email_destinatario: z.string().email().nullable().optional(),
   plano_tipo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 })

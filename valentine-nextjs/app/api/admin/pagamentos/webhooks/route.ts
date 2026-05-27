@@ -15,7 +15,7 @@ export const GET = withApi('admin.pagamentos.webhooks.list', async (req, { log }
   const offset = (page - 1) * limit
 
   const { data: notifications, count, error } = await db
-    .from('processed_notifications' as any)
+    .from('processed_notifications')
     .select('id, notification_id, processed_at', { count: 'exact' })
     .order('processed_at', { ascending: false })
     .range(offset, offset + limit - 1)
