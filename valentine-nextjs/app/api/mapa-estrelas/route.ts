@@ -180,7 +180,7 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
           textColor: '#ffffff60',
         },
         observer: { latitude, longitude, date },
-        view: { type: 'portrait-simple' },
+        view: { type: 'portrait-simple', orientation: 'south-up' },
       }),
     }),
   ])
