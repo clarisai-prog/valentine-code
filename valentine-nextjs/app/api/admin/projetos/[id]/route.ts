@@ -15,7 +15,7 @@ export const GET = withApi<Params>('admin.projetos.detail', async (_req, { param
 
   const { data: presente, error } = await db
     .from('presentes')
-    .select('*')
+    .select('id, usuario_id, nome_destinatario, nome_criador, nasc_criador, signo_criador, nasc_destinatario, signo_destinatario, marco_zero_data, data_especial, data_especial_tipo, data_especial_motivo, tipo_presente, titulo_presente, frase_especial, config_universo, metadados_casal, textos_abertos, carta_texto, carta_assinatura, modulos_ativos, layout_galeria, flip_cards_gerados, mapa_estrelas_url, addon_jogo, progresso_jogo, primeiro_acesso_em, plano_tipo, status_ativo, expira_em, created_at, updated_at, schema_version, momento_tipo, momento_subtipo, momento_outro_texto, data_entrega, apelido_destinatario, cidade_encontro, como_conheceram, carta_final_texto, carta_final_assinatura, addon_ceu_estelar, addon_momento_final, momento_final_pergunta, momento_final_label_sim, momento_final_label_nao, status_pagamento')
     .eq('id', params.id)
     .single()
   if (error || !presente) throw errors.notFound('Presente não encontrado')

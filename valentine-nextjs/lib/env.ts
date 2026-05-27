@@ -59,6 +59,15 @@ const envSchema = z.object({
   ASTRONOMY_API_APP_ID: z.string().optional(),
   ASTRONOMY_API_APP_SECRET: z.string().optional(),
 
+  // Cron jobs — obrigatório em produção para proteger endpoints automáticos
+  CRON_SECRET: z.string().min(1).optional(),
+
+  // Anthropic — opcional; se ausente, rotas de IA retornam fallback
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+
+  // Landing page externa — fallback hardcoded existe, mas validar formato
+  LANDING_URL: z.string().url().optional().default('https://espacoamori.com'),
+
   // Legado — remover após migração completa
   EMAILJS_SERVICE_ID: z.string().optional(),
   EMAILJS_TEMPLATE_ID: z.string().optional(),
@@ -76,6 +85,17 @@ const envSchema = z.object({
   {
     message: 'PAGBANK_WEBHOOK_SECRET é obrigatória em produção quando PAGBANK_TOKEN está configurado',
     path: ['PAGBANK_WEBHOOK_SECRET'],
+  },
+).refine(
+  (data) => {
+    if (data.NODE_ENV === 'production' && !data.CRON_SECRET) {
+      return false
+    }
+    return true
+  },
+  {
+    message: 'CRON_SECRET é obrigatória em produção para proteger endpoints de cron',
+    path: ['CRON_SECRET'],
   },
 )
 

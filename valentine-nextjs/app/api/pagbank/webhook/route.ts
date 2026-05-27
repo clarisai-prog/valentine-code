@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withApi } from '@/lib/apiHandler'
 import { getOrder, isOrderPaid } from '@/lib/pagamento/pagbankClient'
 import { logger } from '@/lib/logger'
 import {
@@ -56,7 +57,7 @@ async function verifyPagBankSignature(req: NextRequest, rawBody: string): Promis
   return diff === 0
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withApi('pagbank.webhook', async (req: NextRequest) => {
   const rawBody = await req.text()
 
   if (!(await verifyPagBankSignature(req, rawBody))) {
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ received: true })
-}
+})
 
 async function handleOrderNotification(orderId: string): Promise<void> {
   const order = await getOrder(orderId)

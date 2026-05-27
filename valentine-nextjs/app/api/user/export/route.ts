@@ -64,7 +64,10 @@ export const GET = withApi('user.export', async (_req, { log }) => {
     propostas: propostas.data ?? [],
     respostas_pergunta: respostas.data ?? [],
     mensagens_finais: mensagens.data ?? [],
-    pagamentos_presentes: pagamentos.data ?? [],
+    pagamentos_presentes: (pagamentos.data ?? []).map((p) => ({
+      ...p,
+      pagbank_order: undefined,
+    })),
   }
 
   log.info('data_export_ok', { userId: user.id })

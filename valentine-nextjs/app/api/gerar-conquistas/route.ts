@@ -2,6 +2,7 @@ import { z } from 'zod'
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
@@ -16,10 +17,12 @@ const BodySchema = z.object({
 })
 
 export const POST = withApi('gerar-conquistas', async (req: NextRequest) => {
+  const user = await requireUser()
   const { presenteId } = BodySchema.parse(await req.json())
 
   const presente = await getPresenteById(presenteId)
   if (!presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden()
 
   const textos = presente.textos_abertos as Record<string, unknown>
   const comoConheceram = String(textos?.como_conheceram ?? '')
@@ -53,7 +56,7 @@ Crie exatamente 5 conquistas personalizadas.`
 
   try {
     const msg = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+      model: 'claude-3-haiku-20240307',
       max_tokens: 350,
       messages: [{ role: 'user', content: prompt }],
     })
