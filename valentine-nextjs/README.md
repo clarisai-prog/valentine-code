@@ -35,10 +35,17 @@ valentine-nextjs/
 │   │   │   └── preview/          # tela de preview do simulador
 │   │   └── usuarios/[id]/        # detalhe de usuário
 │   ├── auth/                     # login, callback OAuth, redefinir senha
-│   ├── criar/                    # wizard de criação (7 etapas)
+│   ├── criar/                    # wizard de criação (8 steps: 0–7)
+│   │   ├── _components/          # WizardShell, Header, Ori, steps 0–7, PreviewVivo
+│   │   └── _hooks/               # useWizard
 │   ├── dashboard/                # painel do criador
+│   │   ├── _components/          # PresenteAtelierCard, Drawers, Sidebar, etc.
+│   │   └── _hooks/               # usePresentes, usePresenteEdit
 │   ├── experiencia/preview/      # simulador interno da experiência (dev only)
 │   ├── p/[slug]/                 # experiência pública do destinatário
+│   │   ├── _components/          # TelaDesbloqueioPage, templateRouter
+│   │   │   └── templates/        # context.tsx + 14 telas (a implementar)
+│   │   └── _hooks/               # hooks específicos da experiência
 │   ├── privacy/ + terms/         # páginas legais
 │   ├── layout.tsx                # root layout (NavBar + CookieBanner)
 │   ├── error.tsx + global-error.tsx
@@ -47,42 +54,23 @@ valentine-nextjs/
 │
 ├── components/
 │   ├── admin/                    # AdminNav, AdminProjectActions
-│   ├── dashboard/                # cards, drawers, sidebar, empty state, header
-│   │   ├── AccountSettings.tsx
-│   │   ├── DashboardHeader.tsx
-│   │   ├── DashboardSidebarV2.tsx
-│   │   ├── EmptyState.tsx
-│   │   ├── JornadaCard.tsx
-│   │   ├── PagamentoDrawer.tsx
-│   │   ├── PersonalizarDrawer.tsx
-│   │   ├── PresenteAtelierCard.tsx
-│   │   ├── PresenteCard.tsx
-│   │   ├── PreviewEntregavelModal.tsx
-│   │   ├── ShareSheet.tsx
-│   │   └── StatCard.tsx
-│   ├── layout/                   # NavBar, CookieBanner, Toast
-│   ├── presente/                 # templates da experiência do destinatário
-│   │   ├── TelaDesbloqueioPage.tsx   # TODO: tela de desbloqueio
-│   │   ├── templateRouter.tsx        # TODO: roteamento por universo
-│   │   └── templates/
-│   │       └── context.tsx           # PresenteContext, TemplateCallbacks, experienciaDataToContext
-│   ├── shared/                   # TypewriterText, UniversoProvider
-│   ├── ui/                       # primitivos: Button, Card, Badge, TildaIcon, Polaroid…
-│   └── wizard/
-│       ├── steps/                # StepAbertura → StepCheckout (11 steps + PreviewVivo)
-│       └── [shell e Ori]         # WizardShell, OriChatBubble, OriPanel…
+│   ├── layout/                   # NavBar, CookieBanner, Toast (usados no root layout)
+│   ├── shared/                   # TypewriterText, UniversoProvider (2+ features)
+│   └── ui/                       # primitivos: Button, Card, Badge, TildaIcon, Polaroid…
 │
-├── hooks/
-│   ├── useAuth.ts
-│   ├── useAstrologia.ts
-│   ├── useConversationFlow.ts
-│   ├── useOriReacoes.ts
-│   ├── usePresentes.ts
-│   ├── usePresenteEdit.ts
-│   ├── useProfile.ts
-│   ├── useUpload.ts
-│   ├── useUploadFoto.ts
-│   └── useWizard.ts
+├── hooks/                        # hooks globais (usados em 2+ features)
+│   ├── useAuth.ts                # auth client-side
+│   ├── useAstrologia.ts          # cálculo de signos
+│   ├── useConversationFlow.ts    # fluxo de conversa com Ori
+│   ├── useOriReacoes.ts          # reações contextuais do Ori
+│   ├── useProfile.ts             # dados do perfil (global — usado em dashboard e wizard)
+│   ├── useUpload.ts              # upload genérico
+│   └── useUploadFoto.ts          # upload de foto com validação
+│
+│   # hooks migrados para features:
+│   # useWizard     → app/criar/_hooks/useWizard.ts
+│   # usePresentes  → app/dashboard/_hooks/usePresentes.ts
+│   # usePresenteEdit → app/dashboard/_hooks/usePresenteEdit.ts
 │
 ├── lib/
 │   ├── supabase/
@@ -284,7 +272,7 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
 - [ ] Sentry/OTel habilitados — placeholder pronto
 - [ ] CAPTCHA em login/registro — adicione hCaptcha quando o volume justificar
-- [ ] Templates da experiência — `components/presente/` marcados como TODO
+- [ ] Templates da experiência — 14 telas em `app/p/[slug]/_components/templates/`
 
 ## Migrações
 
@@ -327,21 +315,13 @@ Privado — uso interno.
 | Admin (painel interno) | 🟢 Funcional | — |
 | Tela de desbloqueio | 🔴 Stub | Implementar `TelaDesbloqueioPage.tsx` |
 | TemplateRouter (roteamento por universo) | 🔴 Stub | Implementar lógica de roteamento |
-| Templates da experiência (12 telas) | 🔴 Não iniciado | Criar todos os 12 componentes de tela |
+| Templates da experiência (14 telas) | 🔴 Não iniciado | Criar os 14 componentes em app/p/[slug]/_components/templates/ |
 | Modo Destino (astrologia) | 🟡 Lógica pronta | UI do componente |
 | Mapa de estrelas | 🟡 Lógica pronta | UI do componente |
 
 ---
 
 ## Fluxo do criador
-
-> **⚠ Nota — ordem corrigida em relação ao planejamento original:**
-> O fluxo implementado difere do planejado: `StepAbertura` é uma tela de
-> boas-vindas sem coleta de dados (não coleta nomes/datas do casal).
-> A ordem real dos steps é **Abertura → Momento → História → Universo**,
-> e não Universo → Abertura → História → Momento como estava rascunhado.
-> Nomes, datas e cidade são coletados em `StepHistória` (Step 2),
-> que é o primeiro step a salvar dados no banco.
 
 1. Acessa `/criar` autenticado
 2. **Step 0 — Boas-vindas**: tela de apresentação animada do Ori — `StepAbertura`
@@ -359,34 +339,20 @@ Privado — uso interno.
 
 ## Fluxo do destinatário
 
-> **⚠ Nota — experiência não conectada na rota pública:**
-> `TelaDesbloqueioPage.tsx` e `templateRouter.tsx` são stubs (`return null`).
-> O fluxo descrito abaixo é o fluxo **intencional** — a API de unlock já retorna
-> os dados completos e o `PresenteContext` já está definido, mas os componentes
-> visuais da experiência ainda precisam ser implementados e conectados.
-> A rota `/p/[slug]` existe e faz a busca por hash, mas o destinatário
-> vê tela em branco até os templates serem implementados.
-
 1. Recebe link `/p/[slug]` enviado pelo criador
-2. Vê tela de desbloqueio — digita código de proteção (`StepDesbloqueio`, a implementar)
-3. Experiência começa: 12 telas em sequência, personalizadas pelo universo escolhido:
-   - **Tela 1**: Abertura → **Tela 2**: Carta → **Tela 3**: Contador de tempo juntos →
-     **Tela 4**: Playlist → **Tela 5**: Galeria de fotos → **Tela 6**: Flip cards →
-     **Tela 7**: Linha do tempo → **Tela 8**: Modo Destino *(opcional)* →
-     **Tela 9**: Mapa de estrelas *(opcional)* → **Tela 10**: Mini-game *(opcional)* →
-     **Tela 11**: Proposta/Pergunta personalizada *(opcional)* → **Tela 12**: Tela final
+2. Vê tela de desbloqueio — digita código de proteção (`TelaDesbloqueioPage`, a implementar)
+3. Experiência começa: 14 telas em sequência, personalizadas pelo universo escolhido:
+   - **Tela 1**: Abertura → **Tela 2**: Carta → **Tela 3**: Galeria →
+     **Tela 4**: Playlist → **Tela 5**: Flip Cards → **Tela 6**: Linha do tempo →
+     **Tela 7**: Conquistas → **Tela 8**: Contador → **Tela 9**: Modo Destino *(opcional)* →
+     **Tela 10**: Mapa de Estrelas *(opcional)* → **Tela 11**: Jogo *(opcional)* →
+     **Tela 12**: Carta Final → **Tela 13**: Proposta *(opcional)* → **Tela 14**: Tela Final
 4. Na tela de proposta: responde sim/não ou pergunta personalizada
 5. Resposta é registrada no banco e notifica o criador por e-mail
 
 ---
 
 ## Camada de dados — como o presente flui pelo sistema
-
-> **⚠ Nota — paths atualizados após refactoring (feature folders):**
-> O arquivo `context.tsx` foi movido de `components/presente/templates/context.tsx`
-> para `app/p/[slug]/_components/templates/context.tsx`.
-> `UniversoProvider` (`components/shared/`) não faz parte do pipeline de dados
-> dos templates — é usado em outros contextos da aplicação.
 
 O dado do presente passa por 4 transformações desde o banco até a tela:
 
@@ -411,4 +377,4 @@ Template do universo  (app/p/[slug]/_components/templates/*.tsx)
 - **`PresenteRow`**: tipos gerados direto do schema Supabase (`lib/db-types.ts`)
 - **`ExperienciaData`**: schema normalizado v2 — usado pelo wizard, preview e editor; definido em `lib/presente/types.ts`
 - **`PresenteContext`**: contrato de props que todo template recebe — inclui `jaRespondeu`, `versao`, `criadoEm` e dados enriquecidos que não existem no `ExperienciaData` bruto
-- **`Template`**: componente React que renderiza as 12 telas da experiência usando `PresenteContext` + `ConfigUniverso` (de `lib/universos/index.ts`)
+- **`Template`**: componente React que renderiza as 14 telas da experiência usando `PresenteContext` + `ConfigUniverso` (de `lib/universos/index.ts`)
