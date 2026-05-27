@@ -84,7 +84,11 @@ export function useWizard() {
         data,
         savedAt: Date.now(),
       }
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(envelope))
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(envelope))
+      } catch {
+        // Safari privado ou storage cheio — ignorar silenciosamente
+      }
     }, 50)
     return () => clearTimeout(timer)
   }, [data, presenteId, step])
@@ -108,9 +112,13 @@ export function useWizard() {
   }
 
   function clearDraft() {
-    localStorage.removeItem(DRAFT_KEY)
-    // Limpar também a chave v1 legada
-    localStorage.removeItem('amori:rascunho')
+    try {
+      localStorage.removeItem(DRAFT_KEY)
+      // Limpar também a chave v1 legada
+      localStorage.removeItem('amori:rascunho')
+    } catch {
+      // localStorage indisponível — não há o que limpar
+    }
     setHasDraft(false)
   }
 
