@@ -3,16 +3,15 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   VALENTINE DESIGN SYSTEM — globals.css
-   Tokens derivados do DESIGN.md (Crimson Night + 4 variantes)
-   Todos os pares validados WCAG AA/AAA
+   ESPAÇO AMORI DESIGN SYSTEM — globals.css
+   Tema claro: Creme Papel + Rosa Blush + Lilás Suave
+   Decisão vigente: TODO o sistema usa tema claro (commit f010893)
 ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ─── Fontes Ori (Playfair Display + Inter + Dancing Script) ────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=Dancing+Script:wght@600&display=swap');
+/* ─── Fontes Ori (Playfair Display + Poppins + Dancing Script) ───────────── */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600&display=swap');
 
 /* ─── ORI BRAND TOKENS — disponíveis globalmente ────────────────────────── */
-/* Derivados da análise forense da landing page (Page-info.md / brand.ts)   */
 :root {
   /* Backgrounds */
   --ori-cream:           #F9F5F0;
@@ -45,162 +44,65 @@
 
   /* Bordas / sombras */
   --ori-border:          #D1C7BC;
-  --ori-shadow:          #1A1A2E;
+  --ori-shadow:          #D1C7BC;
 }
 
-/* ─── Tema padrão (sem data-theme = Crimson Night) ──────────────────────── */
+/* ─── Tema padrão (claro — Espaço AmOri) ───────────────────────────────── */
 :root {
-  --color-primary:           #FF3D7F;
-  --color-primary-dim:       #E0356F;
-  --color-primary-container: #4D0029;
-  --color-on-primary:        #FFFFFF;
-  --color-secondary:         #C2185B;
-  --color-on-secondary:      #FFFFFF;
-  --color-accent:            #FF8FAB;
-  --color-gold:              #D4A853;
-  --color-gold-dim:          #A8832F;
+  --color-primary:           #F4C9D2;
+  --color-primary-dim:       #E8A8B8;
+  --color-primary-container: #F0D5E0;
+  --color-on-primary:        #5B2E3E;
+  --color-secondary:         #D18A9E;
+  --color-on-secondary:      #5B2E3E;
+  --color-accent:            #DCC6F2;
+  --color-gold:              #F3D8A6;
+  --color-gold-dim:          #C8A882;
 
-  --color-bg:                #0D0510;
-  --color-surface:           #1A0D1A;
-  --color-surface-dim:       #110810;
-  --color-surface-container: #22132A;
-  --color-surface-high:      #2E1B38;
+  --color-bg:                #F7F1E8;
+  --color-surface:           #FFFFFF;
+  --color-surface-dim:       #F5EDE3;
+  --color-surface-container: #FDFBF7;
+  --color-surface-high:      #FFFFFF;
 
-  --color-text:              #FFE4EF;
-  --color-text-variant:      #C9A3B8;
-  --color-text-muted:        #9E7B8A;
+  --color-text:              #5B2E3E;
+  --color-text-variant:      #7A7A8A;
+  --color-text-muted:        #9E8B93;
 
   --color-error:             #FF6B6B;
   --color-success:           #69EACB;
   --color-warning:           #FFCB6B;
 
-  --glass-bg-low:    rgba(255, 255, 255, 0.06);
-  --glass-bg-mid:    rgba(255, 255, 255, 0.10);
-  --glass-bg-high:   rgba(255, 255, 255, 0.16);
-  --glass-border:    rgba(255, 255, 255, 0.12);
-  --glass-border-accent: rgba(255, 61, 127, 0.30);
-  --glow-primary:    rgba(255, 61, 127, 0.40);
+  --glass-bg-low:    rgba(91, 46, 62, 0.04);
+  --glass-bg-mid:    rgba(91, 46, 62, 0.08);
+  --glass-bg-high:   rgba(91, 46, 62, 0.12);
+  --glass-border:    rgba(91, 46, 62, 0.15);
+  --glass-border-accent: rgba(244, 201, 210, 0.50);
+  --glow-primary:    rgba(244, 201, 210, 0.40);
 
-  /* Page-info.md mapped tokens (adapted to dark theme) */
+  /* Page-info.md mapped tokens (adapted to LIGHT theme) */
   --color-rose-primary:     #D18A9E;
   --color-rose-dark:        #B86B8A;
   --color-rose-light:       #F0D5E0;
   --color-gold-bronze:      #C8A882;
   --color-purple-band:      #7A6BA8;
   --color-purple-deep:      #6B5B99;
-  --color-shadow:           #1A1A2E;
+  --color-shadow:           #D1C7BC;
 }
 
-/* ─── 🌹 Rose / Crimson Night (padrão do wizard) ────────────────────────── */
-[data-theme='rose'] {
-  --color-primary:           #FF3D7F;
-  --color-primary-dim:       #E0356F;
-  --color-primary-container: #4D0029;
-  --color-on-primary:        #FFFFFF;
-  --color-secondary:         #C2185B;
-  --color-accent:            #FF8FAB;
-  --color-gold:              #D4A853;
-  --color-bg:                #0D0510;
-  --color-surface:           #1A0D1A;
-  --color-surface-container: #22132A;
-  --color-text:              #FFE4EF;
-  --color-text-variant:      #C9A3B8;
-  --color-text-muted:        #9E7B8A;
-  --glass-border-accent:     rgba(255, 61, 127, 0.30);
-  --glow-primary:            rgba(255, 61, 127, 0.40);
-}
-
-/* ─── 💜 Purple / Amethyst Love ─────────────────────────────────────────── */
-[data-theme='purple'] {
-  --color-primary:           #C084FC;
-  --color-primary-dim:       #A855F7;
-  --color-primary-container: #3B0764;
-  --color-on-primary:        #FFFFFF;
-  --color-secondary:         #9333EA;
-  --color-accent:            #E9D5FF;
-  --color-gold:              #FBBF24;
-  --color-bg:                #0E0B1A;
-  --color-surface:           #1A1530;
-  --color-surface-container: #251E40;
-  --color-text:              #F3E8FF;
-  --color-text-variant:      #C4B5D4;
-  --color-text-muted:        #8B7AA8;
-  --glass-border-accent:     rgba(192, 132, 252, 0.30);
-  --glow-primary:            rgba(192, 132, 252, 0.40);
-}
-
-/* ─── 🕯️ Sepia / Velvet Vintage ─────────────────────────────────────────── */
-[data-theme='sepia'] {
-  --color-primary:           #D4A853;
-  --color-primary-dim:       #B8922E;
-  --color-primary-container: #3D2A00;
-  --color-on-primary:        #0A0608;
-  --color-secondary:         #B5835A;
-  --color-accent:            #F0D5A0;
-  --color-gold:              #D4A853;
-  --color-bg:                #100B06;
-  --color-surface:           #1C140D;
-  --color-surface-container: #2A1F14;
-  --color-text:              #FDF8F0;
-  --color-text-variant:      #C9B49A;
-  --color-text-muted:        #8A7060;
-  --glass-border-accent:     rgba(212, 168, 83, 0.30);
-  --glow-primary:            rgba(212, 168, 83, 0.40);
-}
-
-/* ─── 🌙 Dark / Moonlit Rose ─────────────────────────────────────────────── */
-[data-theme='dark'] {
-  --color-primary:           #FB7185;
-  --color-primary-dim:       #F43F5E;
-  --color-primary-container: #2D0010;
-  --color-on-primary:        #FFFFFF;
-  --color-secondary:         #E11D48;
-  --color-accent:            #FECDD3;
-  --color-gold:              #FCD34D;
-  --color-bg:                #080C18;
-  --color-surface:           #111827;
-  --color-surface-container: #1F2A3F;
-  --color-text:              #FFF1F2;
-  --color-text-variant:      #CBD5E1;
-  --color-text-muted:        #9CA3AF;
-  --glass-border-accent:     rgba(251, 113, 133, 0.30);
-  --glow-primary:            rgba(251, 113, 133, 0.40);
-}
-
-/* ─── 🌿 Garden / Emerald Love ──────────────────────────────────────────── */
-[data-theme='garden'] {
-  --color-primary:           #4ADE80;
-  --color-primary-dim:       #22C55E;
-  --color-primary-container: #052E16;
-  --color-on-primary:        #052E16;
-  --color-secondary:         #86EFAC;
-  --color-accent:            #BBF7D0;
-  --color-gold:              #FCD34D;
-  --color-bg:                #030F07;
-  --color-surface:           #0A1A0F;
-  --color-surface-container: #132B1C;
-  --color-text:              #F0FDF4;
-  --color-text-variant:      #BBF7D0;
-  --color-text-muted:        #6EE7A0;
-  --glass-border-accent:     rgba(74, 222, 128, 0.30);
-  --glow-primary:            rgba(74, 222, 128, 0.40);
-}
-
-/* ─── 🌸 Wizard Theme — light romantic (isolado do dark theme do app) ────── */
-/* Escopo .wizard-theme ativo via className na root do wizard               */
-/* Valores alinhados com a identidade visual do Ori (brand.ts)             */
+/* ─── 🌸 Wizard Theme — light romantic (mantido como escopo isolado) ────── */
 .wizard-theme {
-  --wiz-bg:         #F7F1E8;   /* ori-cream — fundo principal */
-  --wiz-card:       #FDFBF7;   /* ori-cream-card — card/formulário */
-  --wiz-rose:       #C97A8E;   /* rosa — botões, destaques primários */
-  --wiz-rose-light: #F0C4CF;   /* rosa-blush — chips selecionados, bg suave */
-  --wiz-rose-dark:  #4B1C32;   /* ameixa — texto enfatizado, hover escuro */
-  --wiz-gold:       #D4A853;   /* dourado — detalhes dourados */
-  --wiz-text:       #1A0A10;   /* texto principal */
-  --wiz-muted:      #7A7A8A;   /* labels, placeholders */
-  --wiz-ori-bg:     #F5EDE8;   /* fundo do painel Ori (creme rosado) */
-  --wiz-border:     #D1C7BC;   /* bordas de inputs */
-  --wiz-input-bg:   #EDE0D4;   /* creme-warm — background de inputs */
+  --wiz-bg:         #F7F1E8;
+  --wiz-card:       #FDFBF7;
+  --wiz-rose:       #C97A8E;
+  --wiz-rose-light: #F0C4CF;
+  --wiz-rose-dark:  #4B1C32;
+  --wiz-gold:       #D4A853;
+  --wiz-text:       #1A0A10;
+  --wiz-muted:      #7A7A8A;
+  --wiz-ori-bg:     #F5EDE8;
+  --wiz-border:     #D1C7BC;
+  --wiz-input-bg:   #EDE0D4;
 
   color-scheme: light;
 }
@@ -212,9 +114,7 @@
   margin: 0;
 }
 
-/* ─── Acessibilidade: respeito a prefers-reduced-motion ──────────────────────
-   Usuários com vestíbulo sensível desativam animações no SO. Neutralizamos
-   transitions/animations sem mexer no layout. */
+/* ─── Acessibilidade: respeito a prefers-reduced-motion ────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -249,7 +149,7 @@ html, body {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-surface);
+  background: var(--color-surface-dim);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--glass-border);
@@ -302,9 +202,7 @@ html, body {
   100% { transform: translateY(110vh) rotate(720deg) translateX(-10px); opacity: 0; }
 }
 
-/* ─── Layer: @layer components ─────────────────────────────────────────────
-   Classes utilitárias do design system — referenciam CSS vars do tema ativo
-─────────────────────────────────────────────────────────────────────────── */
+/* ─── Layer: @layer components ───────────────────────────────────────────── */
 @layer components {
 
   /* Glass base */
@@ -327,7 +225,7 @@ html, body {
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
     border: 1px solid var(--glass-border);
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 24px 80px rgba(91, 46, 62, 0.16);
   }
 
   .glass-accent {
@@ -346,7 +244,7 @@ html, body {
     box-shadow: 0 0 48px var(--glow-primary), 0 0 80px var(--glow-primary);
   }
   .glow-gold {
-    box-shadow: 0 0 24px rgba(212, 168, 83, 0.5);
+    box-shadow: 0 0 24px rgba(200, 168, 130, 0.5);
   }
   .animate-glow-pulse {
     animation: glowPulse 2.5s ease-in-out infinite;
@@ -401,12 +299,12 @@ html, body {
   .bg-romantic-gradient {
     background: radial-gradient(
       ellipse at 20% 50%,
-      rgba(255, 61, 127, 0.12) 0%,
+      rgba(244, 201, 210, 0.20) 0%,
       transparent 60%
     ),
     radial-gradient(
       ellipse at 80% 20%,
-      rgba(194, 24, 91, 0.08) 0%,
+      rgba(220, 198, 242, 0.15) 0%,
       transparent 50%
     ),
     var(--color-bg);
@@ -422,26 +320,28 @@ html, body {
 
   /* Botões */
   .btn-primary {
-    @apply bg-primary text-on-primary font-label text-label rounded-full px-lg h-12
+    @apply bg-primary font-label text-label rounded-full px-lg h-12
            transition-all duration-300 ease-out
            hover:bg-primary-dim hover:glow-primary active:scale-95;
+    color: var(--color-on-primary);
   }
   .btn-ghost {
-    @apply bg-transparent text-primary font-label text-label rounded-full px-md h-10
+    @apply bg-transparent font-label text-label rounded-full px-md h-10
            border border-primary/30
            transition-all duration-300 ease-out
            hover:bg-glass-mid hover:border-primary/60;
+    color: var(--color-primary);
   }
   .btn-gold {
     @apply bg-gold font-label text-label rounded-full px-lg h-12
            transition-all duration-300 ease-out
            hover:bg-gold-dim hover:glow-gold active:scale-95;
-    color: #0A0608;
+    color: #5B2E3E;
   }
 
   /* Input */
   .input {
-    @apply w-full bg-glass-low border border-white/20 rounded-lg px-md py-3
+    @apply w-full bg-glass-low border border-ori-border/40 rounded-lg px-md py-3
            text-on-surface text-body-md placeholder:text-on-surface-muted
            focus:outline-none focus:border-primary focus:border-opacity-60 focus:bg-glass-mid
            transition-all duration-200;
@@ -450,7 +350,7 @@ html, body {
   /* Badge */
   .badge {
     @apply inline-flex items-center gap-1 px-3 py-1 rounded-full
-           bg-glass-mid border border-white/10
+           bg-glass-mid border border-ori-border/20
            text-label text-on-surface-variant;
   }
   .badge-primary {
@@ -458,7 +358,7 @@ html, body {
   }
   .badge-gold {
     @apply badge bg-gold border-none;
-    color: #0A0608;
+    color: #5B2E3E;
   }
 
   /* Grain overlay texture */
@@ -479,8 +379,8 @@ html, body {
   /* Graph paper texture */
   .graph-paper {
     background-image:
-      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      linear-gradient(rgba(91,46,62,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,46,62,0.04) 1px, transparent 1px);
     background-size: 20px 20px;
   }
 }
