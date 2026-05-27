@@ -95,10 +95,15 @@ export default function CriarPage() {
   // Step 3: Universo → avança para Construção
   async function handleStep4Next() {
     if (wizard.presenteId) {
-      wizard.autosave({
-        config_universo: wizard.data.config_universo,
-        metadados_casal: wizard.data.metadados_casal,
-      })
+      try {
+        await wizard.autosave({
+          config_universo: wizard.data.config_universo,
+          metadados_casal: wizard.data.metadados_casal,
+        })
+      } catch (err) {
+        console.error('autosave falhou, continuando:', err)
+        // não bloquear navegação — autosave é best-effort
+      }
     }
     wizard.next()
   }
