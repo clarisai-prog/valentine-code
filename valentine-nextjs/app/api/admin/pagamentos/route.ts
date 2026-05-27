@@ -59,8 +59,11 @@ export const GET = withApi('admin.pagamentos.list', async (req, { log }) => {
     ? await db.from('plans').select('id, price_brl, interval').in('id', activePlanIds)
     : { data: [] }
 
-  const planPriceMap = new Map((activePlans ?? []).map((p) => [p.id, p.price_brl ?? 0]))
-  const mrr = (activeSubs ?? []).reduce((acc, s) => acc + (planPriceMap.get(s.plan_id) ?? 0), 0)
+  const mrr = (activePlans ?? []).reduce((acc, p) => {
+    const count = (activeSubs ?? []).filter((s) => s.plan_id === p.id).length
+    const monthly = p.interval === 'year' ? (p.price_brl ?? 0) / 12 : (p.price_brl ?? 0)
+    return acc + count * monthly
+  }, 0)
 
   log.info('admin.pagamentos.list', { count, mrr })
   return jsonOk({ data: rows, total: count ?? 0, page, limit, mrr })
