@@ -144,6 +144,7 @@ export default function DashboardPage() {
                         totalMusicas: presente.totalMusicas,
                         dataEntrega: presente.dataEntrega,
                         marcaZeroData: presente.marcaZeroData,
+                        pagamentoId: presente.pagamentoId,
                       }}
                       onRefresh={() => refresh()}
                     />

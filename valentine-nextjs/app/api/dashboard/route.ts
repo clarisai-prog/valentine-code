@@ -30,6 +30,7 @@ interface DashboardEntry {
   foto_capa: string | null
   total_fotos: number
   total_musicas: number
+  pagamento_id: string | null
 }
 
 export const GET = withApi('dashboard.read', async (_req, { log }) => {
@@ -68,15 +69,24 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
 
   const presenteIds = presenteRows.map((p) => p.id)
 
-  const propostas = await db
-    .from('propostas')
-    .select('presente_id, resposta')
-    .in('presente_id', presenteIds)
-    .eq('resposta', 'sim')
+  const [propostas, pagamentos] = await Promise.all([
+    db
+      .from('propostas')
+      .select('presente_id, resposta')
+      .in('presente_id', presenteIds)
+      .eq('resposta', 'sim'),
+    db
+      .from('pagamentos_presentes')
+      .select('id, presente_id')
+      .in('presente_id', presenteIds)
+      .eq('status', 'aprovado'),
+  ])
 
   if (propostas.error) throw propostas.error
+  if (pagamentos.error) throw pagamentos.error
 
   const acceptedSet = new Set(propostas.data!.map((a) => a.presente_id))
+  const pagamentoMap = new Map((pagamentos.data ?? []).map((p) => [p.presente_id, p.id]))
 
   const entries: Record<string, DashboardEntry> = {}
   for (const p of presenteRows) {
@@ -109,6 +119,7 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       foto_capa: fotos[0]?.url_storage ?? null,
       total_fotos: fotos.length,
       total_musicas: playlist.length,
+      pagamento_id: pagamentoMap.get(p.id) ?? null,
     }
   }
 

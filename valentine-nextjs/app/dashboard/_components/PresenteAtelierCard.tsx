@@ -33,6 +33,7 @@ interface PresenteCardData {
   totalMusicas: number
   dataEntrega: string | null
   marcaZeroData: string | null
+  pagamentoId: string | null
 }
 
 interface Props {
@@ -346,6 +347,18 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               <Share2 size={12} />
               Compartilhar
             </button>
+            {data.statusAtivo && data.pagamentoId && (
+              <a
+                href={`/comprovante/${data.pagamentoId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+                style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
+              >
+                <CreditCard size={12} />
+                Comprovante
+              </a>
+            )}
           </div>
         </div>
 

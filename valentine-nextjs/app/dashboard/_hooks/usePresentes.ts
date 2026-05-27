@@ -22,6 +22,7 @@ export interface PresenteSummary {
   totalMusicas: number
   marcaZeroData: string | null
   dataEntrega: string | null
+  pagamentoId: string | null
 }
 
 interface DashboardResponse {
@@ -48,6 +49,7 @@ interface DashboardResponse {
     foto_capa: string | null
     total_fotos: number
     total_musicas: number
+    pagamento_id: string | null
   }>
 }
 
@@ -90,6 +92,7 @@ export function usePresentes() {
         totalMusicas: entry.total_musicas ?? 0,
         marcaZeroData: entry.marco_zero_data ?? null,
         dataEntrega: entry.data_entrega ?? null,
+        pagamentoId: entry.pagamento_id ?? null,
       }))
       setPresentes(list)
       setError(null)
