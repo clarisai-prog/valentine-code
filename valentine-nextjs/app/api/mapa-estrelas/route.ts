@@ -114,8 +114,8 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
     }
   }
 
-  const appId = env.ASTRONOMY_API_APP_ID
-  const appSecret = env.ASTRONOMY_API_APP_SECRET
+  const appId = env.ASTRONOMY_APP_ID
+  const appSecret = env.ASTRONOMY_APP_SECRET
   if (!appId || !appSecret) {
     return NextResponse.json({ error: 'AstronomyAPI não configurada' }, { status: 500 })
   }

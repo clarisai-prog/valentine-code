@@ -56,8 +56,8 @@ const envSchema = z.object({
   OLLAMA_MODEL: z.string().default('gemma3:27b'),
 
   // Serviços premium
-  ASTRONOMY_API_APP_ID: z.string().optional(),
-  ASTRONOMY_API_APP_SECRET: z.string().optional(),
+  ASTRONOMY_APP_ID: z.string().optional(),
+  ASTRONOMY_APP_SECRET: z.string().optional(),
 
   // Cron jobs — obrigatório em produção para proteger endpoints automáticos
   CRON_SECRET: z.string().min(1).optional(),
