@@ -21,7 +21,26 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
 
   const { data: presente } = await db
     .from('presentes')
-    .select('*')
+    .select(`
+      id,
+      nome_destinatario,
+      nome_criador,
+      status_ativo,
+      primeiro_acesso_em,
+      config_universo,
+      textos_abertos,
+      metadados_casal,
+      carta_texto,
+      carta_final_texto,
+      carta_final_assinatura,
+      plano_tipo,
+      data_entrega,
+      marco_zero_data,
+      signo_destinatario,
+      mapa_estrelas_url,
+      playlist_url,
+      progresso_jogo
+    `)
     .eq('link_hash', body.link_hash)
     .maybeSingle()
 
@@ -31,7 +50,14 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     throw errors.forbidden('link_expirado')
   }
 
-  if (!presente.codigo_protecao || presente.codigo_protecao.toUpperCase() !== body.codigo.toUpperCase()) {
+  // Buscar campos sensíveis separadamente para validação interna
+  const { data: presenteAuth } = await db
+    .from('presentes')
+    .select('codigo_protecao, usuario_id')
+    .eq('id', presente.id)
+    .single()
+
+  if (!presenteAuth?.codigo_protecao || presenteAuth.codigo_protecao.toUpperCase() !== body.codigo.toUpperCase()) {
     throw errors.forbidden('codigo_incorreto')
   }
 
@@ -48,7 +74,7 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       const { data: profile } = await db
         .from('profiles')
         .select('email')
-        .eq('id', presente.usuario_id)
+        .eq('id', presenteAuth.usuario_id)
         .single()
 
       if (profile?.email) {
@@ -71,8 +97,29 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     db.from('respostas_pergunta').select('resposta').eq('presente_id', presente.id).maybeSingle(),
   ])
 
+  const safePresente = {
+    id: presente.id,
+    nome_destinatario: presente.nome_destinatario,
+    nome_criador: presente.nome_criador,
+    status_ativo: presente.status_ativo,
+    primeiro_acesso_em: presente.primeiro_acesso_em,
+    config_universo: presente.config_universo,
+    textos_abertos: presente.textos_abertos,
+    metadados_casal: presente.metadados_casal,
+    carta_texto: presente.carta_texto,
+    carta_final_texto: presente.carta_final_texto,
+    carta_final_assinatura: presente.carta_final_assinatura,
+    plano_tipo: presente.plano_tipo,
+    data_entrega: presente.data_entrega,
+    marco_zero_data: presente.marco_zero_data,
+    signo_destinatario: presente.signo_destinatario,
+    mapa_estrelas_url: presente.mapa_estrelas_url,
+    playlist_url: presente.playlist_url,
+    progresso_jogo: presente.progresso_jogo,
+  }
+
   return jsonOk({
-    presente,
+    presente: safePresente,
     fotos: fotosRes.data ?? [],
     playlist: playlistRes.data?.[0] ?? null,
     linha_tempo: linhaTempoRes.data ?? [],
