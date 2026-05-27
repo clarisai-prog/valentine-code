@@ -1,6 +1,6 @@
 import 'server-only'
-import { supabaseAdmin } from './supabase/admin'
-import type { Database } from './db-types'
+import { supabaseAdmin } from '../supabase/admin'
+import type { Database } from '../db-types'
 
 type PresenteRow = Database['public']['Tables']['presentes']['Row']
 type PresenteInsert = Database['public']['Tables']['presentes']['Insert']

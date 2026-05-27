@@ -1,5 +1,5 @@
-import { supabaseAdmin } from './supabase/admin'
-import type { Database } from './db-types'
+import { supabaseAdmin } from '../supabase/admin'
+import type { Database } from '../db-types'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
 

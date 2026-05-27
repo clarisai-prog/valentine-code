@@ -1,5 +1,5 @@
 import 'server-only'
-import { ApiError } from './errors'
+import { ApiError } from '../errors'
 import { enforceRateLimit } from './rateLimit'
 
 // Tipos extraídos para evitar importação estática que quebra edge runtime.
@@ -69,7 +69,7 @@ export async function enforceRateLimitDistributed(
     if (!success) {
       const resetInSec = Math.max(1, Math.ceil((reset - Date.now()) / 1000))
       // Importação inline para não poluir o módulo com dependência circular.
-      const { errors } = await import('./errors')
+      const { errors } = await import('../errors')
       throw errors.rateLimit(resetInSec)
     }
   } catch (err) {

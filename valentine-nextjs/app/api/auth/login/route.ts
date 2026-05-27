@@ -3,7 +3,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 export const runtime = 'nodejs'
 

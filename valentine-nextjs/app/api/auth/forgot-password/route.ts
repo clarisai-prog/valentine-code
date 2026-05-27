@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'

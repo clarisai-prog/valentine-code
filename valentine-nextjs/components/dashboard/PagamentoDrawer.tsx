@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Copy, Check, Timer, CreditCard } from 'lucide-react'
-import TildaIcon from './TildaIcon'
+import TildaIcon from '@/components/ui/TildaIcon'
 
 interface Props {
   presenteId: string

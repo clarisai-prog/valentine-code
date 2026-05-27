@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
-import { supabaseAdmin } from './supabase/admin'
-import { cacheTags } from './cacheTags'
-import type { Database } from './db-types'
+import { supabaseAdmin } from '../supabase/admin'
+import { cacheTags } from '../cacheTags'
+import type { Database } from '../db-types'
 
 export type PresenteDoc = Database['public']['Tables']['presentes']['Row'] & {
   fotos: Database['public']['Tables']['fotos']['Row'][]

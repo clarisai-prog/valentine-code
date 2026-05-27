@@ -8,7 +8,7 @@ import OriChatBubble from '@/components/wizard/OriChatBubble'
 import UserChatBubble from '@/components/wizard/UserChatBubble'
 import OriTypingIndicator from '@/components/wizard/OriTypingIndicator'
 import { TOTAL_STEPS, type WizardData, type MomentoTipo, type MomentoSubtipoPedido, type MomentoSubtipoData } from '@/hooks/useWizard'
-import type { ChatEstado } from '@/lib/wizardData'
+import type { ChatEstado } from '@/lib/presente/wizardData'
 
 interface Props {
   data: WizardData

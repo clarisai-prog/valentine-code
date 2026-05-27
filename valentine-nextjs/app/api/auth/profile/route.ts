@@ -1,10 +1,10 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
-import { getProfileById } from '@/lib/authRepository'
+import { requireUser } from '@/lib/auth/auth'
+import { getProfileById } from '@/lib/auth/authRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { profilePatchSchema } from '@/lib/validations'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 import { readJson } from '@/lib/http'
 import type { NextRequest } from 'next/server'
 

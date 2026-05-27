@@ -72,7 +72,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
   }
 }
 
-import { errors } from './errors'
+import { errors } from '../errors'
 
 // Atalho idiomático: bloqueia a rota e devolve 429 com Retry-After se exceder.
 export function enforceRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {

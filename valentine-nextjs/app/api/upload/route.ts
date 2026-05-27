@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 export const runtime = 'nodejs'
 // Limita explicitamente o body — protege quota de armazenamento e tempo de função.

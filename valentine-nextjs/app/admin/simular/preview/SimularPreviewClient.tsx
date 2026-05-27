@@ -1,12 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import TemplateRouter from '@/components/experiencia/templateRouter'
-import { experienciaDataToContext } from '@/components/experiencia/templates/context'
-import type { ExperienciaData } from '@/components/experiencia/types'
-
+import TemplateRouter from '@/components/presente/templateRouter'
+import { experienciaDataToContext } from '@/components/presente/templates/context'
 interface Props {
-  data: ExperienciaData
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any
   universoNome: string
 }
 

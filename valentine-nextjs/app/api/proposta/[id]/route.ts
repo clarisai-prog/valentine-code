@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 const body = z.object({
   resposta: z.enum(['sim', 'nao']),

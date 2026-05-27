@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { PLANO_NOMES, PLANO_PRECOS, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST } from '@/lib/presenteConfig'
+import { PLANO_NOMES, PLANO_PRECOS, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
 
 export const runtime = 'nodejs'
 

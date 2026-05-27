@@ -1,11 +1,11 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { getPresenteByHash } from '@/lib/presenteRepository'
+import { getPresenteByHash } from '@/lib/presente/presenteRepository'
 import { AcceptanceSchema } from '@/lib/projectSchema'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
-import { requireUser } from '@/lib/auth'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { requireUser } from '@/lib/auth/auth'
 
 export const runtime = 'nodejs'
 

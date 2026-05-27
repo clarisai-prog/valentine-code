@@ -1,7 +1,14 @@
 /**
- * experiencia-types.ts — Schema v2 gerado pela IA.
- * Separado dos tipos DB em components/experiencia/types.ts.
+ * Tipos do domínio presente.
+ *
+ * - PresenteRow / FotoRow / PlaylistItemRow: aliases das Row types do banco
+ * - ExperienciaData: schema v2 normalizado (usado pelo preview e editor)
  */
+import type { Database } from '../db-types'
+
+export type PresenteRow      = Database['public']['Tables']['presentes']['Row']
+export type FotoRow          = Database['public']['Tables']['fotos']['Row']
+export type PlaylistItemRow  = Database['public']['Tables']['playlist_items']['Row']
 
 export interface FotoItem {
   url:           string

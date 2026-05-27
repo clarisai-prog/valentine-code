@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import TypewriterText from '@/components/TypewriterText'
+import TypewriterText from '@/components/shared/TypewriterText'
 
 interface Props {
   message: string

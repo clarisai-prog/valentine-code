@@ -1,5 +1,5 @@
 import { withApi } from '@/lib/apiHandler'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser } from '@/lib/auth/auth'
 import { NextResponse } from 'next/server'
 
 export const runtime = 'nodejs'

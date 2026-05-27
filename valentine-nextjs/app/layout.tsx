@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Poppins, Playfair_Display, Dancing_Script } from 'next/font/google'
 import { Suspense } from 'react'
 import './globals.css'
-import NavBar from '@/components/NavBar'
-import CookieBanner from '@/components/CookieBanner'
+import NavBar from '@/components/layout/NavBar'
+import CookieBanner from '@/components/layout/CookieBanner'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',

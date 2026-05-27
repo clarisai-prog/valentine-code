@@ -1,14 +1,14 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { errors } from '@/lib/errors'
 import { createPixOrder, extractPixQrCode } from '@/lib/pagamento/pagbank'
 import {
   getPresenteById,
   createPagamentoPendente,
   JOGO_PRECOS,
-} from '@/lib/presenteRepository'
+} from '@/lib/presente/presenteRepository'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'

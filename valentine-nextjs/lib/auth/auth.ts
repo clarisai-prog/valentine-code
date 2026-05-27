@@ -1,8 +1,8 @@
 import 'server-only'
 import type { User } from '@supabase/supabase-js'
-import { supabaseServer } from './supabase/server'
-import { supabaseAdmin } from './supabase/admin'
-import { errors } from './errors'
+import { supabaseServer } from '../supabase/server'
+import { supabaseAdmin } from '../supabase/admin'
+import { errors } from '../errors'
 
 // getCurrentUser usa `auth.getUser()` que VALIDA o JWT contra o Supabase Auth Server.
 // Nunca use `getSession()` server-side — ele lê do cookie sem validar a assinatura,

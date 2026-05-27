@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { errors } from '@/lib/errors'
 import { getOrder, isOrderPaid } from '@/lib/pagamento/pagbank'
-import { getPagamentoByTransacao, getPresenteById } from '@/lib/presenteRepository'
+import { getPagamentoByTransacao, getPresenteById } from '@/lib/presente/presenteRepository'
 
 export const runtime = 'nodejs'
 

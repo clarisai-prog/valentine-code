@@ -1,5 +1,5 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'

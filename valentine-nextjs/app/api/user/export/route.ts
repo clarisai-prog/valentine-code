@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'

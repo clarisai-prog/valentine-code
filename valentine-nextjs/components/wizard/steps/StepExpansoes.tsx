@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/components/wizard/WizardShell'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
-import { ADDON_PRECOS, } from '@/lib/presenteConfig'
+import { ADDON_PRECOS, } from '@/lib/presente/presenteConfig'
 import { TOTAL_STEPS } from '@/hooks/useWizard'
 import type { WizardData } from '@/hooks/useWizard'
 

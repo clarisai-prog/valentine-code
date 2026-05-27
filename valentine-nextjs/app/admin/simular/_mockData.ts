@@ -1,5 +1,5 @@
 import type { UniversoId } from '@/lib/universos'
-import type { ExperienciaData, PresenteRow, FotoRow, PlaylistItemRow } from '@/components/experiencia/types'
+import type { PresenteRow, FotoRow, PlaylistItemRow } from '@/lib/presente/types'
 
 const BASE_PRESENTE: Omit<PresenteRow, 'config_universo' | 'metadados_casal'> = {
   id: 'preview-000000000000',
@@ -106,7 +106,7 @@ function foto(id: string, tipo: FotoRow['tipo'], ordem: number, legenda?: string
   }
 }
 
-export function gerarMockData(universoId: UniversoId): ExperienciaData {
+export function gerarMockData(universoId: UniversoId) {
   const presente: PresenteRow = {
     ...BASE_PRESENTE,
     config_universo: { universo_principal: universoId } as unknown as PresenteRow['config_universo'],

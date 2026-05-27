@@ -2,9 +2,9 @@ import { z } from 'zod'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE5MensagemRecebida } from '@/lib/email'
+import { sendE5MensagemRecebida } from '@/lib/infra/email'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 const Schema = z.object({
   presente_id: z.string().uuid(),

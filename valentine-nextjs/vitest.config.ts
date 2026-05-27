@@ -5,10 +5,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['lib/**/*.test.ts', 'components/**/*.test.ts', 'components/**/*.test.tsx'],
+    include: ['__tests__/**/*.test.ts', '__tests__/**/*.test.tsx', 'components/**/*.test.ts', 'components/**/*.test.tsx'],
     coverage: {
       reporter: ['text', 'json', 'html'],
-      exclude: ['node_modules/', 'tests/', '__tests__/'],
+      exclude: ['node_modules/', 'tests/'],
     },
   },
   resolve: {

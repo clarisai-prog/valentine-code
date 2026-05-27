@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import TildaIcon from './TildaIcon'
+import TildaIcon from '@/components/ui/TildaIcon'
 import { ArrowRight, Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Pencil, Share2, ImageIcon, Music } from 'lucide-react'
 
-export default function EmptyStateV2() {
+export default function EmptyState() {
   return (
     <div className="flex flex-col gap-6">
       {/* ── Empty State Principal ── */}

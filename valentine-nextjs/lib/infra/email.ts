@@ -1,6 +1,6 @@
 import 'server-only'
 import { Resend } from 'resend'
-import { env } from './env'
+import { env } from '../env'
 
 const FROM = 'Ori <ori@souori.com>'
 const BASE_URL = env.NEXT_PUBLIC_BASE_URL

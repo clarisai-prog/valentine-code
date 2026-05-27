@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validarArquivo, compressImage } from './imageUtils'
+import { validarArquivo, compressImage } from '@/lib/infra/imageUtils'
 
 describe('validarArquivo', () => {
   it('aceita JPEG válido', async () => {

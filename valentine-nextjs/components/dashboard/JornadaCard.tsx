@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import TildaIcon from './TildaIcon'
+import TildaIcon from '@/components/ui/TildaIcon'
 import { ArrowRight, Sparkles, CreditCard, Share2, MapPin } from 'lucide-react'
 
 interface Phase {

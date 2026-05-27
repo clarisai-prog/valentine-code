@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { errors } from '@/lib/errors'
 import { createPixOrder, createCardOrder, extractPixQrCode } from '@/lib/pagamento/pagbankClient'
 import {
@@ -9,10 +9,10 @@ import {
   createPagamentoPendente,
   updatePresente,
   PLANO_PRECOS,
-} from '@/lib/presenteRepository'
-import { PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presenteConfig'
+} from '@/lib/presente/presenteRepository'
+import { PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { env } from '@/lib/env'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 export const runtime = 'nodejs'
 

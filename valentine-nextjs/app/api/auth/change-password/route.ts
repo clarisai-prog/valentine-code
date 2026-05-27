@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const runtime = 'nodejs'
 

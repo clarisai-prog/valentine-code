@@ -7,7 +7,7 @@ import {
   PLANO_PERMANENTE,
   ADDON_PRECOS,
   PLANO_INCLUI_ADDONS,
-} from './presenteConfig'
+} from '@/lib/presente/presenteConfig'
 
 describe('presenteConfig', () => {
   it('PLANO_PRECOS tem valores esperados', () => {

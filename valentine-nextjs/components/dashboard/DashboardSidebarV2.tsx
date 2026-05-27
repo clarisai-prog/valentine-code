@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/hooks/useAuth'
 import { User, LogOut, Menu, X } from 'lucide-react'
-import TildaIcon from './TildaIcon'
+import TildaIcon from '@/components/ui/TildaIcon'
 
 const LANDING_URL = 'https://www.espacoamori.com'
 

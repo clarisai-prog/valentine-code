@@ -1,6 +1,6 @@
 import 'server-only'
-import { supabaseAdmin } from './supabase/admin'
-import type { Json } from './db-types'
+import { supabaseAdmin } from '../supabase/admin'
+import type { Json } from '../db-types'
 
 export interface PlanRow {
   id: string

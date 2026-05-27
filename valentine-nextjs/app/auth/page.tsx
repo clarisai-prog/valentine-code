@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { safeNextPath } from '@/lib/safeRedirect'
-import TildaIcon from '@/components/dashboard/TildaIcon'
+import TildaIcon from '@/components/ui/TildaIcon'
 import { Check, Mail, KeyRound, Sparkles, ArrowRight } from 'lucide-react'
 
 type Mode = 'login' | 'register' | 'forgot'

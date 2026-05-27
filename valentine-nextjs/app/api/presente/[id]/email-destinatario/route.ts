@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
+import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE8LinkDestinatario } from '@/lib/email'
+import { sendE8LinkDestinatario } from '@/lib/infra/email'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 const Schema = z.object({
   email: z.string().email(),

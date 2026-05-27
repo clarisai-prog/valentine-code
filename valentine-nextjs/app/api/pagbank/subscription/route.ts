@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
-import { getUserPlanInfo, getActivePlans } from '@/lib/subscriptionRepository'
+import { requireUser } from '@/lib/auth/auth'
+import { getUserPlanInfo, getActivePlans } from '@/lib/pagamento/subscriptionRepository'
 
 export const runtime = 'nodejs'
 

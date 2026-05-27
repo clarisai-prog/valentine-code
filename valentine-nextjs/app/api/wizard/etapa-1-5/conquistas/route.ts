@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
-import { getPresenteById } from '@/lib/presenteRepository'
+import { requireUser } from '@/lib/auth/auth'
+import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 

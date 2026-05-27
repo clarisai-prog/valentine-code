@@ -1,7 +1,7 @@
 'use client'
 
-import TemplateRouter from '@/components/experiencia/templateRouter'
-import type { PresenteContext } from '@/components/experiencia/templates/context'
+import TemplateRouter from '@/components/presente/templateRouter'
+import type { PresenteContext } from '@/components/presente/templates/context'
 
 export default function ExperienciaPreviewClient({ ctx }: { ctx: PresenteContext }) {
   const callbacks = {

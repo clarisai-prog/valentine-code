@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE7RascunhoAbandonado } from '@/lib/email'
+import { sendE7RascunhoAbandonado } from '@/lib/infra/email'
 import { logger } from '@/lib/logger'
 import { requireCronAuth } from '@/lib/cronAuth'
 

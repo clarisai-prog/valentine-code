@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth/auth'
 import AdminNav from '@/components/admin/AdminNav'
 
 export const metadata: Metadata = { title: 'Admin — Valentine' }

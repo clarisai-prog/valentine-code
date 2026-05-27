@@ -1,16 +1,9 @@
 'use client'
 
-import { createBrowserClient } from '@supabase/ssr'
-import { compressImage, validarArquivo } from '@/lib/imageUtils'
+import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
+import { compressImage, validarArquivo } from '@/lib/infra/imageUtils'
 
 const BUCKET = 'fotos-presentes'
-
-function supabaseBrowser() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
 
 export type TipoFoto = 'capa' | 'galeria' | 'playlist'
 
@@ -20,7 +13,7 @@ interface UploadResult {
 }
 
 export function useUploadFoto(presenteId: string) {
-  const supabase = supabaseBrowser()
+  const supabase = createSupabaseBrowserClient()
 
   async function uploadFoto(
     file: File,

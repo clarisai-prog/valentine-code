@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { getClientIp } from '@/lib/http'
-import { enforceRateLimit } from '@/lib/rateLimit'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const maxDuration = 30
 

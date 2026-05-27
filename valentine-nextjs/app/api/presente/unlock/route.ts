@@ -3,8 +3,8 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/rateLimitRedis'
-import { sendE2DestinatarioAbriu } from '@/lib/email'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { sendE2DestinatarioAbriu } from '@/lib/infra/email'
 
 const Schema = z.object({
   link_hash: z.string().min(1).max(20),

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { WizardData, PlaylistConfig } from '@/hooks/useWizard'
-import { PLANO_LIMITE_PLAYLIST } from '@/lib/presenteConfig'
+import { PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
 
 interface Props {
   data: WizardData

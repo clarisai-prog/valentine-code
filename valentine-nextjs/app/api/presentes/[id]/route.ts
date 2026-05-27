@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
-import { requireUser } from '@/lib/auth'
-import { getPresenteById, updatePresente } from '@/lib/presenteRepository'
+import { requireUser } from '@/lib/auth/auth'
+import { getPresenteById, updatePresente } from '@/lib/presente/presenteRepository'
 import { errors } from '@/lib/errors'
 
 const PatchSchema = z.object({

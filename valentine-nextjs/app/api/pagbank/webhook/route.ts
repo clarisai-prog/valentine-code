@@ -7,10 +7,10 @@ import {
   activatePresente,
   getPresenteById,
   updatePresente,
-} from '@/lib/presenteRepository'
-import { PLANO_NOMES } from '@/lib/presenteConfig'
+} from '@/lib/presente/presenteRepository'
+import { PLANO_NOMES } from '@/lib/presente/presenteConfig'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE1ConfirmacaoPagamento } from '@/lib/email'
+import { sendE1ConfirmacaoPagamento } from '@/lib/infra/email'
 import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'

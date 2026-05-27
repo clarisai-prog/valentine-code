@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WizardData } from '@/hooks/useWizard'
-import { PLANO_LIMITE_FOTOS } from '@/lib/presenteConfig'
+import { PLANO_LIMITE_FOTOS } from '@/lib/presente/presenteConfig'
 
 interface Props {
   data: WizardData

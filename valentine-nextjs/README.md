@@ -15,33 +15,170 @@ Plataforma para criar experiências românticas personalizadas e compartilhávei
 
 ```
 valentine-nextjs/
-├── app/                 # rotas (App Router)
-│   ├── api/             # route handlers — todas usam withApi()
-│   ├── auth/            # login/registro
-│   ├── create/          # wizard 6 etapas
-│   ├── dashboard/       # painel do criador
-│   ├── p/[slug]/        # experiência pública
-│   ├── robots.ts
-│   └── sitemap.ts
-├── components/          # client components
-├── hooks/               # hooks reutilizáveis
+│
+├── app/                          # Next.js App Router
+│   ├── api/                      # Route handlers — todas usam withApi()
+│   │   ├── auth/                 # login, registro, logout, perfil, senha, export
+│   │   ├── admin/                # dashboard, projetos, usuários, pagamentos
+│   │   ├── presentes/            # CRUD de presentes e fotos
+│   │   ├── presente/             # teaser público, unlock, e-mail destinatário
+│   │   ├── wizard/etapa-1-5/     # persistência de cada etapa do wizard
+│   │   ├── pagbank/              # checkout, webhook, assinatura, add-ons
+│   │   ├── crons/                # jobs automáticos (aniversário, expiração, rascunhos)
+│   │   ├── jogo/                 # estado e progresso do mini-game
+│   │   └── [outros]              # upload, mapa-estrelas, analytics, saúde, mensagens
+│   ├── admin/                    # páginas admin (protegidas por requireAdmin)
+│   │   ├── configuracoes/        # configurações gerais
+│   │   ├── pagamentos/           # listagem de pagamentos
+│   │   ├── projetos/[id]/        # detalhe de projeto
+│   │   ├── simular/              # simulador de universos com dados fictícios
+│   │   │   └── preview/          # tela de preview do simulador
+│   │   └── usuarios/[id]/        # detalhe de usuário
+│   ├── auth/                     # login, callback OAuth, redefinir senha
+│   ├── criar/                    # wizard de criação (7 etapas)
+│   ├── dashboard/                # painel do criador
+│   ├── experiencia/preview/      # simulador interno da experiência (dev only)
+│   ├── p/[slug]/                 # experiência pública do destinatário
+│   ├── privacy/ + terms/         # páginas legais
+│   ├── layout.tsx                # root layout (NavBar + CookieBanner)
+│   ├── error.tsx + global-error.tsx
+│   ├── robots.ts + sitemap.ts
+│   └── loading.tsx + not-found.tsx
+│
+├── components/
+│   ├── admin/                    # AdminNav, AdminProjectActions
+│   ├── dashboard/                # cards, drawers, sidebar, empty state, header
+│   │   ├── AccountSettings.tsx
+│   │   ├── DashboardHeader.tsx
+│   │   ├── DashboardSidebarV2.tsx
+│   │   ├── EmptyState.tsx
+│   │   ├── JornadaCard.tsx
+│   │   ├── PagamentoDrawer.tsx
+│   │   ├── PersonalizarDrawer.tsx
+│   │   ├── PresenteAtelierCard.tsx
+│   │   ├── PresenteCard.tsx
+│   │   ├── PreviewEntregavelModal.tsx
+│   │   ├── ShareSheet.tsx
+│   │   └── StatCard.tsx
+│   ├── layout/                   # NavBar, CookieBanner, Toast
+│   ├── presente/                 # templates da experiência do destinatário
+│   │   ├── TelaDesbloqueioPage.tsx   # TODO: tela de desbloqueio
+│   │   ├── templateRouter.tsx        # TODO: roteamento por universo
+│   │   └── templates/
+│   │       └── context.tsx           # PresenteContext, TemplateCallbacks, experienciaDataToContext
+│   ├── shared/                   # TypewriterText, UniversoProvider
+│   ├── ui/                       # primitivos: Button, Card, Badge, TildaIcon, Polaroid…
+│   └── wizard/
+│       ├── steps/                # StepAbertura → StepCheckout (11 steps + PreviewVivo)
+│       └── [shell e Ori]         # WizardShell, OriChatBubble, OriPanel…
+│
+├── hooks/
+│   ├── useAuth.ts
+│   ├── useAstrologia.ts
+│   ├── useConversationFlow.ts
+│   ├── useOriReacoes.ts
+│   ├── usePresentes.ts
+│   ├── usePresenteEdit.ts
+│   ├── useProfile.ts
+│   ├── useUpload.ts
+│   ├── useUploadFoto.ts
+│   └── useWizard.ts
+│
 ├── lib/
-│   ├── supabase/        # admin (service_role) + server (cookies-aware)
-│   ├── auth.ts          # getCurrentUser / requireUser (getUser validado)
-│   ├── apiHandler.ts    # wrapper withApi: logger + tracing + error mapping
-│   ├── apiClient.ts     # fetch do browser: retry, timeout, envelope de erro
-│   ├── env.ts           # validação Zod do process.env
-│   ├── errors.ts        # ApiError tipada
-│   ├── logger.ts        # JSON estruturado em prod
-│   ├── rateLimit.ts     # sliding window em memória
-│   ├── projectSchema.ts # schemas Zod estritos (discriminated union por tipo)
-│   └── ...
-├── middleware.ts        # refresh automático de sessão Supabase
-├── instrumentation.ts   # hook Sentry/OTel (placeholder)
-└── supabase/migrations/
-    ├── 001_init.sql
-    └── 002_hardening.sql
+│   ├── supabase/
+│   │   ├── admin.ts              # service_role — singleton cacheado, server-only
+│   │   ├── server.ts             # anon key — per-request, cookies SSR
+│   │   └── browser.ts            # anon key — singleton browser (NEXT_PUBLIC_*)
+│   ├── auth/
+│   │   ├── auth.ts               # getCurrentUser / requireUser / requireAdmin
+│   │   └── authRepository.ts     # upsert e leitura de perfis
+│   ├── presente/
+│   │   ├── presenteRepository.ts # CRUD de presentes e pagamentos
+│   │   ├── presenteConfig.ts     # preços, limites por plano, add-ons
+│   │   ├── getPresente.ts        # leitura com cache por tag
+│   │   ├── wizardData.ts         # tipos e schema WizardData
+│   │   ├── types.ts              # ExperienciaData, PresenteRow, FotoRow, PlaylistItemRow
+│   │   ├── mock.ts               # mockExperiencia para preview/dev
+│   │   ├── contador.ts           # textos do contador regressivo
+│   │   └── modoDestino.ts        # lógica do modo destino
+│   ├── pagamento/
+│   │   ├── pagbank.ts            # integração PagBank (ordens, pix)
+│   │   ├── pagbankClient.ts      # client HTTP PagBank
+│   │   └── subscriptionRepository.ts # planos e assinaturas
+│   ├── infra/
+│   │   ├── rateLimit.ts          # sliding window em memória
+│   │   ├── rateLimitRedis.ts     # distribuído via Upstash (fallback in-memory)
+│   │   ├── email.ts              # templates e envio via Resend
+│   │   ├── imageUtils.ts         # validação e compressão de imagens
+│   │   ├── fotoUrl.ts            # helper de URL pública do Storage
+│   │   ├── dateCalculations.ts   # cálculos de datas e contadores
+│   │   └── utils.ts              # cn() — utilitário de classes Tailwind
+│   ├── universos/
+│   │   ├── index.ts              # UNIVERSOS[], getUniverso(), ConfigUniverso
+│   │   └── astrologia.ts         # calcularSigno(), InfoSigno
+│   ├── ori/
+│   │   └── oriReacoes.ts         # mapa de reações do mascote Ori por etapa
+│   ├── prompts/
+│   │   └── carta.ts              # prompt de IA para sugestão de carta
+│   ├── apiHandler.ts             # withApi(): logger + tracing + error mapping
+│   ├── apiClient.ts              # fetch browser: retry, timeout, envelope de erro
+│   ├── env.ts                    # validação Zod do process.env no boot
+│   ├── errors.ts                 # ApiError tipada + factory errors.*
+│   ├── logger.ts                 # JSON estruturado em prod, pretty em dev
+│   ├── db-types.ts               # tipos gerados do schema Supabase
+│   ├── brand.ts                  # tokens de marca (cores, fontes, sombras)
+│   ├── cacheTags.ts              # tags para revalidação por slug/user
+│   ├── cronAuth.ts               # validação do CRON_SECRET
+│   ├── projectSchema.ts          # schemas Zod para projetos (discriminated union)
+│   ├── validations.ts            # schemas Zod compartilhados
+│   ├── safeRedirect.ts           # bloqueia open redirect no ?next=
+│   ├── slug.ts                   # geração de slugs
+│   └── http.ts                   # getClientIp()
+│
+├── __tests__/
+│   └── lib/                      # testes unitários (Vitest + jsdom)
+│       ├── astrologia.test.ts
+│       ├── imageUtils.test.ts
+│       └── presenteConfig.test.ts
+│
+├── tests/
+│   ├── e2e/                      # testes E2E (Playwright)
+│   │   ├── auth.spec.ts
+│   │   ├── create.spec.ts
+│   │   ├── experience.spec.ts
+│   │   └── smoke.spec.ts
+│   └── fixtures/
+│       └── auth.fixture.ts
+│
+├── scripts/                      # scripts CLI (setup PagBank, seed, migrate)
+│
+├── supabase/                     # Supabase CLI — NÃO confundir com lib/supabase/
+│   └── migrations/               # 10 migrações SQL em ordem (001 → 010)
+│       ├── 001_init.sql
+│       ├── 002_hardening.sql
+│       ├── 003_pagbank.sql
+│       ├── 004_new_sections.sql
+│       ├── 005_admin.sql
+│       ├── 006_amori_schema.sql
+│       ├── 007_amori_plans.sql
+│       ├── 008_indexes.sql
+│       ├── 009_wizard_v2.sql
+│       └── 010_wizard_v2_colunas.sql
+│
+├── middleware.ts                 # refresh automático de sessão + proteção de rotas
+├── instrumentation.ts            # hook Sentry/OTel (Node)
+├── instrumentation-client.ts     # hook Sentry/OTel (browser)
+├── sentry.server.config.ts       # config Sentry lado servidor
+├── sentry.edge.config.ts         # config Sentry edge
+├── next.config.ts                # CSP, security headers, image domains
+├── tailwind.config.ts            # tokens de design sincronizados com brand.ts
+├── vitest.config.ts              # unit tests em __tests__/
+└── playwright.config.ts          # E2E em tests/e2e/
 ```
+
+> **`supabase/` vs `lib/supabase/`**: a pasta `supabase/` na raiz pertence ao
+> Supabase CLI e contém migrations e `config.toml`. A pasta `lib/supabase/`
+> contém os clientes TypeScript (`admin`, `server`, `browser`) usados pela aplicação.
 
 ## Setup
 
@@ -52,7 +189,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 002`.
+Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 010`.
 
 ## Scripts
 
@@ -74,6 +211,8 @@ Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 002`.
 | `SUPABASE_ANON_KEY`         | ✅          | servidor (cookies)     |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅          | servidor (admin only)  |
 | `SUPABASE_STORAGE_BUCKET`   | (default `media`) | upload route     |
+| `NEXT_PUBLIC_SUPABASE_URL`  | ✅          | browser client         |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅      | browser client         |
 | `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG  |
 | `SENTRY_DSN`                | opcional    | observabilidade        |
 | `LOG_LEVEL`                 | opcional    | `info` em prod         |
@@ -86,6 +225,8 @@ Validação Zod é executada no boot — chave faltando dispara erro fatal em to
   `auth.getUser()` (que valida o JWT contra o Auth Server). Nunca usa `getSession()`.
 - **Service role**: isolado em `lib/supabase/admin.ts` com `import 'server-only'`.
   Não há nenhuma rota que devolva conteúdo desse cliente para o browser.
+- **Browser client**: centralizado em `lib/supabase/browser.ts` — singleton com
+  `NEXT_PUBLIC_*`; todos os hooks importam daqui.
 - **RLS**: ligado em todas as tabelas. Endpoints públicos (analytics, acceptance,
   loved-songs, quiz-responses) usam service_role com validação manual de
   publicação — policies anônimas existem como defense in depth.
@@ -107,8 +248,8 @@ Validação Zod é executada no boot — chave faltando dispara erro fatal em to
   `status`, `latencyMs`.
 - O `requestId` é devolvido no header `x-request-id` e propagado em erros do
   cliente para facilitar suporte.
-- `instrumentation.ts` está pronto para Sentry — basta `npm i @sentry/nextjs` e
-  descomentar o bloco quando o DSN for definido.
+- `sentry.server.config.ts` e `sentry.edge.config.ts` prontos — basta
+  `npm i @sentry/nextjs` e definir `SENTRY_DSN`.
 
 ## Deploy
 
@@ -143,17 +284,30 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
 - [ ] Sentry/OTel habilitados — placeholder pronto
 - [ ] CAPTCHA em login/registro — adicione hCaptcha quando o volume justificar
+- [ ] Templates da experiência — `components/presente/` marcados como TODO
 
 ## Migrações
 
 ```bash
-# 001: schema inicial (idempotente)
-# 002: hardening — triggers updated_at, constraints, índices, RLS de eventos,
-#       bucket de storage + policies
+# 001: schema inicial
+# 002: hardening — triggers updated_at, constraints, índices, RLS, bucket de storage
+# 003: tabelas de pagamento PagBank
+# 004: novas sections de conteúdo
+# 005: tabelas e roles de admin
+# 006: schema principal AmOri (presentes, fotos, playlist, linha_tempo, conquistas)
+# 007: planos e assinaturas
+# 008: índices de performance
+# 009: campos wizard v2
+# 010: colunas adicionais wizard v2
 ```
 
-Cole o conteúdo de cada arquivo no SQL editor do Supabase ou use o CLI
-oficial (`supabase migration up` se você mantém o link do projeto local).
+Use o CLI do Supabase para aplicar todas de uma vez:
+
+```bash
+supabase db push
+```
+
+Ou cole cada arquivo em ordem no SQL Editor do Supabase Studio.
 
 ## Licença
 
