@@ -2,8 +2,13 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
+import { getClientIp } from '@/lib/http'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
-export const GET = withApi('presente:teaser', async (_req: NextRequest, ctx) => {
+export const GET = withApi('presente:teaser', async (req: NextRequest, ctx) => {
+  const ip = getClientIp(req)
+  enforceRateLimit(`teaser:${ip}`, 20, 60 * 1000)
+
   const { hash } = ctx.params as { hash: string }
 
   const { data: presente } = await supabaseAdmin()

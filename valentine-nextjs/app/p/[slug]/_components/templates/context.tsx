@@ -34,8 +34,31 @@ export interface TemplateCallbacks {
   onResponderPergunta: (resposta: string) => Promise<void>
 }
 
+function isExperienciaData(raw: unknown): raw is ExperienciaData {
+  if (!raw || typeof raw !== 'object') return false
+  const d = raw as Record<string, unknown>
+  return (
+    typeof (d as Record<string, unknown>).criador === 'object' &&
+    typeof (d as Record<string, unknown>).destinatario === 'object' &&
+    typeof (d as Record<string, unknown>).universo === 'object' &&
+    typeof (d as Record<string, unknown>).historia === 'object' &&
+    typeof (d as Record<string, unknown>).carta === 'object' &&
+    typeof (d as Record<string, unknown>).cartaFinal === 'object' &&
+    typeof (d as Record<string, unknown>).galeria === 'object' &&
+    typeof (d as Record<string, unknown>).playlist === 'object' &&
+    typeof (d as Record<string, unknown>).flipCards === 'object' &&
+    typeof (d as Record<string, unknown>).linhaTempo === 'object' &&
+    typeof (d as Record<string, unknown>).conquistas === 'object' &&
+    typeof (d as Record<string, unknown>).extras === 'object' &&
+    typeof (d as Record<string, unknown>).meta === 'object'
+  )
+}
+
 export function experienciaDataToContext(raw: unknown): PresenteContext {
-  const data = raw as ExperienciaData
+  if (!isExperienciaData(raw)) {
+    throw new Error('ExperienciaData: shape inesperado recebido da API')
+  }
+  const data = raw
   return {
     criador:      { nome: data.criador.nome, nascDiaMes: null },
     destinatario: { nome: data.destinatario.nome, apelido: data.destinatario.apelido ?? null },
