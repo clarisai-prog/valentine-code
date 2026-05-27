@@ -54,6 +54,7 @@ const envSchema = z.object({
   // Ollama Cloud (sugestão de carta por IA)
   OLLAMA_API_KEY: z.string().optional(),
   OLLAMA_MODEL: z.string().default('gemma3:27b'),
+  OLLAMA_BASE_URL: z.string().url().default('https://ollama.com/api/chat'),
 
   // Serviços premium
   ASTRONOMY_APP_ID: z.string().optional(),

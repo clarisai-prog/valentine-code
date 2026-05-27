@@ -4,6 +4,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { errors } from '@/lib/errors'
+import { env } from '@/lib/env'
 
 const Schema = z.object({
   presente_id: z.string().uuid(),
@@ -46,7 +47,7 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
   const model = process.env.OLLAMA_MODEL ?? 'gemma3:27b'
 
   try {
-    const res = await fetch('https://ollama.com/api/chat', {
+    const res = await fetch(env.OLLAMA_BASE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
       body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], stream: false }),
