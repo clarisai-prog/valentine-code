@@ -27,18 +27,6 @@ compartilha o link e acessa configurações de conta.
 | `_hooks/usePresentes.ts` | Busca e atualiza lista de presentes do usuário via API | 🟢 |
 | `_hooks/usePresenteEdit.ts` | Edição de presente já publicado | 🟢 |
 
-> ⚠ **Notas sobre a tabela acima:**
-> - `page.tsx` foi descrito no conteúdo original como "Server Component" — está **errado**.
->   É `'use client'`: usa `useAuth`, `useRouter`, `useState`, `useEffect`. A autenticação
->   é verificada no lado cliente com redirect via `router.replace('/auth?next=/dashboard')`.
-> - `_hooks/useProfile.ts` foi listado no conteúdo original como hook local do dashboard —
->   **não existe** em `app/dashboard/_hooks/`. O `useProfile` fica em `hooks/useProfile.ts`
->   (global) e é importado diretamente por `AccountSettings.tsx` via `@/hooks/useProfile`.
-> - `DashboardHeader`, `PresenteCard`, `StatCard`, `EmptyState` e `PreviewEntregavelModal`
->   existem como arquivos mas **não são importados** pelo `page.tsx` atual nem por
->   `PresenteAtelierCard`. Podem ser legados ou reservados para uso futuro.
-> - O estado vazio quando `presentes.length === 0` é exibido por `JornadaCard`, não por `EmptyState`.
-
 ## Depende de
 - `lib/presente/presenteRepository.ts` — CRUD de presentes
 - `lib/presente/presenteConfig.ts` — limites por plano
@@ -47,10 +35,6 @@ compartilha o link e acessa configurações de conta.
 - `hooks/useProfile.ts` — dados do perfil (consumido por `AccountSettings`)
 - `app/api/presentes/` — rotas de leitura e atualização
 - `app/api/pagbank/` — status de pagamento
-
-> ⚠ **Nota:** O conteúdo original listava `lib/auth/auth.ts — requireUser()` como dependência.
-> O dashboard não usa `requireUser()` — a proteção de rota é client-side via `useAuth` + redirect.
-> `lib/auth/auth.ts` existe mas é usado por rotas de API e middleware, não pelo dashboard diretamente.
 
 ## Fluxo interno
 1. `page.tsx` monta e chama `useAuth()` — se não autenticado, redireciona para `/auth`

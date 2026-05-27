@@ -4,11 +4,7 @@
 Fluxo guiado em 8 etapas (steps 0–7) onde o criador configura o presente personalizado.
 O Ori (mascote) acompanha cada etapa com mensagens e reações contextuais.
 
-> ⚠ **Nota:** O conteúdo original dizia "7 etapas", mas o fluxo real tem 8 steps (0–7).
-> Step 0 é a tela de boas-vindas (StepAbertura), não coleta dados — por isso às vezes é
-> contado separado. Os steps com dados reais são 1–7.
-
-## Status
+>## Status
 🟢 Funcional — todas as etapas persistem via API. PagBank integrado mas ainda em testes de sandbox.
 
 ## Arquivos desta pasta
@@ -37,16 +33,6 @@ O Ori (mascote) acompanha cada etapa com mensagens e reações contextuais.
 | `_components/steps/PreviewVivo.tsx` | Preview em tempo real enquanto preenche | 🟢 |
 | `_hooks/useWizard.ts` | Estado global do wizard — etapa atual, dados, rascunho em localStorage | 🟢 |
 
-> ⚠ **Notas sobre a tabela acima:**
-> - `page.tsx` é `'use client'`, não Server Component — não verifica sessão no servidor;
->   a autenticação é feita via middleware global do Next.js.
-> - `WizardShell` é o layout visual (wrapper UI), não o controlador de etapas.
->   Quem controla o step ativo e a navegação é `page.tsx` usando `useWizard`.
-> - `StepAbertura` (step 0) exibe tela de boas-vindas cinematográfica; NÃO coleta
->   nomes nem datas — apenas avança para o step 1.
-> - A ordem dos steps no conteúdo original estava incorreta (Universo como etapa 2,
->   Momento como etapa 4). A ordem real é: Abertura → Momento → História → Universo.
-
 ## Depende de
 - `lib/presente/wizardData.ts` — schema e tipos de cada etapa
 - `lib/universos/index.ts` — lista de universos disponíveis
@@ -66,10 +52,6 @@ O Ori (mascote) acompanha cada etapa com mensagens e reações contextuais.
 4. Steps 3–4 fazem autosave via API ao avançar
 5. `WizardShell` envolve steps 1–7 com o layout padrão (header, Ori panel, botões)
 6. Step 7 (Checkout) finaliza pagamento via PagBank → webhook confirma → redirect para `/dashboard`
-
-> ⚠ **Nota:** O conteúdo original descrevia o fluxo com `WizardShell` lendo `useWizard`
-> e controlando steps — isso não acontece. `WizardShell` é passivo (recebe props);
-> `page.tsx` é quem orquestra toda a navegação.
 
 ## O que falta
 - [ ] Integração PagBank em produção (webhook testado só em sandbox)
