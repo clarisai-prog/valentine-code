@@ -9,7 +9,7 @@ import type { WizardData } from '@/app/criar/_hooks/useWizard'
 interface Props {
   data: WizardData
   update: (patch: Partial<WizardData>) => void
-  onNext: () => void
+  onNext: () => void | Promise<void>
   onBack: () => void
   onSaveDraft?: () => void
   saving?: boolean

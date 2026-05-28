@@ -35,7 +35,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
 
   const checkoutPresente: CheckoutPresente = {
     id: presente.id,
-    plano_tipo: (presente.plano_tipo ?? 2) as 1 | 2 | 3,
+    plano_tipo: ([1, 2, 3].includes(presente.plano_tipo ?? 0) ? presente.plano_tipo : 2) as 1 | 2 | 3,
     addon_jogo: presente.addon_jogo ?? false,
     addon_ceu_estelar: presente.addon_ceu_estelar ?? false,
     addon_momento_final: presente.addon_momento_final ?? false,

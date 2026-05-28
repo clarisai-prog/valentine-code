@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Copy, Check, Timer } from 'lucide-react'
@@ -46,6 +46,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   const [orderData, setOrderData] = useState<OrderData | null>(null)
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const orderDataRef = useRef<OrderData | null>(null)
 
   useEffect(() => {
     if (!mpInitialized && process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY) {
@@ -53,6 +54,15 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       mpInitialized = true
     }
   }, [])
+
+  // Mantém ref sincronizada com state (para o polling não criar closure stale)
+  useEffect(() => { orderDataRef.current = orderData }, [orderData])
+
+  // Evita exibir nomes de placeholder gerados internamente
+  const destinatarioDisplay =
+    presente.nome_destinatario && !presente.nome_destinatario.startsWith('_')
+      ? presente.nome_destinatario
+      : 'você'
 
   // Preço
   const base = PLANO_PRECOS[presente.plano_tipo] ?? PLANO_PRECOS[2]
@@ -71,6 +81,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   const total = subtotal - (descontoAplicado ?? 0)
 
   // Sincroniza callbacks do Brick de cartão
+  // Nota: brickApiRef.current não pertence ao deps array (refs não são reativas)
   useEffect(() => {
     const api = brickApiRef?.current
     if (!api) return
@@ -82,10 +93,11 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         api.setVisible(false)
         return
       }
+      api.setVisible(false) // fecha o overlay em qualquer erro real
       setError(err.message ?? 'Erro no formulário de cartão')
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brickApiRef.current, customerEmail, metodo, cupomCodigo, descontoAplicado, presente.plano_tipo])
+  }, [customerEmail, metodo, cupomCodigo, descontoAplicado, presente.plano_tipo])
 
   // 3DS listener
   useEffect(() => {
@@ -97,16 +109,15 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
     return () => window.removeEventListener('message', handler)
   }, [challengeUrl])
 
-  // Polling de status
-  useEffect(() => {
-    if (!orderData) return
+  // Polling de status — usa orderDataRef para evitar closure stale e double-interval
+  const startPolling = useCallback((orderId: string) => {
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
-    if (terminal.includes(orderData.status)) return
-
     let tentativas = 0
     const EXPIRA_EM = metodo === 'pix' ? 360 : 120
     const timer = setInterval(async () => {
       tentativas++
+      const current = orderDataRef.current
+      if (!current) { clearInterval(timer); return }
       if (tentativas > EXPIRA_EM) {
         clearInterval(timer)
         if (metodo === 'pix') {
@@ -116,11 +127,11 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         return
       }
       try {
-        const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
+        const res = await fetch(`/api/mercadopago/order/${orderId}`)
         if (!res.ok) return
         const json = await res.json()
         const newStatus = json.paymentStatus ?? json.status
-        if (newStatus && newStatus !== orderData.status) {
+        if (newStatus && newStatus !== current.status) {
           setOrderData((prev) => prev ? { ...prev, status: newStatus } : null)
           if (['approved', 'processed', 'accredited'].includes(newStatus)) {
             clearInterval(timer)
@@ -135,8 +146,18 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         // ignora erros de rede no polling
       }
     }, 5000)
+    return timer
+  }, [metodo, router])
+
+  useEffect(() => {
+    if (!orderData) return
+    const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
+    if (terminal.includes(orderData.status)) return
+    const timer = startPolling(orderData.orderId)
     return () => clearInterval(timer)
-  }, [orderData, metodo, router])
+  // deps: orderId identifica unicamente uma order; status mudanças são lidas via ref
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderData?.orderId])
 
   async function aplicarCupom() {
     setCupomAplicadoMsg(null)
@@ -221,10 +242,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       if (json.challengeUrl && json.status === 'action_required') {
         setChallengeUrl(json.challengeUrl)
       }
-
-      if (['approved', 'processed', 'accredited'].includes(json.status)) {
-        router.push('/dashboard')
-      }
+      // Redirect ao aprovar é responsabilidade exclusiva do polling — evita double-push
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
     } finally {
@@ -259,7 +277,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
             Presente já ativo!
           </h2>
           <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
-            O presente para {presente.nome_destinatario} já foi ativado com sucesso.
+            O presente para {destinatarioDisplay} já foi ativado com sucesso.
           </p>
           <button
             onClick={() => router.push('/dashboard')}
@@ -291,7 +309,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           </svg>
         </a>
         <button
-          onClick={() => router.back()}
+          onClick={() => router.push('/criar')}
           className="text-sm px-3 py-1.5 rounded-full border transition hover:opacity-70"
           style={{ color: 'var(--wiz-muted)', borderColor: 'var(--wiz-border)' }}
         >
@@ -307,7 +325,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
               Finalizar compra
             </h1>
             <p className="text-sm mt-1" style={{ color: 'var(--wiz-muted)' }}>
-              Presente para {presente.nome_destinatario}
+              Presente para {destinatarioDisplay}
             </p>
           </div>
 

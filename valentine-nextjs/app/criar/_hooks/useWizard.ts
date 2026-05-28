@@ -106,7 +106,7 @@ export function useWizard() {
     if (!saved) return
     const { data: merged, step: savedStep, presenteId: pid } = migrateAndLoad(saved)
     setData(merged)
-    setStep(savedStep)
+    setStep(Math.min(savedStep, TOTAL_STEPS)) // clamp: drafts antigos podem ter step > TOTAL_STEPS
     setPresenteId(pid)
     setHasDraft(false)
   }

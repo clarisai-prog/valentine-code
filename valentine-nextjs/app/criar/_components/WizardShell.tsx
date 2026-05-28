@@ -11,7 +11,7 @@ interface Props {
   oriMessage?: string
   children: React.ReactNode
   onBack?: () => void
-  onNext?: () => void
+  onNext?: () => void | Promise<void>
   onSaveDraft?: () => void
   onPreview?: () => void
   nextLabel?: string
