@@ -123,8 +123,14 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
   const data = await res.json().catch(() => ({}))
 
   if (!res.ok) {
+    // Log detalhado para diagnóstico — o Mercado Pago retorna erros específicos no body
+    console.error('[mercadopago.createOrder] failed', {
+      status: res.status,
+      body: data,
+      requestBody: body,
+    })
     throw new MercadoPagoError(
-      data.message ?? `Mercado Pago retornou ${res.status}`,
+      data.message ?? data.error?.message ?? `Mercado Pago retornou ${res.status}`,
       res.status,
     )
   }

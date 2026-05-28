@@ -43,6 +43,12 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   // 3DS Challenge
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
 
+  // Card Payment Brick só monta no client (evita hidratação mismatch #418)
+  const [brickReady, setBrickReady] = useState(false)
+  useEffect(() => {
+    setBrickReady(true)
+  }, [])
+
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
 
   // Listener para 3DS Challenge
@@ -287,9 +293,9 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               </button>
             </div>
 
-            {/* Card Payment Brick — Mercado Pago */}
-            {metodo === 'cartao' && (
-              <div className="space-y-3">
+            {/* Card Payment Brick — Mercado Pago (só monta no client) */}
+            {metodo === 'cartao' && brickReady && (
+              <div className="space-y-3" suppressHydrationWarning>
                 <CardPayment
                   initialization={{ amount: total }}
                   onSubmit={async (formData) => {
