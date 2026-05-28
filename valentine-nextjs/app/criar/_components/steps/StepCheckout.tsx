@@ -32,11 +32,8 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   // Estado do pagamento criado
   const [orderData, setOrderData] = useState<{
     orderId: string
+    paymentId: string | null
     status: string
-    qrCode: string | null
-    qrCodeBase64: string | null
-    ticketUrl: string | null
-    challengeUrl: string | null
     total: number
     desconto: number
   } | null>(null)
@@ -192,17 +189,21 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
 
       setOrderData({
         orderId: json.orderId,
+        paymentId: json.paymentId ?? null,
         status: json.status,
-        qrCode: json.qrCode ?? null,
-        qrCodeBase64: json.qrCodeBase64 ?? null,
-        ticketUrl: json.ticketUrl ?? null,
-        challengeUrl: json.challengeUrl ?? null,
         total: json.total ?? total,
         desconto: json.desconto ?? (descontoAplicado ?? 0),
       })
 
-      // Fecha Brick modal após sucesso
-      brickApiRef.current?.setVisible(false)
+      if (metodo === 'pix' && json.paymentId) {
+        // Abre Status Screen Brick persistente fora do AnimatePresence
+        brickApiRef.current?.setMode('pix')
+        brickApiRef.current?.setPixPaymentId(json.paymentId)
+        brickApiRef.current?.setVisible(true)
+      } else {
+        // Fecha Brick modal após sucesso (cartão)
+        brickApiRef.current?.setVisible(false)
+      }
 
       // Se 3DS challenge for necessário, exibir iframe
       if (json.challengeUrl && json.status === 'action_required') {
@@ -212,13 +213,6 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
     } finally {
       setLoading(false)
-    }
-  }
-
-  function copiarPix() {
-    if (orderData?.qrCode) {
-      navigator.clipboard.writeText(orderData.qrCode)
-      alert('Código PIX copiado!')
     }
   }
 
@@ -395,58 +389,6 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
         {error && (
           <div className="rounded-xl p-3 text-sm" style={{ backgroundColor: 'rgba(239,68,68,0.08)', color: '#EF4444' }}>
             {error}
-          </div>
-        )}
-
-        {/* Resultado PIX */}
-        {orderData && metodo === 'pix' && pagamentoPendente && (
-          <div className="space-y-4">
-            <div className="rounded-2xl p-5 space-y-4" style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}>
-              <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
-                Escaneie o QR Code para pagar
-              </p>
-              {orderData.qrCodeBase64 ? (
-                <img
-                  src={`data:image/png;base64,${orderData.qrCodeBase64}`}
-                  alt="QR Code PIX"
-                  className="mx-auto rounded-xl"
-                  style={{ maxWidth: 220 }}
-                />
-              ) : orderData.ticketUrl ? (
-                <a
-                  href={orderData.ticketUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-center text-sm underline"
-                  style={{ color: 'var(--wiz-rose)' }}
-                >
-                  Clique aqui para visualizar o QR Code no Mercado Pago
-                </a>
-              ) : null}
-
-              <div className="space-y-2">
-                <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Ou copie o código PIX:</p>
-                <div className="flex gap-2">
-                  <input
-                    readOnly
-                    value={orderData.qrCode ?? ''}
-                    className="flex-1 rounded-xl px-3 py-2 text-xs border outline-none truncate"
-                    style={inputStyle}
-                  />
-                  <button
-                    onClick={copiarPix}
-                    className="px-3 py-2 rounded-xl text-xs border transition"
-                    style={{ borderColor: 'var(--wiz-rose)', color: 'var(--wiz-rose)' }}
-                  >
-                    Copiar
-                  </button>
-                </div>
-              </div>
-
-              <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)' }}>
-                Após o pagamento, seu presente será liberado automaticamente em até 2 minutos.
-              </p>
-            </div>
           </div>
         )}
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { CardPayment } from '@mercadopago/sdk-react'
+import { CardPayment, StatusScreen } from '@mercadopago/sdk-react'
 
 interface CardData {
   token?: string
@@ -16,6 +16,8 @@ interface CardData {
 export interface MpBrickApi {
   setAmount: (amount: number) => void
   setVisible: (visible: boolean) => void
+  setMode: (mode: 'cartao' | 'pix') => void
+  setPixPaymentId: (id: string) => void
   setOnSubmit: (fn: ((data: CardData) => Promise<void>) | null) => void
   setOnError: (fn: ((err: Error) => void) | null) => void
 }
@@ -27,6 +29,8 @@ interface Props {
 export default function MpBrickContainer({ apiRef }: Props) {
   const [visible, setVisible] = useState(false)
   const [amount, setAmount] = useState(0)
+  const [mode, setMode] = useState<'cartao' | 'pix'>('cartao')
+  const [pixPaymentId, setPixPaymentId] = useState('')
   const onSubmitRef = useRef<((data: CardData) => Promise<void>) | null>(null)
   const onErrorRef = useRef<((err: Error) => void) | null>(null)
   const [brickReady, setBrickReady] = useState(false)
@@ -42,6 +46,8 @@ export default function MpBrickContainer({ apiRef }: Props) {
     const api: MpBrickApi = {
       setAmount: (a) => setAmount(a),
       setVisible: (v) => setVisible(v),
+      setMode: (m) => setMode(m),
+      setPixPaymentId: (id) => setPixPaymentId(id),
       setOnSubmit: (fn) => { onSubmitRef.current = fn },
       setOnError: (fn) => { onErrorRef.current = fn },
     }
@@ -100,8 +106,8 @@ export default function MpBrickContainer({ apiRef }: Props) {
         paddingBottom: '4rem',
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          // Clica fora = fecha
+        if (e.target === e.currentTarget && mode === 'cartao') {
+          // Clica fora = fecha (apenas cartão; PIX não fecha clicando fora)
           onErrorRef.current?.(new Error('__CLOSE_BRICK__'))
         }
       }}
@@ -115,26 +121,39 @@ export default function MpBrickContainer({ apiRef }: Props) {
           padding: '1.5rem',
         }}
       >
-        <div className="flex justify-between items-center mb-4">
-          <p className="font-semibold text-sm" style={{ color: 'var(--wiz-text)' }}>
-            Cartão de crédito ou débito
-          </p>
-          <button
-            onClick={() => onErrorRef.current?.(new Error('__CLOSE_BRICK__'))}
-            className="text-lg leading-none"
-            style={{ color: 'var(--wiz-muted)' }}
-            aria-label="Fechar"
-          >
-            ×
-          </button>
-        </div>
-        <div suppressHydrationWarning>
-          <CardPayment
-            initialization={{ amount }}
-            onSubmit={handleSubmit}
-            onError={handleError}
-          />
-        </div>
+        {mode === 'cartao' && (
+          <>
+            <div className="flex justify-between items-center mb-4">
+              <p className="font-semibold text-sm" style={{ color: 'var(--wiz-text)' }}>
+                Cartão de crédito ou débito
+              </p>
+              <button
+                onClick={() => onErrorRef.current?.(new Error('__CLOSE_BRICK__'))}
+                className="text-lg leading-none"
+                style={{ color: 'var(--wiz-muted)' }}
+                aria-label="Fechar"
+              >
+                ×
+              </button>
+            </div>
+            <div suppressHydrationWarning>
+              <CardPayment
+                initialization={{ amount }}
+                onSubmit={handleSubmit}
+                onError={handleError}
+              />
+            </div>
+          </>
+        )}
+
+        {mode === 'pix' && pixPaymentId && (
+          <div suppressHydrationWarning>
+            <StatusScreen
+              initialization={{ paymentId: pixPaymentId }}
+              onError={handleError}
+            />
+          </div>
+        )}
       </div>
     </div>
   )
