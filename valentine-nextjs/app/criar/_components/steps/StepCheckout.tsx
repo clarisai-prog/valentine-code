@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
@@ -17,6 +17,14 @@ interface Props {
   saving?: boolean
 }
 
+declare global {
+  interface Window {
+    MercadoPago?: new (key: string, options?: { locale?: string }) => {
+      createCardToken: (params: Record<string, string>) => Promise<{ id: string }>
+    }
+  }
+}
+
 export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,6 +34,14 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   const [cupomAplicadoMsg, setCupomAplicadoMsg] = useState<string | null>(null)
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
+
+  // Cartão
+  const [cardNumber, setCardNumber] = useState('')
+  const [cardExpiry, setCardExpiry] = useState('')
+  const [cardCvv, setCardCvv] = useState('')
+  const [cardholderName, setCardholderName] = useState('')
+  const [cardCpf, setCardCpf] = useState('')
+  const [mpReady, setMpReady] = useState(false)
 
   // Estado do pagamento criado
   const [orderData, setOrderData] = useState<{
@@ -39,6 +55,21 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   } | null>(null)
 
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
+
+  // Carregar SDK Mercado Pago
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (window.MercadoPago) {
+      setMpReady(true)
+      return
+    }
+    if (document.getElementById('mercadopago-sdk')) return
+    const script = document.createElement('script')
+    script.id = 'mercadopago-sdk'
+    script.src = 'https://sdk.mercadopago.com/js/v2'
+    script.onload = () => setMpReady(true)
+    document.body.appendChild(script)
+  }, [])
 
   // ── Resumo ────────────────────────────────────────────────────────────────
   const base = PLANO_PRECOS[data.plano_tipo] ?? PLANO_PRECOS[2]
@@ -79,6 +110,27 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     }
   }
 
+  // ── Tokenizar cartão ──────────────────────────────────────────────────────
+  const tokenizarCartao = useCallback(async (): Promise<string> => {
+    const publicKey = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY
+    if (!publicKey || !window.MercadoPago) {
+      throw new Error('SDK do Mercado Pago não carregado')
+    }
+    const mp = new window.MercadoPago(publicKey, { locale: 'pt-BR' })
+
+    const [month, year] = cardExpiry.split('/')
+    const res = await mp.createCardToken({
+      cardNumber: cardNumber.replace(/\s/g, ''),
+      cardholderName: cardholderName.trim(),
+      cardExpirationMonth: month?.trim() ?? '',
+      cardExpirationYear: year?.trim() ?? '',
+      securityCode: cardCvv.trim(),
+      identificationType: 'CPF',
+      identificationNumber: cardCpf.replace(/\D/g, ''),
+    })
+    return res.id
+  }, [cardNumber, cardExpiry, cardCvv, cardholderName, cardCpf])
+
   // ── Pagamento ───────────────────────────────────────────────────────────
   async function iniciarPagamento() {
     if (!presenteId) return
@@ -86,6 +138,11 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     setError(null)
     setOrderData(null)
     try {
+      let cardToken: string | undefined
+      if (metodo === 'cartao') {
+        cardToken = await tokenizarCartao()
+      }
+
       const res = await fetch('/api/mercadopago/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,6 +156,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           cupomCodigo: cupomCodigo.trim() || undefined,
           customerName: customerName.trim() || undefined,
           customerEmail: customerEmail.trim() || undefined,
+          ...(cardToken ? { cardToken } : {}),
         }),
       })
       const json = await res.json()
@@ -129,6 +187,19 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
 
   const pagamentoPendente = orderData && ['pending', 'in_process'].includes(orderData.status)
   const pagamentoAprovado = orderData && orderData.status === 'approved'
+
+  const inputStyle = {
+    backgroundColor: 'var(--wiz-input-bg)',
+    borderColor: 'var(--wiz-border)',
+    color: 'var(--wiz-text)',
+  }
+
+  const cartaoValido =
+    cardNumber.replace(/\s/g, '').length >= 13 &&
+    /^\d{2}\/\d{2}$/.test(cardExpiry) &&
+    cardCvv.length >= 3 &&
+    cardholderName.trim().length > 0 &&
+    cardCpf.replace(/\D/g, '').length === 11
 
   return (
     <WizardShell
@@ -184,11 +255,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-            style={{
-              backgroundColor: 'var(--wiz-input-bg)',
-              borderColor: 'var(--wiz-border)',
-              color: 'var(--wiz-text)',
-            }}
+            style={inputStyle}
           />
           <input
             type="email"
@@ -196,11 +263,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
             className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-            style={{
-              backgroundColor: 'var(--wiz-input-bg)',
-              borderColor: 'var(--wiz-border)',
-              color: 'var(--wiz-text)',
-            }}
+            style={inputStyle}
           />
         </div>
 
@@ -234,10 +297,86 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
                 Cartão
               </button>
             </div>
+
+            {/* Form de cartão */}
             {metodo === 'cartao' && (
-              <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
-                Pagamento com cartão será habilitado em breve. Por enquanto, use PIX para finalizar sua compra.
-              </p>
+              <div className="space-y-3">
+                {!mpReady && (
+                  <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+                    Carregando formulário seguro...
+                  </p>
+                )}
+                <input
+                  type="text"
+                  placeholder="Número do cartão"
+                  value={cardNumber}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, '').slice(0, 19)
+                    const parts = v.match(/.{1,4}/g)
+                    setCardNumber(parts ? parts.join(' ') : v)
+                  }}
+                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+                  style={inputStyle}
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="MM/AA"
+                    value={cardExpiry}
+                    onChange={(e) => {
+                      let v = e.target.value.replace(/\D/g, '').slice(0, 4)
+                      if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2)
+                      setCardExpiry(v)
+                    }}
+                    className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="CVV"
+                    value={cardCvv}
+                    onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
+                    style={inputStyle}
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Nome no cartão"
+                  value={cardholderName}
+                  onChange={(e) => setCardholderName(e.target.value)}
+                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+                  style={inputStyle}
+                />
+                <input
+                  type="text"
+                  placeholder="CPF do titular"
+                  value={cardCpf}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, '').slice(0, 11)
+                    const parts = [
+                      v.slice(0, 3),
+                      v.slice(3, 6),
+                      v.slice(6, 9),
+                      v.slice(9, 11),
+                    ].filter(Boolean)
+                    if (parts.length > 3) {
+                      setCardCpf(`${parts[0]}.${parts[1]}.${parts[2]}-${parts[3]}`)
+                    } else if (parts.length > 2) {
+                      setCardCpf(`${parts[0]}.${parts[1]}.${parts[2]}`)
+                    } else if (parts.length > 1) {
+                      setCardCpf(`${parts[0]}.${parts[1]}`)
+                    } else {
+                      setCardCpf(parts[0] ?? '')
+                    }
+                  }}
+                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+                  style={inputStyle}
+                />
+                <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+                  Use os dados de teste do Mercado Pago (ex: Mastercard 5031 4332 1540 6351, nome APRO, CPF 12345678909)
+                </p>
+              </div>
             )}
           </div>
         )}
@@ -252,11 +391,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
                 value={cupomCodigo}
                 onChange={(e) => setCupomCodigo(e.target.value)}
                 className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
-                style={{
-                  backgroundColor: 'var(--wiz-input-bg)',
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-text)',
-                }}
+                style={inputStyle}
               />
               <button
                 onClick={aplicarCupom}
@@ -323,7 +458,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
                     readOnly
                     value={orderData.qrCode ?? ''}
                     className="flex-1 rounded-xl px-3 py-2 text-xs border outline-none truncate"
-                    style={{ backgroundColor: 'var(--wiz-input-bg)', borderColor: 'var(--wiz-border)', color: 'var(--wiz-text)' }}
+                    style={inputStyle}
                   />
                   <button
                     onClick={copiarPix}
@@ -353,7 +488,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           <motion.button
             whileTap={{ scale: 0.98 }}
             onClick={iniciarPagamento}
-            disabled={loading || !presenteId || metodo === 'cartao'}
+            disabled={loading || !presenteId || (metodo === 'cartao' && !cartaoValido)}
             className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
             style={{
               backgroundColor: 'var(--wiz-rose)',
