@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Copy, Check, Timer, CreditCard, Tag, History, FileText } from 'lucide-react'
+import { Copy, Check, Timer, CreditCard, Tag, History, FileText, Loader2 } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { PLANO_PRECOS } from '@/lib/presente/presenteConfig'
 import DashboardPagamentoHistorico from './DashboardPagamentoHistorico'
 import DashboardSolicitacaoModal from './DashboardSolicitacaoModal'
+import CardPaymentBrick, { type CardFormData } from './CardPaymentBrick'
 
 interface Props {
   presenteId: string
@@ -35,7 +36,10 @@ interface OrderData {
   total: number
 }
 
+const MP_PUBLIC_KEY = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? ''
+
 export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid, initialAprovado }: Props) {
+  const [metodo, setMetodo] = useState<'pix' | 'cartao'>('pix')
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [cupomCodigo, setCupomCodigo] = useState('')
@@ -85,7 +89,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       setError('Digite o nome completo')
       return
     }
-    if (!customerEmail.trim() || !customerEmail.includes('@')) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(customerEmail.trim())) {
       setError('Digite um e-mail válido')
       return
     }
@@ -125,32 +130,103 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     }
   }
 
-  // Polling de status
+  const handleCardPay = useCallback(async (cardData: CardFormData) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const body: Record<string, unknown> = {
+        presenteId,
+        planoTipo: planoTipo || 2,
+        metodo: 'cartao',
+        customerEmail: cardData.payer.email,
+        cardToken: cardData.token,
+        cardBrand: cardData.payment_method_id,
+        cardType: 'credit_card',
+        installments: cardData.installments,
+        payerEmail: cardData.payer.email,
+        payerIdentification: cardData.payer.identification,
+      }
+      if (cupom?.valido && cupom.cupom) {
+        body.cupomCodigo = cupom.cupom.codigo
+      }
+      const res = await fetch('/api/mercadopago/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao processar pagamento')
+
+      // Redirecionar para 3DS se necessário
+      if (json.challengeUrl) {
+        window.location.href = json.challengeUrl
+        return
+      }
+
+      if (['approved', 'processed', 'accredited'].includes(json.status)) {
+        setAprovado(true)
+        onPaid?.()
+        return
+      }
+
+      setOrderData({
+        orderId: json.orderId,
+        status: json.status,
+        qrCode: null,
+        qrCodeBase64: null,
+        ticketUrl: null,
+        total: json.total ?? valorFinal,
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
+    } finally {
+      setLoading(false)
+    }
+  }, [presenteId, planoTipo, cupom, valorFinal, onPaid])
+
+  const handleCardError = useCallback((err: { message: string }) => {
+    setError(err.message)
+  }, [])
+
+  // Polling de status (PIX e cartão em processamento)
   useEffect(() => {
     if (!orderData) return
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
     if (terminal.includes(orderData.status)) return
 
     let tentativas = 0
+    const EXPIRA_EM = metodo === 'pix' ? 360 : 120 // PIX: 30min | Cartão: 10min
     const timer = setInterval(async () => {
       tentativas++
-      if (tentativas > 60) { clearInterval(timer); return }
+      if (tentativas > EXPIRA_EM) {
+        clearInterval(timer)
+        if (metodo === 'pix') {
+          setError('PIX expirado. Gere um novo código.')
+          setOrderData(null)
+        }
+        return
+      }
       try {
         const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
         if (!res.ok) return
         const json = await res.json()
-        if (json.paymentStatus && json.paymentStatus !== orderData.status) {
-          setOrderData((prev) => prev ? { ...prev, status: json.paymentStatus } : null)
-          if (['approved', 'processed', 'accredited'].includes(json.paymentStatus)) {
+        const newStatus = json.paymentStatus ?? json.status
+        if (newStatus && newStatus !== orderData.status) {
+          setOrderData((prev) => prev ? { ...prev, status: newStatus } : null)
+          if (['approved', 'processed', 'accredited'].includes(newStatus)) {
             clearInterval(timer)
             setAprovado(true)
             onPaid?.()
+          } else if (['rejected', 'cancelled', 'failed'].includes(newStatus)) {
+            clearInterval(timer)
+            setError('Pagamento não aprovado. Tente novamente.')
+            setOrderData(null)
           }
         }
       } catch { /* ignora erros de rede no polling */ }
     }, 5000)
     return () => clearInterval(timer)
-  }, [orderData, onPaid])
+  }, [orderData, onPaid, metodo])
 
   function copiarPix() {
     if (!orderData?.qrCode) return
@@ -158,6 +234,12 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     setCopiado(true)
     setTimeout(() => setCopiado(false), 2000)
   }
+
+  const tituloHeader = aprovado
+    ? 'Presente ativo!'
+    : orderData
+      ? metodo === 'pix' ? 'Pagamento PIX' : 'Cartão em análise'
+      : 'Ativar presente'
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
@@ -175,7 +257,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
           <div className="flex items-center justify-between mb-2">
             <div>
               <h3 className="font-display font-bold" style={{ color: 'var(--wiz-text)' }}>
-                {aprovado ? 'Presente ativo!' : orderData ? 'Pagamento PIX' : 'Ativar presente'}
+                {tituloHeader}
               </h3>
               {!aprovado && (
                 <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
@@ -254,8 +336,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
               >
                 {tab === 'pagar' && (
                   <div className="flex flex-col gap-4">
-                    {/* ── PIX gerado ── */}
-                    {orderData && (
+                    {/* ── Resultado: PIX gerado ── */}
+                    {orderData && (orderData.qrCodeBase64 || orderData.qrCode || orderData.ticketUrl) && (
                       <div className="flex flex-col items-center gap-4">
                         {orderData.qrCodeBase64 ? (
                           <div className="bg-white rounded-2xl p-3">
@@ -279,17 +361,19 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           </a>
                         ) : null}
 
-                        <button
-                          onClick={copiarPix}
-                          className="inline-flex items-center gap-1.5 text-xs px-4 py-2 rounded-xl border transition"
-                          style={{
-                            borderColor: copiado ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                            color: copiado ? 'var(--wiz-rose)' : 'var(--wiz-muted)',
-                            backgroundColor: copiado ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
-                          }}
-                        >
-                          {copiado ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar código PIX</>}
-                        </button>
+                        {orderData.qrCode && (
+                          <button
+                            onClick={copiarPix}
+                            className="inline-flex items-center gap-1.5 text-xs px-4 py-2 rounded-xl border transition"
+                            style={{
+                              borderColor: copiado ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                              color: copiado ? 'var(--wiz-rose)' : 'var(--wiz-muted)',
+                              backgroundColor: copiado ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+                            }}
+                          >
+                            {copiado ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar código PIX</>}
+                          </button>
+                        )}
 
                         <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--wiz-muted)' }}>
                           <Timer size={12} />
@@ -298,14 +382,32 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                       </div>
                     )}
 
+                    {/* ── Resultado: Cartão em processamento ── */}
+                    {orderData && !orderData.qrCodeBase64 && !orderData.qrCode && !orderData.ticketUrl && (
+                      <div className="flex flex-col items-center gap-4 py-6">
+                        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--wiz-rose)' }} />
+                        <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
+                          Processando pagamento...
+                        </p>
+                        <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)' }}>
+                          Aguarde enquanto confirmamos com a operadora.
+                        </p>
+                      </div>
+                    )}
+
                     {/* ── Formulário ── */}
                     {!orderData && (
                       <div className="flex flex-col gap-4">
+                        {/* Banner */}
                         <div className="flex items-center gap-3 p-3 rounded-xl" style={{ backgroundColor: 'var(--wiz-rose-light)', border: '1px solid var(--wiz-rose)' }}>
                           <TildaIcon name="present" size={24} className="text-rose-400 flex-shrink-0" />
                           <div>
                             <p className="text-sm font-semibold" style={{ color: 'var(--wiz-rose-dark)' }}>Ativar presente</p>
-                            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Escaneie o QR code PIX para liberar a surpresa</p>
+                            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+                              {metodo === 'pix'
+                                ? 'Escaneie o QR code PIX para liberar a surpresa'
+                                : 'Pague com cartão de crédito em até 12x'}
+                            </p>
                           </div>
                         </div>
 
@@ -366,66 +468,112 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           </p>
                         )}
 
-                        <label className="flex flex-col gap-1">
-                          <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Nome completo</span>
-                          <input
-                            type="text"
-                            placeholder="Como consta no CPF"
-                            value={customerName}
-                            onChange={(e) => { setCustomerName(e.target.value); setError(null) }}
-                            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
-                            style={{
-                              backgroundColor: 'var(--wiz-input-bg)',
-                              borderColor: 'var(--wiz-border)',
-                              color: 'var(--wiz-text)',
-                            }}
-                            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-                          />
-                        </label>
+                        {/* Toggle PIX / Cartão */}
+                        <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--wiz-border)' }}>
+                          {(['pix', 'cartao'] as const).map((m) => (
+                            <button
+                              key={m}
+                              onClick={() => { setMetodo(m); setError(null) }}
+                              className="flex-1 py-2.5 text-sm font-medium transition-colors"
+                              style={{
+                                backgroundColor: metodo === m ? 'var(--wiz-rose)' : 'var(--wiz-input-bg)',
+                                color: metodo === m ? '#fff' : 'var(--wiz-muted)',
+                              }}
+                            >
+                              {m === 'pix' ? 'PIX' : 'Cartão de crédito'}
+                            </button>
+                          ))}
+                        </div>
 
-                        <label className="flex flex-col gap-1">
-                          <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>E-mail</span>
-                          <input
-                            type="email"
-                            placeholder="seu@email.com"
-                            value={customerEmail}
-                            onChange={(e) => { setCustomerEmail(e.target.value); setError(null) }}
-                            className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
-                            style={{
-                              backgroundColor: 'var(--wiz-input-bg)',
-                              borderColor: 'var(--wiz-border)',
-                              color: 'var(--wiz-text)',
-                            }}
-                            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
-                            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
-                          />
-                        </label>
+                        {/* ── Campos PIX ── */}
+                        {metodo === 'pix' && (
+                          <>
+                            <label className="flex flex-col gap-1">
+                              <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Nome completo</span>
+                              <input
+                                type="text"
+                                placeholder="Como consta no CPF"
+                                value={customerName}
+                                onChange={(e) => { setCustomerName(e.target.value); setError(null) }}
+                                className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
+                                style={{
+                                  backgroundColor: 'var(--wiz-input-bg)',
+                                  borderColor: 'var(--wiz-border)',
+                                  color: 'var(--wiz-text)',
+                                }}
+                                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                              />
+                            </label>
 
-                        {error && (
-                          <div className="rounded-xl px-4 py-2" style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}>
-                            <p className="text-sm text-red-700">{error}</p>
-                          </div>
+                            <label className="flex flex-col gap-1">
+                              <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>E-mail</span>
+                              <input
+                                type="email"
+                                placeholder="seu@email.com"
+                                value={customerEmail}
+                                onChange={(e) => { setCustomerEmail(e.target.value); setError(null) }}
+                                className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
+                                style={{
+                                  backgroundColor: 'var(--wiz-input-bg)',
+                                  borderColor: 'var(--wiz-border)',
+                                  color: 'var(--wiz-text)',
+                                }}
+                                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+                                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+                              />
+                            </label>
+
+                            {error && (
+                              <div className="rounded-xl px-4 py-2" style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}>
+                                <p className="text-sm text-red-700">{error}</p>
+                              </div>
+                            )}
+
+                            <button
+                              onClick={handlePay}
+                              disabled={loading}
+                              className="w-full py-3 rounded-xl font-semibold text-sm text-white transition disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                              style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 16px rgba(201,122,142,0.30)' }}
+                            >
+                              {loading ? (
+                                <>
+                                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                  Gerando PIX...
+                                </>
+                              ) : (
+                                <>
+                                  <CreditCard size={16} />
+                                  Gerar PIX — R$ {valorFinal.toFixed(2)}
+                                </>
+                              )}
+                            </button>
+                          </>
                         )}
 
-                        <button
-                          onClick={handlePay}
-                          disabled={loading}
-                          className="w-full py-3 rounded-xl font-semibold text-sm text-white transition disabled:opacity-50 inline-flex items-center justify-center gap-2"
-                          style={{ backgroundColor: 'var(--wiz-rose)', boxShadow: '0 4px 16px rgba(201,122,142,0.30)' }}
-                        >
-                          {loading ? (
-                            <>
-                              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                              Gerando PIX...
-                            </>
-                          ) : (
-                            <>
-                              <CreditCard size={16} />
-                              Gerar PIX — R$ {valorFinal.toFixed(2)}
-                            </>
-                          )}
-                        </button>
+                        {/* ── Card Payment Brick ── */}
+                        {metodo === 'cartao' && (
+                          <>
+                            {error && (
+                              <div className="rounded-xl px-4 py-2" style={{ backgroundColor: '#FEE2E2', border: '1px solid #FECACA' }}>
+                                <p className="text-sm text-red-700">{error}</p>
+                              </div>
+                            )}
+                            {MP_PUBLIC_KEY ? (
+                              <CardPaymentBrick
+                                publicKey={MP_PUBLIC_KEY}
+                                amount={valorFinal}
+                                payerEmail={customerEmail || undefined}
+                                onSubmit={handleCardPay}
+                                onError={handleCardError}
+                              />
+                            ) : (
+                              <p className="text-xs text-center py-4" style={{ color: 'var(--wiz-muted)' }}>
+                                Pagamento com cartão não disponível no momento.
+                              </p>
+                            )}
+                          </>
+                        )}
                       </div>
                     )}
                   </div>

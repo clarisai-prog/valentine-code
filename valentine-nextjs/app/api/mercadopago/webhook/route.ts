@@ -39,6 +39,13 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
   if (env.MERCADO_PAGO_WEBHOOK_SECRET) {
     const xSignature = req.headers.get('x-signature') ?? ''
     const xRequestId = req.headers.get('x-request-id') ?? ''
+
+    // Em produção, rejeitar webhooks sem headers de assinatura
+    if (process.env.NODE_ENV === 'production' && (!xSignature || !xRequestId)) {
+      log.warn('mercadopago.webhook.missing_signature_headers', { resourceId })
+      throw errors.forbidden('Headers de assinatura obrigatórios')
+    }
+
     if (xSignature && resourceId) {
       const valid = validateWebhookSignature({
         secret: env.MERCADO_PAGO_WEBHOOK_SECRET,
