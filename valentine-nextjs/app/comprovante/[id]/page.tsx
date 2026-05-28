@@ -1,14 +1,9 @@
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { notFound } from 'next/navigation'
-import nextDynamic from 'next/dynamic'
+import StatusScreenBrickWrapper from '../_components/StatusScreenBrickWrapper'
 
 export const dynamic = 'force-dynamic'
-
-const StatusScreenBrick = nextDynamic(
-  () => import('../_components/StatusScreenBrick'),
-  { ssr: false }
-)
 
 interface Props {
   params: Promise<{ id: string }>
@@ -89,7 +84,7 @@ export default async function ComprovantePage({ params }: Props) {
               <p className="text-xs text-gray-400 uppercase tracking-wider mb-3 text-center">
                 Status oficial — Mercado Pago
               </p>
-              <StatusScreenBrick paymentId={mpPaymentId} publicKey={mpPublicKey} />
+              <StatusScreenBrickWrapper paymentId={mpPaymentId} publicKey={mpPublicKey} />
             </div>
           </div>
         )}
