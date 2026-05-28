@@ -115,7 +115,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   }, [challengeUrl])
 
   // Polling de status — usa orderDataRef para evitar closure stale e double-interval
-  const startPolling = useCallback((orderId: string) => {
+  const startPolling = useCallback((paymentId: string) => {
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
     let tentativas = 0
     const EXPIRA_EM = metodo === 'pix' ? 360 : 120
@@ -132,7 +132,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         return
       }
       try {
-        const res = await fetch(`/api/mercadopago/order/${orderId}`)
+        const res = await fetch(`/api/mercadopago/payment/${paymentId}`)
         if (!res.ok) return
         const json = await res.json()
         const newStatus = json.paymentStatus ?? json.status
@@ -158,11 +158,11 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
     if (!orderData) return
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
     if (terminal.includes(orderData.status)) return
-    const timer = startPolling(orderData.orderId)
+    const timer = startPolling(orderData.paymentId ?? orderData.orderId)
     return () => clearInterval(timer)
-  // deps: orderId identifica unicamente uma order; status mudanças são lidas via ref
+  // deps: paymentId identifica unicamente um pagamento; status mudanças são lidas via ref
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderData?.orderId, startPolling])
+  }, [orderData?.paymentId ?? orderData?.orderId, startPolling])
 
   async function aplicarCupom() {
     setCupomAplicadoMsg(null)

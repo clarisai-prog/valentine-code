@@ -107,6 +107,87 @@ function mpHeaders(accessToken: string, idempotencyKey?: string) {
   return h
 }
 
+/**
+ * Cria pagamento via Payments API v1 — API oficial para Card Payment Brick.
+ * Docs: https://www.mercadopago.com.br/developers/en/docs/checkout-bricks/card-payment-brick/payment-submission
+ */
+export async function createPayment(params: {
+  accessToken: string
+  externalReference: string
+  totalAmount: number
+  payerEmail: string
+  payerName?: string
+  payerCpf?: string
+  paymentMethodId: string
+  cardToken?: string
+  installments?: number
+  notificationUrl?: string
+  idempotencyKey?: string
+}): Promise<{
+  id: string
+  status: string
+  status_detail: string
+  point_of_interaction?: {
+    transaction_data?: {
+      qr_code?: string
+      qr_code_base64?: string
+      ticket_url?: string
+    }
+  }
+  transaction_details?: {
+    external_resource_url?: string
+  }
+}> {
+  const tokenCheck = validateAccessToken(params.accessToken)
+  if (!tokenCheck.valid) {
+    throw new MercadoPagoError(tokenCheck.reason, 401)
+  }
+
+  const body: Record<string, unknown> = {
+    transaction_amount: params.totalAmount,
+    payment_method_id: params.paymentMethodId,
+    payer: {
+      email: params.payerEmail,
+      ...(params.payerName ? { first_name: params.payerName.split(' ')[0], last_name: params.payerName.split(' ').slice(1).join(' ') || undefined } : {}),
+      ...(params.payerCpf ? { identification: { type: 'CPF', number: params.payerCpf } } : {}),
+    },
+    external_reference: params.externalReference,
+    ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),
+    ...(params.cardToken ? { token: params.cardToken } : {}),
+    ...(params.installments ? { installments: params.installments } : {}),
+  }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
+
+  const res = await fetch(`${BASE_URL}/v1/payments`, {
+    method: 'POST',
+    headers: mpHeaders(params.accessToken, params.idempotencyKey),
+    body: JSON.stringify(body),
+    signal: controller.signal,
+  })
+  clearTimeout(timeout)
+
+  const data = await res.json().catch(() => ({}))
+
+  if (!res.ok) {
+    console.error('[mercadopago.createPayment] failed', {
+      status: res.status,
+      errorMessage: data.message ?? data.error?.message,
+    })
+    throw new MercadoPagoError(
+      data.message ?? data.error?.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+
+  return data as ReturnType<typeof createPayment>
+}
+
+/**
+ * Cria order via Orders API v1 — usada para PIX (mais novo que Payments API).
+ * Nota: requer token de produção (APP_USR-...). Tokens TEST- não funcionam.
+ */
 export async function createOrder(params: CreateOrderParams): Promise<MercadoPagoOrder> {
   const tokenCheck = validateAccessToken(params.accessToken)
   if (!tokenCheck.valid) {

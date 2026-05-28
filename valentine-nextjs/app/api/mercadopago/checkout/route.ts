@@ -5,7 +5,7 @@ import { errors } from '@/lib/errors'
 import { readJson, getClientIp } from '@/lib/http'
 import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { z } from 'zod'
-import { createOrder, MercadoPagoError, validateAccessToken } from '@/lib/pagamento/mercadoPagoClient'
+import { createPayment, createOrder, MercadoPagoError, validateAccessToken } from '@/lib/pagamento/mercadoPagoClient'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
 import { PLANO_PRECOS, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { env } from '@/lib/env'
@@ -133,61 +133,50 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
 
   log.info('checkout.step9_antes_mp', { externalRef, notificationUrl, isSandbox })
   try {
-    const order = await createOrder({
+    // Usar Payments API v1 (oficial para Card Payment Brick)
+    const mpPayment = await createPayment({
       accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
       externalReference: externalRef,
       totalAmount: total,
       payerEmail: body.payerEmail ?? body.customerEmail ?? fallbackEmail,
       payerName: body.customerName,
-      ...(isSandbox && body.metodo === 'pix' ? { payerFirstName: 'APRO' } : {}),
       ...(body.payerIdentification?.number ? { payerCpf: body.payerIdentification.number } : {}),
-      paymentMethod: {
-        id: body.metodo === 'pix' ? 'pix' : (body.cardBrand ?? 'master'),
-        type: body.metodo === 'pix' ? 'bank_transfer' : (body.cardType ?? 'credit_card'),
-        ...(body.cardToken ? { token: body.cardToken } : {}),
-        ...(body.metodo === 'cartao' ? { installments: body.installments } : {}),
-      },
-      ...(body.metodo === 'cartao'
-        ? {
-            transactionSecurity: {
-              validation: 'on_fraud_risk',
-              liability_shift: 'required',
-            },
-          }
-        : {}),
+      paymentMethodId: body.metodo === 'pix' ? 'pix' : (body.cardBrand ?? 'master'),
+      ...(body.cardToken ? { cardToken: body.cardToken } : {}),
+      ...(body.metodo === 'cartao' ? { installments: body.installments } : {}),
       notificationUrl,
       idempotencyKey,
     })
-    log.info('checkout.step10_mp_order_criada', { orderId: order.id, status: order.status })
+    log.info('checkout.step10_mp_payment_criado', { paymentId: mpPayment.id, status: mpPayment.status })
 
     // Atualizar pagamento com transacao_id e resposta bruta
     await db
       .from('pagamentos_presentes')
       .update({
-        transacao_id: order.id,
-        gateway_raw: order as unknown as import('@/lib/db-types').Json,
+        transacao_id: mpPayment.id,
+        gateway_raw: mpPayment as unknown as import('@/lib/db-types').Json,
       })
       .eq('id', pagamento.id)
 
-    const pixPayment = order.transactions?.payments?.find(
-      (p) => p.payment_method?.qr_code || p.payment_method?.qr_code_base64
-    )
+    // Extrair dados PIX
+    const pixData = mpPayment.point_of_interaction?.transaction_data
+    const qrCode = pixData?.qr_code ?? null
+    const qrCodeBase64 = pixData?.qr_code_base64 ?? null
+    const ticketUrl = pixData?.ticket_url ?? null
 
-    // Extrair challenge URL para 3DS
-    const firstPayment = order.transactions?.payments?.[0]
-    const txSecurity = firstPayment?.payment_method?.transaction_security as Record<string, unknown> | undefined
-    const challengeUrl = typeof txSecurity?.url === 'string' ? txSecurity.url : null
+    // Extrair challenge URL para 3DS (cartão)
+    const challengeUrl = mpPayment.transaction_details?.external_resource_url ?? null
 
-    log.info('mercadopago.order.created', { orderId: order.id, status: order.status, presenteId: presente.id })
+    log.info('mercadopago.payment.created', { paymentId: mpPayment.id, status: mpPayment.status, presenteId: presente.id })
 
     return jsonOk({
-      orderId: order.id,
-      status: order.status,
-      statusDetail: order.status_detail,
-      paymentId: pixPayment?.id ?? (firstPayment?.id ?? null),
-      qrCode: pixPayment?.payment_method?.qr_code ?? null,
-      qrCodeBase64: pixPayment?.payment_method?.qr_code_base64 ?? null,
-      ticketUrl: pixPayment?.payment_method?.ticket_url ?? null,
+      orderId: mpPayment.id,
+      status: mpPayment.status,
+      statusDetail: mpPayment.status_detail,
+      paymentId: mpPayment.id,
+      qrCode,
+      qrCodeBase64,
+      ticketUrl,
       challengeUrl,
       total,
       desconto,
@@ -195,7 +184,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     })
   } catch (err) {
     if (err instanceof MercadoPagoError) {
-      log.error('mercadopago.order.failed', { status: err.status, message: err.message })
+      log.error('mercadopago.payment.failed', { status: err.status, message: err.message })
       throw errors.upstream(`Mercado Pago: ${err.message}`)
     }
     log.error('checkout.unexpected_error', { err: err instanceof Error ? err.message : String(err) })
