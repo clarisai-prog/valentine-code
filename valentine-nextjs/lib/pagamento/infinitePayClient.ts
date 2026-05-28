@@ -76,7 +76,7 @@ export interface CreateCheckoutParams {
 export async function createCheckoutLink(params: CreateCheckoutParams): Promise<CheckoutLinkResponse> {
   const payload: Record<string, unknown> = {
     handle: params.handle,
-    itens: params.items,
+    items: params.items,
     order_nsu: params.orderNsu,
     redirect_url: params.redirectUrl,
     webhook_url: params.webhookUrl,
