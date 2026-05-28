@@ -1,0 +1,177 @@
+import crypto from 'crypto'
+
+const BASE_URL = 'https://api.mercadopago.com'
+
+export interface CreateOrderParams {
+  accessToken: string
+  externalReference: string
+  totalAmount: number
+  payerEmail: string
+  payerName?: string
+  payerCpf?: string
+  paymentMethod: {
+    id: string
+    type: string
+    token?: string
+    installments?: number
+  }
+  notificationUrl?: string
+  idempotencyKey?: string
+}
+
+export interface MercadoPagoPaymentMethod {
+  id: string
+  type: string
+  qr_code?: string
+  qr_code_base64?: string
+  ticket_url?: string
+}
+
+export interface MercadoPagoPayment {
+  id: string
+  status: string
+  status_detail: string
+  payment_method: MercadoPagoPaymentMethod
+}
+
+export interface MercadoPagoOrder {
+  id: string
+  status: string
+  status_detail: string
+  external_reference?: string
+  total_amount?: string
+  transactions?: {
+    payments?: MercadoPagoPayment[]
+  }
+}
+
+export class MercadoPagoError extends Error {
+  isUpstreamError = true
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'MercadoPagoError'
+    this.status = status
+  }
+}
+
+function mpHeaders(accessToken: string, idempotencyKey?: string) {
+  const h: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
+  if (idempotencyKey) h['X-Idempotency-Key'] = idempotencyKey
+  return h
+}
+
+export async function createOrder(params: CreateOrderParams): Promise<MercadoPagoOrder> {
+  const body = {
+    type: 'online',
+    total_amount: params.totalAmount.toFixed(2),
+    external_reference: params.externalReference,
+    payer: {
+      email: params.payerEmail,
+      ...(params.payerName ? { first_name: params.payerName.split(' ')[0], last_name: params.payerName.split(' ').slice(1).join(' ') || undefined } : {}),
+      ...(params.payerCpf ? { identification: { type: 'CPF', number: params.payerCpf } } : {}),
+    },
+    transactions: {
+      payments: [
+        {
+          amount: params.totalAmount.toFixed(2),
+          payment_method: {
+            id: params.paymentMethod.id,
+            type: params.paymentMethod.type,
+            ...(params.paymentMethod.token ? { token: params.paymentMethod.token } : {}),
+            ...(params.paymentMethod.installments ? { installments: params.paymentMethod.installments } : {}),
+          },
+        },
+      ],
+    },
+    ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),
+  }
+
+  const res = await fetch(`${BASE_URL}/v1/orders`, {
+    method: 'POST',
+    headers: mpHeaders(params.accessToken, params.idempotencyKey),
+    body: JSON.stringify(body),
+  })
+
+  const data = await res.json().catch(() => ({}))
+
+  if (!res.ok) {
+    throw new MercadoPagoError(
+      data.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+
+  return data as MercadoPagoOrder
+}
+
+export async function getOrder(accessToken: string, orderId: string): Promise<MercadoPagoOrder> {
+  const res = await fetch(`${BASE_URL}/v1/orders/${orderId}`, {
+    headers: mpHeaders(accessToken),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new MercadoPagoError(
+      data.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+  return data as MercadoPagoOrder
+}
+
+export async function getPayment(accessToken: string, paymentId: string): Promise<Record<string, unknown>> {
+  const res = await fetch(`${BASE_URL}/v1/payments/${paymentId}`, {
+    headers: mpHeaders(accessToken),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new MercadoPagoError(
+      data.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+  return data
+}
+
+// Valida assinatura HMAC-SHA256 do webhook Mercado Pago.
+// Documentação: https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks
+export function validateWebhookSignature({
+  secret,
+  xSignature,
+  xRequestId,
+  dataId,
+}: {
+  secret: string
+  xSignature: string
+  xRequestId: string
+  dataId: string
+}): boolean {
+  // Extrair ts e v1 do header x-signature (formato: ts=...,v1=...)
+  const parts = xSignature.split(',')
+  let ts = ''
+  let hash = ''
+  for (const part of parts) {
+    const [key, value] = part.split('=')
+    if (!key || !value) continue
+    const k = key.trim()
+    const v = value.trim()
+    if (k === 'ts') ts = v
+    if (k === 'v1') hash = v
+  }
+
+  if (!ts || !hash) return false
+
+  // Template: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
+  const manifest = `id:${dataId.toLowerCase()};request-id:${xRequestId};ts:${ts};`
+
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(manifest)
+    .digest('hex')
+
+  return expected === hash
+}

@@ -40,8 +40,12 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 
-  // InfinitePay — InfiniteTag (handle sem o $)
-  INFINITE_PAY_HANDLE: z.string().min(1).optional(),
+  // Mercado Pago — Checkout Transparente (Orders API)
+  MERCADO_PAGO_ACCESS_TOKEN: z.string().min(1).optional(),
+  MERCADO_PAGO_WEBHOOK_SECRET: z.string().min(1).optional(),
+
+  // Mercado Pago — Public key para tokenização de cartão no frontend
+  NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY: z.string().min(1).optional(),
 
   // Supabase público (necessário para client-side Supabase SSR)
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
