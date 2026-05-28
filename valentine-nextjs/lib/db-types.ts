@@ -790,7 +790,7 @@ export type Database = {
           tipo: 'plano' | 'addon_jogo'
           transacao_id: string | null
           valor: number
-          metodo: 'pix' | 'cartao' | null
+          metodo: 'pix' | 'cartao' | 'infinitepay' | null
           status: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order: Json | null
           cupom_id: string | null
@@ -803,7 +803,7 @@ export type Database = {
           tipo: 'plano' | 'addon_jogo'
           transacao_id?: string | null
           valor: number
-          metodo?: 'pix' | 'cartao' | null
+          metodo?: 'pix' | 'cartao' | 'infinitepay' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order?: Json | null
           cupom_id?: string | null
@@ -813,7 +813,7 @@ export type Database = {
         Update: {
           transacao_id?: string | null
           valor?: number
-          metodo?: 'pix' | 'cartao' | null
+          metodo?: 'pix' | 'cartao' | 'infinitepay' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
           pagbank_order?: Json | null
           cupom_id?: string | null

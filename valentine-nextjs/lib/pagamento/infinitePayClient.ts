@@ -2,7 +2,7 @@ import 'server-only'
 import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 
-const BASE_URL = 'https://api.infinitepay.io'
+const BASE_URL = 'https://api.checkout.infinitepay.io'
 
 class InfinitePayError extends Error {
   readonly isUpstreamError = true
@@ -53,6 +53,9 @@ export interface PaymentStatusResponse {
   paid_amount: number
   capture_method: 'pix' | 'credit_card' | string
   order_nsu?: string
+  transaction_nsu?: string
+  receipt_url?: string
+  installments?: number
 }
 
 export interface CreateCheckoutParams {
@@ -61,26 +64,48 @@ export interface CreateCheckoutParams {
   orderNsu: string
   redirectUrl: string
   webhookUrl: string
+  customer?: {
+    name?: string
+    email?: string
+    phone_number?: string
+  }
 }
 
 // ─── Funções ─────────────────────────────────────────────────────────────────
 
 export async function createCheckoutLink(params: CreateCheckoutParams): Promise<CheckoutLinkResponse> {
-  return infinitePayFetch<CheckoutLinkResponse>('/invoices/public/checkout/links', {
+  const payload: Record<string, unknown> = {
+    handle: params.handle,
+    itens: params.items,
+    order_nsu: params.orderNsu,
+    redirect_url: params.redirectUrl,
+    webhook_url: params.webhookUrl,
+  }
+  if (params.customer) {
+    payload.customer = params.customer
+  }
+
+  return infinitePayFetch<CheckoutLinkResponse>('/links', {
     method: 'POST',
-    body: JSON.stringify({
-      handle: params.handle,
-      itens: params.items,
-      order_nsu: params.orderNsu,
-      redirect_url: params.redirectUrl,
-      webhook_url: params.webhookUrl,
-    }),
+    body: JSON.stringify(payload),
   })
 }
 
-export async function checkPaymentStatus(slug: string): Promise<PaymentStatusResponse> {
-  return infinitePayFetch<PaymentStatusResponse>('/invoices/public/checkout/payment_check', {
+export async function checkPaymentStatus(params: {
+  handle: string
+  slug: string
+  orderNsu?: string
+  transactionNsu?: string
+}): Promise<PaymentStatusResponse> {
+  const payload: Record<string, unknown> = {
+    handle: params.handle,
+    slug: params.slug,
+  }
+  if (params.orderNsu) payload.order_nsu = params.orderNsu
+  if (params.transactionNsu) payload.transaction_nsu = params.transactionNsu
+
+  return infinitePayFetch<PaymentStatusResponse>('/payment_check', {
     method: 'POST',
-    body: JSON.stringify({ slug }),
+    body: JSON.stringify(payload),
   })
 }

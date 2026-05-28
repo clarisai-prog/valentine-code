@@ -23,6 +23,8 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   const [cupomCodigo, setCupomCodigo] = useState('')
   const [descontoAplicado, setDescontoAplicado] = useState<number | null>(null)
   const [cupomAplicadoMsg, setCupomAplicadoMsg] = useState<string | null>(null)
+  const [customerName, setCustomerName] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
 
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
 
@@ -57,6 +59,8 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           addCeuEstelar: data.addon_ceu_estelar,
           addMomentoFinal: data.addon_momento_final,
           cupomCodigo: cupomCodigo.trim() || undefined,
+          customerName: customerName.trim() || undefined,
+          customerEmail: customerEmail.trim() || undefined,
         }),
       })
       const json = await res.json()
@@ -115,6 +119,37 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
             <span>Total</span>
             <span>R$ {total.toFixed(2)}</span>
           </div>
+        </div>
+
+        {/* Seus dados */}
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+            Seus dados
+          </p>
+          <input
+            type="text"
+            placeholder="Nome completo"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+            style={{
+              backgroundColor: 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-text)',
+            }}
+          />
+          <input
+            type="email"
+            placeholder="seu@email.com"
+            value={customerEmail}
+            onChange={(e) => setCustomerEmail(e.target.value)}
+            className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+            style={{
+              backgroundColor: 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-text)',
+            }}
+          />
         </div>
 
         {/* Cupom */}

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { errors } from '@/lib/errors'
 import { createCheckoutLink } from '@/lib/pagamento/infinitePayClient'
+import { createPagamentoPendente } from '@/lib/presente/presenteRepository'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -14,6 +15,9 @@ const bodySchema = z.object({
   addCeuEstelar: z.boolean(),
   addMomentoFinal: z.boolean(),
   cupomCodigo: z.string().optional(),
+  customerName: z.string().optional(),
+  customerEmail: z.string().email().optional(),
+  customerPhone: z.string().optional(),
 })
 
 export const POST = withApi('checkout_create', async (req: NextRequest) => {
@@ -48,12 +52,29 @@ export const POST = withApi('checkout_create', async (req: NextRequest) => {
   const redirectUrl = `${baseUrl}/comprovante/${body.presenteId}?status=paid`
   const webhookUrl = `${baseUrl}/api/checkout/webhook`
 
+  const customer: { name?: string; email?: string; phone_number?: string } = {}
+  if (body.customerName) customer.name = body.customerName
+  if (body.customerEmail) customer.email = body.customerEmail
+  if (body.customerPhone) customer.phone_number = body.customerPhone
+
   const linkData = await createCheckoutLink({
     handle,
     items,
     orderNsu: body.presenteId,
     redirectUrl,
     webhookUrl,
+    customer: Object.keys(customer).length > 0 ? customer : undefined,
+  })
+
+  // Cria registro de pagamento pendente no banco
+  await createPagamentoPendente({
+    presente_id: body.presenteId,
+    tipo: 'plano',
+    status: 'pendente',
+    metodo: 'infinitepay',
+    transacao_id: linkData.slug,
+    valor: base + items.slice(1).reduce((s, i) => s + i.price, 0),
+    pagbank_order: { slug: linkData.slug, handle },
   })
 
   return jsonOk({
