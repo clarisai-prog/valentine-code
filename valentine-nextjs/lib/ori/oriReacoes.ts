@@ -76,7 +76,7 @@ export function getOriReacao(step: StepId, momentoTipo?: MomentoTipo | ''): stri
   }
 
   const lista = REACOES_BASE[step]
-  // Rotação determinística baseada na hora (sem aleatoriedade pura)
-  const idx = Math.floor(Date.now() / 60000) % lista.length
-  return lista[idx]
+  // Índice fixo para garantir consistência entre SSR e cliente
+  // (evita React hydration mismatch #418)
+  return lista[0]
 }
