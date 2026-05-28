@@ -14,6 +14,10 @@ export interface CreateOrderParams {
     type: string
     token?: string
     installments?: number
+    transactionSecurity?: {
+      validation: 'on_fraud_risk' | 'never'
+      liability_shift: 'required'
+    }
   }
   notificationUrl?: string
   idempotencyKey?: string
@@ -25,6 +29,12 @@ export interface MercadoPagoPaymentMethod {
   qr_code?: string
   qr_code_base64?: string
   ticket_url?: string
+  transaction_security?: {
+    url?: string
+    validation?: string
+    liability_shift?: string
+    status?: string
+  }
 }
 
 export interface MercadoPagoPayment {
@@ -66,8 +76,18 @@ function mpHeaders(accessToken: string, idempotencyKey?: string) {
 }
 
 export async function createOrder(params: CreateOrderParams): Promise<MercadoPagoOrder> {
+  const paymentMethodBody: Record<string, unknown> = {
+    id: params.paymentMethod.id,
+    type: params.paymentMethod.type,
+    ...(params.paymentMethod.token ? { token: params.paymentMethod.token } : {}),
+    ...(params.paymentMethod.installments ? { installments: params.paymentMethod.installments } : {}),
+    ...(params.paymentMethod.transactionSecurity ? { transaction_security: params.paymentMethod.transactionSecurity } : {}),
+  }
+
   const body = {
     type: 'online',
+    processing_mode: 'automatic',
+    capture_mode: 'automatic',
     total_amount: params.totalAmount.toFixed(2),
     external_reference: params.externalReference,
     payer: {
@@ -79,12 +99,7 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
       payments: [
         {
           amount: params.totalAmount.toFixed(2),
-          payment_method: {
-            id: params.paymentMethod.id,
-            type: params.paymentMethod.type,
-            ...(params.paymentMethod.token ? { token: params.paymentMethod.token } : {}),
-            ...(params.paymentMethod.installments ? { installments: params.paymentMethod.installments } : {}),
-          },
+          payment_method: paymentMethodBody,
         },
       ],
     },

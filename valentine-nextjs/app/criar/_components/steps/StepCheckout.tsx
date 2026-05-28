@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { CardPayment } from '@mercadopago/sdk-react'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
@@ -17,14 +18,6 @@ interface Props {
   saving?: boolean
 }
 
-declare global {
-  interface Window {
-    MercadoPago?: new (key: string, options?: { locale?: string }) => {
-      createCardToken: (params: Record<string, string>) => Promise<{ id: string }>
-    }
-  }
-}
-
 export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,14 +28,6 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
 
-  // Cartão
-  const [cardNumber, setCardNumber] = useState('')
-  const [cardExpiry, setCardExpiry] = useState('')
-  const [cardCvv, setCardCvv] = useState('')
-  const [cardholderName, setCardholderName] = useState('')
-  const [cardCpf, setCardCpf] = useState('')
-  const [mpReady, setMpReady] = useState(false)
-
   // Estado do pagamento criado
   const [orderData, setOrderData] = useState<{
     orderId: string
@@ -50,26 +35,28 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     qrCode: string | null
     qrCodeBase64: string | null
     ticketUrl: string | null
+    challengeUrl: string | null
     total: number
     desconto: number
   } | null>(null)
 
+  // 3DS Challenge
+  const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
+
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
 
-  // Carregar SDK Mercado Pago
+  // Listener para 3DS Challenge
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (window.MercadoPago) {
-      setMpReady(true)
-      return
+    if (!challengeUrl) return
+    const handler = (e: MessageEvent) => {
+      if (e.data?.status === 'COMPLETE') {
+        setChallengeUrl(null)
+        // Challenge concluído — webhook chegará com status final
+      }
     }
-    if (document.getElementById('mercadopago-sdk')) return
-    const script = document.createElement('script')
-    script.id = 'mercadopago-sdk'
-    script.src = 'https://sdk.mercadopago.com/js/v2'
-    script.onload = () => setMpReady(true)
-    document.body.appendChild(script)
-  }, [])
+    window.addEventListener('message', handler)
+    return () => window.removeEventListener('message', handler)
+  }, [challengeUrl])
 
   // ── Resumo ────────────────────────────────────────────────────────────────
   const base = PLANO_PRECOS[data.plano_tipo] ?? PLANO_PRECOS[2]
@@ -110,39 +97,14 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     }
   }
 
-  // ── Tokenizar cartão ──────────────────────────────────────────────────────
-  const tokenizarCartao = useCallback(async (): Promise<string> => {
-    const publicKey = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY
-    if (!publicKey || !window.MercadoPago) {
-      throw new Error('SDK do Mercado Pago não carregado')
-    }
-    const mp = new window.MercadoPago(publicKey, { locale: 'pt-BR' })
-
-    const [month, year] = cardExpiry.split('/')
-    const res = await mp.createCardToken({
-      cardNumber: cardNumber.replace(/\s/g, ''),
-      cardholderName: cardholderName.trim(),
-      cardExpirationMonth: month?.trim() ?? '',
-      cardExpirationYear: year?.trim() ?? '',
-      securityCode: cardCvv.trim(),
-      identificationType: 'CPF',
-      identificationNumber: cardCpf.replace(/\D/g, ''),
-    })
-    return res.id
-  }, [cardNumber, cardExpiry, cardCvv, cardholderName, cardCpf])
-
   // ── Pagamento ───────────────────────────────────────────────────────────
-  async function iniciarPagamento() {
+  async function iniciarPagamento(cardToken?: string) {
     if (!presenteId) return
     setLoading(true)
     setError(null)
     setOrderData(null)
+    setChallengeUrl(null)
     try {
-      let cardToken: string | undefined
-      if (metodo === 'cartao') {
-        cardToken = await tokenizarCartao()
-      }
-
       const res = await fetch('/api/mercadopago/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -168,9 +130,15 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
         qrCode: json.qrCode ?? null,
         qrCodeBase64: json.qrCodeBase64 ?? null,
         ticketUrl: json.ticketUrl ?? null,
+        challengeUrl: json.challengeUrl ?? null,
         total: json.total ?? total,
         desconto: json.desconto ?? (descontoAplicado ?? 0),
       })
+
+      // Se 3DS challenge for necessário, exibir iframe
+      if (json.challengeUrl && json.status === 'action_required') {
+        setChallengeUrl(json.challengeUrl)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
     } finally {
@@ -185,21 +153,14 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     }
   }
 
-  const pagamentoPendente = orderData && ['pending', 'in_process'].includes(orderData.status)
-  const pagamentoAprovado = orderData && orderData.status === 'approved'
+  const pagamentoPendente = orderData && ['pending', 'in_process', 'created', 'action_required'].includes(orderData.status)
+  const pagamentoAprovado = orderData && ['approved', 'processed', 'accredited'].includes(orderData.status)
 
   const inputStyle = {
     backgroundColor: 'var(--wiz-input-bg)',
     borderColor: 'var(--wiz-border)',
     color: 'var(--wiz-text)',
   }
-
-  const cartaoValido =
-    cardNumber.replace(/\s/g, '').length >= 13 &&
-    /^\d{2}\/\d{2}$/.test(cardExpiry) &&
-    cardCvv.length >= 3 &&
-    cardholderName.trim().length > 0 &&
-    cardCpf.replace(/\D/g, '').length === 11
 
   return (
     <WizardShell
@@ -298,84 +259,23 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               </button>
             </div>
 
-            {/* Form de cartão */}
+            {/* Card Payment Brick — Mercado Pago */}
             {metodo === 'cartao' && (
               <div className="space-y-3">
-                {!mpReady && (
-                  <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
-                    Carregando formulário seguro...
-                  </p>
-                )}
-                <input
-                  type="text"
-                  placeholder="Número do cartão"
-                  value={cardNumber}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, '').slice(0, 19)
-                    const parts = v.match(/.{1,4}/g)
-                    setCardNumber(parts ? parts.join(' ') : v)
-                  }}
-                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-                  style={inputStyle}
-                />
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="MM/AA"
-                    value={cardExpiry}
-                    onChange={(e) => {
-                      let v = e.target.value.replace(/\D/g, '').slice(0, 4)
-                      if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2)
-                      setCardExpiry(v)
-                    }}
-                    className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
-                    style={inputStyle}
-                  />
-                  <input
-                    type="text"
-                    placeholder="CVV"
-                    value={cardCvv}
-                    onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
-                    style={inputStyle}
-                  />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Nome no cartão"
-                  value={cardholderName}
-                  onChange={(e) => setCardholderName(e.target.value)}
-                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-                  style={inputStyle}
-                />
-                <input
-                  type="text"
-                  placeholder="CPF do titular"
-                  value={cardCpf}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, '').slice(0, 11)
-                    const parts = [
-                      v.slice(0, 3),
-                      v.slice(3, 6),
-                      v.slice(6, 9),
-                      v.slice(9, 11),
-                    ].filter(Boolean)
-                    if (parts.length > 3) {
-                      setCardCpf(`${parts[0]}.${parts[1]}.${parts[2]}-${parts[3]}`)
-                    } else if (parts.length > 2) {
-                      setCardCpf(`${parts[0]}.${parts[1]}.${parts[2]}`)
-                    } else if (parts.length > 1) {
-                      setCardCpf(`${parts[0]}.${parts[1]}`)
+                <CardPayment
+                  initialization={{ amount: total }}
+                  onSubmit={async (formData) => {
+                    const token = (formData as unknown as { token?: string })?.token
+                    if (token) {
+                      await iniciarPagamento(token)
                     } else {
-                      setCardCpf(parts[0] ?? '')
+                      setError('Token do cartão não recebido')
                     }
                   }}
-                  className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-                  style={inputStyle}
+                  onError={(err) => {
+                    setError(err?.message ?? 'Erro no formulário de cartão')
+                  }}
                 />
-                <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
-                  Use os dados de teste do Mercado Pago (ex: Mastercard 5031 4332 1540 6351, nome APRO, CPF 12345678909)
-                </p>
               </div>
             )}
           </div>
@@ -483,12 +383,30 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           </div>
         )}
 
-        {/* Botão de pagamento */}
-        {!orderData && (
+        {/* 3DS Challenge iframe */}
+        {challengeUrl && (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+              Autenticação segura do banco
+            </p>
+            <iframe
+              src={challengeUrl}
+              className="w-full rounded-xl border"
+              style={{ height: 420, borderColor: 'var(--wiz-border)' }}
+              title="Autenticação 3DS"
+            />
+            <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)' }}>
+              Complete a verificação no iframe acima. Após concluir, seu pagamento será processado.
+            </p>
+          </div>
+        )}
+
+        {/* Botão de pagamento — apenas PIX (cartão usa botão do Brick) */}
+        {!orderData && metodo === 'pix' && (
           <motion.button
             whileTap={{ scale: 0.98 }}
-            onClick={iniciarPagamento}
-            disabled={loading || !presenteId || (metodo === 'cartao' && !cartaoValido)}
+            onClick={() => iniciarPagamento()}
+            disabled={loading || !presenteId}
             className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
             style={{
               backgroundColor: 'var(--wiz-rose)',

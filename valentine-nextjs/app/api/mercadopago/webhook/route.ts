@@ -1,7 +1,7 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { getOrder, getPayment, validateWebhookSignature } from '@/lib/pagamento/mercadoPagoClient'
+import { getOrder, getPayment, validateWebhookSignature, MercadoPagoError } from '@/lib/pagamento/mercadoPagoClient'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -72,12 +72,40 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
         mpStatus = firstPayment.status ?? mpStatus
       }
     } else if (topic === 'payment' || topic === 'payments') {
-      const payment = await getPayment(env.MERCADO_PAGO_ACCESS_TOKEN, resourceId)
-      mpStatus = (typeof payment.status === 'string' ? payment.status : '') ?? ''
-      mpStatusDetail = (typeof payment.status_detail === 'string' ? payment.status_detail : '') ?? ''
-      paymentId = resourceId
-      const orderObj = payment.order as Record<string, unknown> | undefined
-      orderId = (typeof orderObj?.id === 'string' ? orderObj.id : '') ?? ''
+      try {
+        const payment = await getPayment(env.MERCADO_PAGO_ACCESS_TOKEN, resourceId)
+        mpStatus = (typeof payment.status === 'string' ? payment.status : '') ?? ''
+        mpStatusDetail = (typeof payment.status_detail === 'string' ? payment.status_detail : '') ?? ''
+        paymentId = resourceId
+        const orderObj = payment.order as Record<string, unknown> | undefined
+        orderId = (typeof orderObj?.id === 'string' ? orderObj.id : '') ?? ''
+      } catch (err) {
+        // IDs da Orders API (pay_...) podem não ser compatíveis com /v1/payments (legacy).
+        // Fallback: tentar obter via order.id do body da notificação.
+        if (
+          err instanceof MercadoPagoError &&
+          err.status === 404 &&
+          resourceId.startsWith('pay_')
+        ) {
+          const orderFromBody = body.order as Record<string, unknown> | undefined
+          const fallbackOrderId = typeof orderFromBody?.id === 'string' ? orderFromBody.id : ''
+          if (fallbackOrderId) {
+            const order = await getOrder(env.MERCADO_PAGO_ACCESS_TOKEN, fallbackOrderId)
+            mpStatus = order.status ?? ''
+            mpStatusDetail = order.status_detail ?? ''
+            orderId = order.id
+            const firstPayment = order.transactions?.payments?.[0]
+            if (firstPayment) {
+              paymentId = firstPayment.id
+              mpStatus = firstPayment.status ?? mpStatus
+            }
+          } else {
+            throw err
+          }
+        } else {
+          throw err
+        }
+      }
     } else {
       // Tópicos desconhecidos: responder 200 para parar retries
       log.info('mercadopago.webhook.unhandled_topic', { topic })
@@ -94,14 +122,22 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
   // Mapear status do Mercado Pago para nosso domínio
   const statusMap: Record<string, 'pendente' | 'aprovado' | 'falhou'> = {
+    created: 'pendente',
     pending: 'pendente',
     in_process: 'pendente',
+    processing: 'pendente',
+    action_required: 'pendente',
+    in_review: 'pendente',
     approved: 'aprovado',
     authorized: 'aprovado',
+    processed: 'aprovado',
+    accredited: 'aprovado',
     rejected: 'falhou',
     cancelled: 'falhou',
     refunded: 'falhou',
     charged_back: 'falhou',
+    expired: 'falhou',
+    failed: 'falhou',
   }
 
   const novoStatus = statusMap[mpStatus] ?? 'pendente'

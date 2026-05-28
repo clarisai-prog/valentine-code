@@ -3,7 +3,10 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
+import { initMercadoPago } from '@mercadopago/sdk-react'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
+
+initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? '', { locale: 'pt-BR' })
 
 // ── Steps críticos para primeiro paint (0–3) ────────────────────────────────
 import StepAbertura from '@/app/criar/_components/steps/StepAbertura'

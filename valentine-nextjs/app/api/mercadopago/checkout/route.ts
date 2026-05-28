@@ -91,22 +91,34 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   }
 
   const externalRef = `presente-${presente.id}-pag-${pagamento.id}`
+  const idempotencyKey = pagamento.id
   const notificationUrl = `${env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=webhooks`
+
+  const isSandbox = env.MERCADO_PAGO_ACCESS_TOKEN?.startsWith('TEST-') ?? false
+  const fallbackEmail = isSandbox ? 'test_user@testuser.com' : 'comprador@espacoamori.com'
 
   try {
     const order = await createOrder({
       accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
       externalReference: externalRef,
       totalAmount: total,
-      payerEmail: body.customerEmail ?? 'comprador@espacoamori.com',
+      payerEmail: body.customerEmail ?? fallbackEmail,
       payerName: body.customerName,
       paymentMethod: {
         id: body.metodo === 'pix' ? 'pix' : 'master',
         type: body.metodo === 'pix' ? 'bank_transfer' : 'credit_card',
         ...(body.cardToken ? { token: body.cardToken } : {}),
+        ...(body.metodo === 'cartao'
+          ? {
+              transactionSecurity: {
+                validation: 'on_fraud_risk',
+                liability_shift: 'required',
+              },
+            }
+          : {}),
       },
       notificationUrl,
-      idempotencyKey: externalRef,
+      idempotencyKey,
     })
 
     // Atualizar pagamento com transacao_id e resposta bruta
@@ -122,16 +134,22 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       (p) => p.payment_method?.qr_code || p.payment_method?.qr_code_base64
     )
 
+    // Extrair challenge URL para 3DS
+    const firstPayment = order.transactions?.payments?.[0]
+    const txSecurity = firstPayment?.payment_method?.transaction_security as Record<string, unknown> | undefined
+    const challengeUrl = typeof txSecurity?.url === 'string' ? txSecurity.url : null
+
     log.info('mercadopago.order.created', { orderId: order.id, status: order.status, presenteId: presente.id })
 
     return jsonOk({
       orderId: order.id,
       status: order.status,
       statusDetail: order.status_detail,
-      paymentId: pixPayment?.id ?? null,
+      paymentId: pixPayment?.id ?? (firstPayment?.id ?? null),
       qrCode: pixPayment?.payment_method?.qr_code ?? null,
       qrCodeBase64: pixPayment?.payment_method?.qr_code_base64 ?? null,
       ticketUrl: pixPayment?.payment_method?.ticket_url ?? null,
+      challengeUrl,
       total,
       desconto,
       metodo: body.metodo,
