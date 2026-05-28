@@ -108,15 +108,15 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
         id: body.metodo === 'pix' ? 'pix' : 'master',
         type: body.metodo === 'pix' ? 'bank_transfer' : 'credit_card',
         ...(body.cardToken ? { token: body.cardToken } : {}),
-        ...(body.metodo === 'cartao'
-          ? {
-              transactionSecurity: {
-                validation: 'on_fraud_risk',
-                liability_shift: 'required',
-              },
-            }
-          : {}),
       },
+      ...(body.metodo === 'cartao'
+        ? {
+            transactionSecurity: {
+              validation: 'on_fraud_risk',
+              liability_shift: 'required',
+            },
+          }
+        : {}),
       notificationUrl,
       idempotencyKey,
     })

@@ -14,10 +14,10 @@ export interface CreateOrderParams {
     type: string
     token?: string
     installments?: number
-    transactionSecurity?: {
-      validation: 'on_fraud_risk' | 'never'
-      liability_shift: 'required'
-    }
+  }
+  transactionSecurity?: {
+    validation: 'on_fraud_risk' | 'never'
+    liability_shift: 'required'
   }
   notificationUrl?: string
   idempotencyKey?: string
@@ -81,10 +81,9 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
     type: params.paymentMethod.type,
     ...(params.paymentMethod.token ? { token: params.paymentMethod.token } : {}),
     ...(params.paymentMethod.installments ? { installments: params.paymentMethod.installments } : {}),
-    ...(params.paymentMethod.transactionSecurity ? { transaction_security: params.paymentMethod.transactionSecurity } : {}),
   }
 
-  const body = {
+  const body: Record<string, unknown> = {
     type: 'online',
     processing_mode: 'automatic',
     capture_mode: 'automatic',
@@ -104,6 +103,15 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
       ],
     },
     ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),
+  }
+
+  // 3DS transaction security vai em config.online (não dentro do payment_method)
+  if (params.transactionSecurity) {
+    body.config = {
+      online: {
+        transaction_security: params.transactionSecurity,
+      },
+    }
   }
 
   const res = await fetch(`${BASE_URL}/v1/orders`, {
