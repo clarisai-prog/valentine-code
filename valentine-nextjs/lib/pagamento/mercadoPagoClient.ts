@@ -189,7 +189,7 @@ export function validateWebhookSignature({
   if (!ts || !hash) return false
 
   // Template: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
-  const manifest = `id:${dataId.toLowerCase()};request-id:${xRequestId};ts:${ts};`
+  const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`
 
   const expected = crypto
     .createHmac('sha256', secret)

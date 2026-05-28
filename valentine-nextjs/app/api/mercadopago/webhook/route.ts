@@ -30,6 +30,19 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
   log.info('mercadopago.webhook.received', { topic, resourceId, notificationId })
 
+  // ── Deduplicação — evitar processar a mesma notificação 2x ──────────────
+  const db = supabaseAdmin()
+  try {
+    await db.from('processed_notifications').insert({
+      notification_id: notificationId,
+      processed_at: new Date().toISOString(),
+    })
+  } catch {
+    // Se der conflito (notification_id já existe), já processamos antes
+    log.info('mercadopago.webhook.duplicado', { notificationId })
+    return jsonOk({ received: true, deduplicated: true })
+  }
+
   // Validar assinatura HMAC se secret estiver configurado
   if (env.MERCADO_PAGO_WEBHOOK_SECRET) {
     const xSignature = req.headers.get('x-signature') ?? ''
@@ -142,9 +155,6 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
   const novoStatus = statusMap[mpStatus] ?? 'pendente'
 
-  // Atualizar pagamento no banco
-  const db = supabaseAdmin()
-
   // Buscar pelo transacao_id (orderId ou paymentId)
   const { data: pagamentos } = await db
     .from('pagamentos_presentes')
@@ -192,22 +202,33 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
       // Registrar uso do cupom se houver
       if (pagamento.cupom_id) {
-        const { data: cupomExistente } = await db
-          .from('uso_cupons')
-          .select('id')
-          .eq('cupom_id', pagamento.cupom_id)
-          .eq('usuario_id', pagamento.presente_id)
-          .maybeSingle()
+        // Buscar usuario_id REAL do dono do presente (não confundir com presente_id)
+        const { data: presenteDono } = await db
+          .from('presentes')
+          .select('usuario_id')
+          .eq('id', pagamento.presente_id)
+          .single()
 
-        if (!cupomExistente) {
-          const valorOriginal = pagamento.valor + pagamento.valor_desconto
-          await db.from('uso_cupons').insert({
-            cupom_id: pagamento.cupom_id,
-            usuario_id: pagamento.presente_id,
-            valor_original: valorOriginal,
-            valor_desconto: pagamento.valor_desconto,
-            valor_final: pagamento.valor,
-          })
+        const usuarioId = presenteDono?.usuario_id
+        if (usuarioId) {
+          const { data: cupomExistente } = await db
+            .from('uso_cupons')
+            .select('id')
+            .eq('cupom_id', pagamento.cupom_id)
+            .eq('usuario_id', usuarioId)
+            .maybeSingle()
+
+          if (!cupomExistente) {
+            const valorOriginal = pagamento.valor + pagamento.valor_desconto
+            await db.from('uso_cupons').insert({
+              cupom_id: pagamento.cupom_id,
+              usuario_id: usuarioId,
+              pagamento_id: pagamento.id,
+              valor_original: valorOriginal,
+              valor_desconto: pagamento.valor_desconto,
+              valor_final: pagamento.valor,
+            })
+          }
         }
       }
     }
