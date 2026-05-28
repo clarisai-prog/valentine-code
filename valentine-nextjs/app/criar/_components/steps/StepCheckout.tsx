@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { CardPayment } from '@mercadopago/sdk-react'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
+import type { MpBrickApi } from '@/app/criar/_components/MpBrickContainer'
 
 interface Props {
   data: WizardData
@@ -16,9 +16,10 @@ interface Props {
   onBack: () => void
   onSaveDraft?: () => void
   saving?: boolean
+  brickApiRef: React.RefObject<MpBrickApi | null>
 }
 
-export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving }: Props) {
+export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving, brickApiRef }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [metodo, setMetodo] = useState<'pix' | 'cartao'>('pix')
@@ -43,13 +44,24 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   // 3DS Challenge
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
 
-  // Card Payment Brick só monta no client (evita hidratação mismatch #418)
-  const [brickReady, setBrickReady] = useState(false)
-  useEffect(() => {
-    setBrickReady(true)
-  }, [])
-
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
+
+  // Sincroniza callbacks do Brick com o container persistente (fora do AnimatePresence)
+  useEffect(() => {
+    const api = brickApiRef?.current
+    if (!api) return
+    api.setOnSubmit(async (cardData) => {
+      await iniciarPagamento(cardData)
+    })
+    api.setOnError((err) => {
+      if (err.message === '__CLOSE_BRICK__') {
+        api.setVisible(false)
+        return
+      }
+      setError(err.message ?? 'Erro no formulário de cartão')
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brickApiRef, presenteId, customerEmail, metodo, cupomCodigo, descontoAplicado, data.plano_tipo, data.addon_jornada, data.addon_ceu_estelar, data.addon_momento_final])
 
   // Listener para 3DS Challenge
   useEffect(() => {
@@ -189,6 +201,9 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
         desconto: json.desconto ?? (descontoAplicado ?? 0),
       })
 
+      // Fecha Brick modal após sucesso
+      brickApiRef.current?.setVisible(false)
+
       // Se 3DS challenge for necessário, exibir iframe
       if (json.challengeUrl && json.status === 'action_required') {
         setChallengeUrl(json.challengeUrl)
@@ -313,39 +328,29 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               </button>
             </div>
 
-            {/* Card Payment Brick — Mercado Pago
-                SEMPRE montado no DOM para evitar removeChild crash do SDK.
-                Escondemos via CSS quando PIX está selecionado. */}
-            <div
-              className="space-y-3"
-              suppressHydrationWarning
-              style={{ display: metodo === 'cartao' ? 'block' : 'none' }}
-            >
-              {brickReady && (
-                <CardPayment
-                  initialization={{ amount: total }}
-                  onSubmit={async (formData, additionalData) => {
-                    const token = formData?.token
-                    if (!token) {
-                      setError('Token do cartão não recebido')
-                      return
-                    }
-                    await iniciarPagamento({
-                      token,
-                      brand: formData.payment_method_id,
-                      type: additionalData?.paymentTypeId ?? 'credit_card',
-                      installments: formData.installments,
-                      payerEmail: formData.payer?.email,
-                      payerIdentificationType: formData.payer?.identification?.type,
-                      payerIdentificationNumber: formData.payer?.identification?.number,
-                    })
-                  }}
-                  onError={(err) => {
-                    setError(err?.message ?? 'Erro no formulário de cartão')
-                  }}
-                />
-              )}
-            </div>
+            {/* Botão de pagamento com cartão — abre modal persistente (fora do AnimatePresence) */}
+            {metodo === 'cartao' && !orderData && (
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  if (!customerEmail.trim()) {
+                    setError('E-mail é obrigatório')
+                    return
+                  }
+                  brickApiRef.current?.setAmount(total)
+                  brickApiRef.current?.setVisible(true)
+                }}
+                disabled={loading || !presenteId}
+                className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--wiz-rose)',
+                  color: '#FFFFFF',
+                  boxShadow: '0 4px 16px rgba(201,122,142,0.35)',
+                }}
+              >
+                Pagar com cartão R$ {total.toFixed(2)}
+              </motion.button>
+            )}
           </div>
         )}
 

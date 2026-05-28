@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import { initMercadoPago } from '@mercadopago/sdk-react'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
+import MpBrickContainer, { type MpBrickApi } from '@/app/criar/_components/MpBrickContainer'
 
 // Inicializa Mercado Pago apenas no client — evita hydration mismatch #418
 let mpInitialized = false
@@ -33,6 +34,7 @@ export default function CriarPage() {
   const wizard = useWizard()
   const [draftDecided, setDraftDecided] = useState(false)
   const shouldReduceMotion = useReducedMotion()
+  const brickApiRef = useRef<MpBrickApi | null>(null)
 
   // ── Recuperação de rascunho ──────────────────────────────────────────────
   const showDraftModal = wizard.hasDraft && !draftDecided
@@ -289,11 +291,15 @@ export default function CriarPage() {
               onBack={wizard.back}
               onSaveDraft={handleForceSave}
               saving={wizard.saving}
+              brickApiRef={brickApiRef}
             />
           )}
 
         </motion.div>
       </AnimatePresence>
+
+      {/* Brick do Mercado Pago — container persistente FORA do AnimatePresence para evitar crash removeChild */}
+      <MpBrickContainer apiRef={brickApiRef} />
     </>
   )
 }
