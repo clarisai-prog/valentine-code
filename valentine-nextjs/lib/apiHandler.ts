@@ -91,6 +91,10 @@ function toApiError(err: unknown): ApiError {
     }
     return errors.upstream(err.message)
   }
+  // Preserva mensagem de erros de configuração (env) para facilitar diagnóstico.
+  if (err instanceof Error) {
+    return errors.internal(err.message)
+  }
   return errors.internal()
 }
 

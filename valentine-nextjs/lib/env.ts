@@ -120,6 +120,9 @@ const envSchema = z.object({
 
 type Env = z.infer<typeof envSchema>
 
+let _cachedEnv: Env | null = null
+let _cachedError: string | null = null
+
 function validateEnv(): Env {
   const result = envSchema.safeParse(process.env)
   if (!result.success) {
@@ -141,5 +144,37 @@ function validateEnv(): Env {
   return result.data
 }
 
-export const env = validateEnv()
-export const isProd = env.NODE_ENV === 'production'
+/**
+ * Retorna erro de validação do env, se houver.
+ * Útil para middlewares e wrappers de API retornarem 500 estruturado
+ * em vez de deixar a função serverless crashar com 502 opaco.
+ */
+export function getEnvError(): string | null {
+  return _cachedError
+}
+
+function getEnv(): Env {
+  if (_cachedEnv) return _cachedEnv
+  try {
+    _cachedEnv = validateEnv()
+    return _cachedEnv
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    _cachedError = message
+    throw err
+  }
+}
+
+/**
+ * Proxy lazy — adia a validação do env para o primeiro acesso de propriedade.
+ * Isso evita que um erro de configuração no boot mate a função serverless
+ * inteira (causando 502 na Vercel). O erro será capturado pelo withApi
+ * e convertido em 500 JSON com a mensagem real.
+ */
+export const env = new Proxy({} as Env, {
+  get(_, prop: string | symbol) {
+    return getEnv()[prop as keyof Env]
+  },
+})
+
+export const isProd = () => getEnv().NODE_ENV === 'production'
