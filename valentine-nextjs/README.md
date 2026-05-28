@@ -23,7 +23,8 @@ valentine-nextjs/
 │   │   ├── presentes/            # CRUD de presentes e fotos
 │   │   ├── presente/             # teaser público, unlock, e-mail destinatário
 │   │   ├── wizard/etapa-1-5/     # persistência de cada etapa do wizard
-│   │   ├── pagbank/              # checkout, webhook, assinatura, add-ons
+│   │   ├── mercadopago/          # checkout Orders API v1, webhook, 3DS
+│   │   ├── pagbank/              # legado (mantido para referência)
 │   │   ├── cupom/                # validação e aplicação de cupons
 │   │   ├── crons/                # jobs automáticos (aniversário, expiração, rascunhos)
 │   │   ├── jogo/                 # estado e progresso do mini-game
@@ -143,7 +144,7 @@ valentine-nextjs/
 ├── scripts/                      # scripts CLI (setup PagBank, seed, migrate)
 │
 ├── supabase/                     # Supabase CLI — NÃO confundir com lib/supabase/
-│   └── migrations/               # 13 migrações SQL em ordem (001 → 013)
+│   └── migrations/               # 16 migrações SQL em ordem (001 → 016)
 │       ├── 001_init.sql
 │       ├── 002_hardening.sql
 │       ├── 003_pagbank.sql
@@ -156,7 +157,10 @@ valentine-nextjs/
 │       ├── 010_wizard_v2_colunas.sql
 │       ├── 011_processed_notifications.sql
 │       ├── 012_cupons.sql
-│       └── 013_pagamentos_cupom.sql
+│       ├── 013_pagamentos_cupom.sql
+│       ├── 014_atualiza_metodo_check.sql
+│       ├── 015_cupom_atomic.sql
+│       └── 016_rename_gateway_raw.sql
 │
 ├── middleware.ts                 # refresh automático de sessão + proteção de rotas
 ├── instrumentation.ts            # hook Sentry/OTel (Node)
@@ -207,16 +211,22 @@ Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 013`.
 | `NEXT_PUBLIC_SUPABASE_URL`  | ✅          | browser client         |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅      | browser client         |
 | `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG, webhooks |
-| `PAGBANK_TOKEN`             | ✅ em prod  | checkout PagBank       |
-| `PAGBANK_WEBHOOK_SECRET`    | ✅ em prod  | validação de webhooks  |
+| `MERCADO_PAGO_ACCESS_TOKEN`  | ✅ em prod  | checkout Mercado Pago (Orders API v1) |
+| `MERCADO_PAGO_WEBHOOK_SECRET`| ✅ em prod  | validação HMAC de webhooks |
+| `NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY` | ✅ em prod | tokenização de cartão (Card Payment Brick) |
+| `PAGBANK_TOKEN`             | legado      | checkout PagBank (mantido para referência) |
+| `PAGBANK_WEBHOOK_SECRET`    | legado      | validação de webhooks PagBank |
 | `TURNSTILE_SECRET_KEY`      | opcional    | validação Turnstile (server) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | opcional | Turnstile widget (browser) |
 | `RESEND_API_KEY`            | opcional    | e-mails transacionais  |
 | `CRON_SECRET`               | ✅ em prod  | proteção de endpoints cron |
+| `TURNSTILE_SECRET_KEY`      | opcional    | validação Turnstile (server) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | opcional | Turnstile widget (browser) |
 | `ASTRONOMY_APP_ID`          | opcional    | mapa de estrelas       |
 | `ASTRONOMY_APP_SECRET`      | opcional    | mapa de estrelas       |
 | `SENTRY_DSN`                | opcional    | observabilidade        |
 | `LOG_LEVEL`                 | opcional    | `info` em prod         |
+| `NEXT_PUBLIC_BASE_URL`      | ✅ em prod  | metadata, sitemap, OG, webhooks |
 
 Validação Zod é executada no boot — chave faltando dispara erro fatal em todos os runtimes.
 
@@ -260,6 +270,9 @@ vercel env add SUPABASE_URL production
 vercel env add SUPABASE_ANON_KEY production
 vercel env add SUPABASE_SERVICE_ROLE_KEY production
 vercel env add NEXT_PUBLIC_BASE_URL production
+vercel env add MERCADO_PAGO_ACCESS_TOKEN production
+vercel env add MERCADO_PAGO_WEBHOOK_SECRET production
+vercel env add NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY production
 vercel env add PAGBANK_TOKEN production
 vercel env add PAGBANK_WEBHOOK_SECRET production
 vercel env add NEXT_PUBLIC_TURNSTILE_SITE_KEY production
@@ -300,7 +313,12 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
 - [ ] Sentry/OTel habilitados — placeholder pronto
 - [ ] Templates da experiência — 14 telas em `app/p/[slug]/_components/templates/` (7 implementadas)
-- [ ] Tokenização PagBank.js para pagamento com cartão
+- [x] Checkout Mercado Pago (PIX + Cartão com 3DS) — Orders API v1
+- [x] Card Payment Brick (@mercadopago/sdk-react) para tokenização
+- [x] Webhook HMAC-SHA256 + deduplicação
+- [x] Polling de status no checkout
+- [x] Cupom atômico (PostgreSQL function)
+- [ ] Tokenização PagBank.js para pagamento com cartão (legado)
 
 ## Migrações
 
@@ -341,7 +359,8 @@ Privado — uso interno.
 | Wizard de criação (8 steps: 0–7) | 🟢 Funcional | — |
 | Dashboard do criador | 🟢 Funcional | — |
 | Autenticação (login/OAuth) | 🟢 Funcional | — |
-| Pagamento PagBank + PIX | 🟢 Funcional | — |
+| Checkout Mercado Pago (PIX + Cartão 3DS) | 🟢 Funcional | Orders API v1, Card Payment Brick, webhook HMAC |
+| Pagamento PagBank + PIX | 🟡 Legado | Mantido para referência — unificado no dashboard |
 | Mini-game (jogo do Ori) | 🟢 Funcional (API) | UI da tela de jogo |
 | Admin (painel interno) | 🟢 Funcional | — |
 | Tela de desbloqueio | 🟢 Funcional | `TelaDesbloqueioPage.tsx` + `templateRouter.tsx` |
@@ -366,8 +385,8 @@ Privado — uso interno.
 6. **Step 4 — Construção**: faz upload de fotos, adiciona músicas à playlist e escreve as cartas — `StepConstrucao`
 7. **Step 5 — Expansões**: ativa módulos opcionais (jogo do Ori, mapa de estrelas, proposta) — `StepExpansoes`
 8. **Step 6 — Plano**: escolhe o plano (Básico/Completo) — `StepPlano`
-9. **Step 7 — Checkout**: revisa plano + addons, aplica cupom de desconto, paga via PIX (PagBank) — `StepCheckout`
-10. Tela de confirmação com QR Code, link público, código de acesso e footer profissional (newsletter, redes sociais, suporte, legal)
+9. **Step 7 — Checkout**: revisa plano + addons, aplica cupom de desconto, paga via PIX ou Cartão (Mercado Pago) — `StepCheckout`
+10. Tela de confirmação com QR Code, link público, código de acesso e polling automático de status
 11. Recebe link único (`/p/[slug]`) para enviar ao destinatário
 
 ---

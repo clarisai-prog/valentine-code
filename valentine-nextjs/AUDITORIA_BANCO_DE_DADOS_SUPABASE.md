@@ -1,8 +1,9 @@
 # Auditoria Completa do Banco de Dados Supabase
 
-> Data: 2026-05-27
+> Data: 2026-05-28
 > Projeto: Espaço AmOri
 > Ambiente: Produção (Supabase)
+> Última atualização: pós-auditoria checkout Mercado Pago (Fases 1–4)
 
 ---
 
@@ -192,7 +193,7 @@
 | valor | numeric | NO |  | NO |
 | metodo | text | YES |  | NO |
 | status | text | NO | ✓ | NO |
-| pagbank_order | jsonb | YES |  | NO |
+| gateway_raw | jsonb | YES |  | NO |
 | created_at | timestamp with time zone | NO | ✓ | NO |
 | cupom_id | uuid | YES |  | NO |
 | valor_desconto | numeric | NO | ✓ | NO |
@@ -622,7 +623,7 @@
 | mensagens_finais | mensagens_finais_presente_id_fkey | f |
 | mensagens_finais | mensagens_finais_presente_id_key | u |
 | pagamentos_presentes | pagamentos_presentes_cupom_id_fkey | f |
-| pagamentos_presentes | pagamentos_presentes_metodo_check | c |
+| pagamentos_presentes | pagamentos_presentes_metodo_check | c | check (metodo in ('pix','cartao','infinitepay','mercadopago_pix','mercadopago_cartao')) |
 | pagamentos_presentes | pagamentos_presentes_pkey | p |
 | pagamentos_presentes | pagamentos_presentes_presente_id_fkey | f |
 | pagamentos_presentes | pagamentos_presentes_status_check | c |
@@ -711,6 +712,7 @@
 
 ## 8. Funções
 
+- aplicar_cupom (FUNCTION, retorna: record — validação atômica de cupom com limite global/usuário)
 - get_active_project_count (FUNCTION, retorna: integer)
 - get_user_plan (FUNCTION, retorna: text)
 - rls_auto_enable (FUNCTION, retorna: event_trigger)
@@ -779,6 +781,13 @@
 - Atualizado mock data em `app/admin/simular/_mockData.ts`
 - Build TypeScript validado com sucesso
 
+**Correções aplicadas (sessão 2026-05-28 — auditoria checkout Mercado Pago):**
+- Migration `014_atualiza_metodo_check.sql`: check constraint de `pagamentos_presentes.metodo` aceita `mercadopago_pix`, `mercadopago_cartao`, `infinitepay`
+- Migration `015_cupom_atomic.sql`: function `aplicar_cupom()` para validação atômica de cupom (resolve race condition)
+- Migration `016_rename_gateway_raw.sql`: coluna `pagbank_order` renomeada para `gateway_raw` em `pagamentos_presentes`
+- Deduplicação de webhook via `processed_notifications` ativada
+- FK bug em `uso_cupons.usuario_id` corrigido (busca `presentes.usuario_id`)
+
 **Verificação de coerência v1/v2 das cartas (2026-05-27):**
 | Campo banco | Campo código (wizard) | Campo código (experiência pública) | Status |
 |-------------|----------------------|-------------------------------------|--------|
@@ -817,40 +826,40 @@
 
 ---
 
-## 14. Diagnóstico PagBank — Integração de Pagamentos (2026-05-27)
+## 14. Diagnóstico Checkout — Integração Mercado Pago (2026-05-28)
 
 ### 14.1 Contexto
-O checkout do Espaço AmOri usa a **Orders API v4** do PagBank (moderna) para processar pagamentos PIX e cartão. O token de autenticação é enviado via header `Authorization: Bearer <token>`.
+O checkout do Espaço AmOri migrou de PagBank → **Mercado Pago Orders API v1** para processar pagamentos PIX e cartão. A integração usa `processing_mode: 'automatic'` e `capture_mode: 'automatic'`.
 
-### 14.2 Credenciais testadas
-| Fonte | Token | Endpoint testado | Resultado |
-|-------|-------|-----------------|-----------|
-| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-4aa3-9c4a-a6e67ef9a3a455988b4c473db36c5d130c35a3c6` | `sandbox.api.pagseguro.com/orders` (POST) | **401 UNAUTHORIZED** |
-| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-...` | `sandbox.api.pagseguro.com/checkouts` (POST) | **401 UNAUTHORIZED** |
-| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-...` | `sandbox.api.pagseguro.com/public-keys` (POST) | **401 UNAUTHORIZED** |
-| Conta PagBank → Configurações de integração | Token não exibido (enviado por e-mail) | `ws.sandbox.pagseguro.uol.com.br/v2/checkout` (POST, email+token) | **401 UNAUTHORIZED** |
-| Conta PagBank → Configurações de integração | Token não exibido (enviado por e-mail) | `ws.pagseguro.uol.com.br/v2/checkout` (POST, email+token) | **401 UNAUTHORIZED** |
+### 14.2 Funcionalidades implementadas
+| Funcionalidade | Status | Detalhes |
+|---------------|--------|----------|
+| PIX (QR Code + copy-paste) | ✅ Funcional | Retorna `qr_code`, `qr_code_base64`, `ticket_url` |
+| Cartão (Card Payment Brick) | ✅ Funcional | Tokenização via `@mercadopago/sdk-react` |
+| 3DS 2.0 (challenge) | ✅ Funcional | `config.online.transaction_security` com `liability_shift: 'required'` |
+| Webhook HMAC-SHA256 | ✅ Funcional | Validação de assinatura + deduplicação |
+| Polling de status | ✅ Funcional | `GET /api/mercadopago/order/[orderId]` a cada 5s |
+| Cupom atômico | ✅ Funcional | PostgreSQL function `aplicar_cupom()` |
 
-### 14.3 Conclusão do diagnóstico
-O token exibido no **Portal do Desenvolvedor (Ambiente de Teste)** está retornando **401 em TODOS os endpoints** da API v4 sandbox. Isso indica que:
+### 14.3 Variáveis de ambiente
+| Variável | Obrigatória | Descrição |
+|----------|-------------|-----------|
+| `MERCADO_PAGO_ACCESS_TOKEN` | ✅ em prod | Access token da conta MP (sandbox/prod) |
+| `MERCADO_PAGO_WEBHOOK_SECRET` | ✅ em prod | Secret para validação HMAC do webhook |
+| `NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY` | ✅ em prod | Public key para tokenização de cartão no frontend |
 
-1. O token pode estar **expirado ou revogado**
-2. A conta sandbox pode estar com **problema de provisionamento**
-3. A API v4 pode exigir um token diferente do que está na aba "Tokens" (possivelmente um `access_token` via OAuth2 Connect)
-
-### 14.4 Próxima ação necessária
-A usuária precisa:
-1. Acessar a **conta PagBank comercial** (não o Portal do Desenvolvedor)
-2. Ir em **Configurações de Integração**
-3. Clicar em **"Gerar token"** ou **"Enviar por e-mail"**
-4. Usar o **novo token** recebido por e-mail
-5. Atualizar a variável `PAGBANK_TOKEN` no Vercel
-6. Manter `PAGBANK_ENV=sandbox` até a homologação
+### 14.4 Webhook
+- URL configurada: `https://app.espacoamori.com/api/mercadopago/webhook?source_news=webhooks`
+- Deduplicação via tabela `processed_notifications`
+- HMAC validado com manifest: `id:<dataId>;request-id:<xRequestId>;ts:<ts>;`
 
 ### 14.5 Código ajustado
-- `lib/pagamento/pagbankClient.ts`: adicionado log de diagnóstico (`logger.warn`) quando o PagBank retorna erro
-- `lib/apiHandler.ts`: mensagem de erro amigável para 401/403 do PagBank, instruindo a verificar credenciais e ambiente
+- `lib/pagamento/mercadoPagoClient.ts`: cliente HTTP para Orders API v1 + validação HMAC
+- `app/api/mercadopago/checkout/route.ts`: cria order com Zod validation + 3DS
+- `app/api/mercadopago/webhook/route.ts`: recebe notificações, valida HMAC, deduplica, atualiza banco
+- `app/criar/_components/steps/StepCheckout.tsx`: Card Payment Brick + polling de status
+- `app/dashboard/_components/PagamentoDrawer.tsx`: unificado para Mercado Pago PIX
 
 ---
 
-*Relatório atualizado em 2026-05-27 após correções de cartas v1/v2, checkout e compatibilidade experiência pública.*
+*Relatório atualizado em 2026-05-28 após auditoria completa do checkout (Fases 1–4).*

@@ -1,7 +1,8 @@
 # Auditoria de Redirecionamentos — Espaço AmOri
 
-> Data: 2026-05-27
-> Versão: v2
+> Data: 2026-05-28
+> Versão: v3
+> Última atualização: pós-auditoria checkout Mercado Pago
 
 ---
 
@@ -71,6 +72,8 @@
 | 12 | `/auth/redefinir-senha` | `/auth?modo=esqueci` | Link expirado | `app/auth/redefinir-senha/page.tsx` |
 | 13 | `/dashboard` (Conta) | `/?conta=deletada` | Conta deletada | `app/dashboard/_components/AccountSettings.tsx` |
 | 14 | Admin projetos | `/admin/projetos` | Após exclusão | `components/admin/AdminProjectActions.tsx` |
+| 15 | Checkout (PIX/cartão aprovado) | `/dashboard` | Pagamento confirmado | `StepCheckout.tsx` + `PagamentoDrawer.tsx` |
+| 16 | Webhook Mercado Pago | `/api/mercadopago/webhook` | Recebe notificações | `app/api/mercadopago/webhook/route.ts` |
 
 **Avaliação:** ✅ CORRETO. Fluxos de auth cobertos.
 
@@ -148,4 +151,4 @@ Preview Vercel:
 
 ---
 
-*Auditoria atualizada em 2026-05-27. Todas as correções de redirecionamentos foram aplicadas e deployadas.*
+*Auditoria atualizada em 2026-05-28. Todas as correções de redirecionamentos foram aplicadas e deployadas. Checkout Mercado Pago ativo em produção.*
