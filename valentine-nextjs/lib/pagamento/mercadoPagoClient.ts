@@ -2,6 +2,37 @@ import crypto from 'crypto'
 
 const BASE_URL = 'https://api.mercadopago.com'
 
+/**
+ * Valida formato do token do Mercado Pago e retorna mensagem amigável se houver problema.
+ * Docs: https://www.mercadopago.com.ar/developers/en/docs/checkout-api-orders/payment-management/integration-errors
+ */
+export function validateAccessToken(token: string): { valid: true } | { valid: false; reason: string } {
+  if (!token || token.trim().length < 20) {
+    return { valid: false, reason: 'MERCADO_PAGO_ACCESS_TOKEN não está configurado ou está muito curto.' }
+  }
+  if (token.startsWith('TEST-')) {
+    return {
+      valid: false,
+      reason:
+        'O token do Mercado Pago começa com TEST- (credenciais de teste). ' +
+        'A Orders API v1 NÃO suporta tokens de teste. ' +
+        'Use credenciais de PRODUÇÃO (APP_USR-...) mesmo no sandbox, ' +
+        'ou crie um test user com credenciais de produção. ' +
+        'Docs: https://www.mercadopago.com.br/developers/panel/credentials',
+    }
+  }
+  if (!token.startsWith('APP_USR-') && !token.startsWith('Bearer ')) {
+    return {
+      valid: false,
+      reason:
+        'O token do Mercado Pago parece inválido. ' +
+        'Deve começar com APP_USR- (produção) ou TEST- (sandbox legado). ' +
+        'Verifique no painel: https://www.mercadopago.com.br/developers/panel/credentials',
+    }
+  }
+  return { valid: true }
+}
+
 export interface CreateOrderParams {
   accessToken: string
   externalReference: string
@@ -77,6 +108,11 @@ function mpHeaders(accessToken: string, idempotencyKey?: string) {
 }
 
 export async function createOrder(params: CreateOrderParams): Promise<MercadoPagoOrder> {
+  const tokenCheck = validateAccessToken(params.accessToken)
+  if (!tokenCheck.valid) {
+    throw new MercadoPagoError(tokenCheck.reason, 401)
+  }
+
   const paymentMethodBody: Record<string, unknown> = {
     id: params.paymentMethod.id,
     type: params.paymentMethod.type,

@@ -5,7 +5,7 @@ import { errors } from '@/lib/errors'
 import { readJson, getClientIp } from '@/lib/http'
 import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { z } from 'zod'
-import { createOrder, MercadoPagoError } from '@/lib/pagamento/mercadoPagoClient'
+import { createOrder, MercadoPagoError, validateAccessToken } from '@/lib/pagamento/mercadoPagoClient'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
 import { PLANO_PRECOS, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { env } from '@/lib/env'
@@ -35,7 +35,12 @@ const CheckoutBodySchema = z.object({
 
 export const POST = withApi('mercadopago.checkout.create', async (req, { log }) => {
   if (!env.MERCADO_PAGO_ACCESS_TOKEN) {
-    throw errors.notImplemented('Mercado Pago não configurado. Adicione MERCADO_PAGO_ACCESS_TOKEN.')
+    throw errors.notImplemented('Mercado Pago não configurado. Adicione MERCADO_PAGO_ACCESS_TOKEN no painel da Vercel.')
+  }
+
+  const tokenCheck = validateAccessToken(env.MERCADO_PAGO_ACCESS_TOKEN)
+  if (!tokenCheck.valid) {
+    throw errors.notImplemented(tokenCheck.reason)
   }
 
   // Autenticação obrigatória — withApi não força auth
