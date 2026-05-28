@@ -94,6 +94,17 @@ const envSchema = z.object({
     message: 'CRON_SECRET é obrigatória em produção para proteger endpoints de cron',
     path: ['CRON_SECRET'],
   },
+).refine(
+  (data) => {
+    if (data.NODE_ENV === 'production' && !data.MERCADO_PAGO_WEBHOOK_SECRET) {
+      return false
+    }
+    return true
+  },
+  {
+    message: 'MERCADO_PAGO_WEBHOOK_SECRET é obrigatória em produção para validar webhooks',
+    path: ['MERCADO_PAGO_WEBHOOK_SECRET'],
+  },
 )
 
 type Env = z.infer<typeof envSchema>

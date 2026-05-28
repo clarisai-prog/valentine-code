@@ -58,6 +58,30 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     return () => window.removeEventListener('message', handler)
   }, [challengeUrl])
 
+  // Polling de status do pagamento (PIX ou cartão pós-challenge)
+  useEffect(() => {
+    if (!orderData) return
+    const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
+    if (terminal.includes(orderData.status)) return
+
+    let tentativas = 0
+    const timer = setInterval(async () => {
+      tentativas++
+      if (tentativas > 60) { clearInterval(timer); return }
+      try {
+        const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
+        if (!res.ok) return
+        const json = await res.json()
+        if (json.paymentStatus && json.paymentStatus !== orderData.status) {
+          setOrderData((prev) => prev ? { ...prev, status: json.paymentStatus } : null)
+        }
+      } catch {
+        // ignora erros de rede no polling
+      }
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [orderData])
+
   // ── Resumo ────────────────────────────────────────────────────────────────
   const base = PLANO_PRECOS[data.plano_tipo] ?? PLANO_PRECOS[2]
   const inclusos = PLANO_INCLUI_ADDONS[data.plano_tipo] ?? []
@@ -100,6 +124,10 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   // ── Pagamento ───────────────────────────────────────────────────────────
   async function iniciarPagamento(cardToken?: string) {
     if (!presenteId) return
+    if (!customerEmail.trim()) {
+      setError('E-mail é obrigatório')
+      return
+    }
     setLoading(true)
     setError(null)
     setOrderData(null)
@@ -406,7 +434,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           <motion.button
             whileTap={{ scale: 0.98 }}
             onClick={() => iniciarPagamento()}
-            disabled={loading || !presenteId}
+            disabled={loading || !presenteId || !customerEmail.trim()}
             className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
             style={{
               backgroundColor: 'var(--wiz-rose)',

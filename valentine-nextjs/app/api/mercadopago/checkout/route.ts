@@ -19,7 +19,7 @@ const CheckoutBodySchema = z.object({
   metodo: z.enum(['pix', 'cartao']),
   cupomCodigo: z.string().optional(),
   customerName: z.string().min(2).max(120).optional(),
-  customerEmail: z.string().email().optional(),
+  customerEmail: z.string().email('E-mail inválido').min(1, 'E-mail é obrigatório'),
   cardToken: z.string().optional(),
 })
 
