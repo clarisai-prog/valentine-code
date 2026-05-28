@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import { initMercadoPago } from '@mercadopago/sdk-react'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
 
-initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? '', { locale: 'pt-BR' })
+// Inicializa Mercado Pago apenas no client — evita hydration mismatch #418
+let mpInitialized = false
 
 // ── Steps críticos para primeiro paint (0–3) ────────────────────────────────
 import StepAbertura from '@/app/criar/_components/steps/StepAbertura'
@@ -21,6 +22,14 @@ const StepPlano = dynamic(() => import('@/app/criar/_components/steps/StepPlano'
 const StepCheckout = dynamic(() => import('@/app/criar/_components/steps/StepCheckout'), { ssr: false })
 
 export default function CriarPage() {
+  // Inicializa SDK do Mercado Pago apenas no client
+  useEffect(() => {
+    if (!mpInitialized && process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY) {
+      initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY, { locale: 'pt-BR' })
+      mpInitialized = true
+    }
+  }, [])
+
   const wizard = useWizard()
   const [draftDecided, setDraftDecided] = useState(false)
   const shouldReduceMotion = useReducedMotion()

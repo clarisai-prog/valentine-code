@@ -313,9 +313,15 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               </button>
             </div>
 
-            {/* Card Payment Brick — Mercado Pago (só monta no client) */}
-            {metodo === 'cartao' && brickReady && (
-              <div className="space-y-3" suppressHydrationWarning>
+            {/* Card Payment Brick — Mercado Pago
+                SEMPRE montado no DOM para evitar removeChild crash do SDK.
+                Escondemos via CSS quando PIX está selecionado. */}
+            <div
+              className="space-y-3"
+              suppressHydrationWarning
+              style={{ display: metodo === 'cartao' ? 'block' : 'none' }}
+            >
+              {brickReady && (
                 <CardPayment
                   initialization={{ amount: total }}
                   onSubmit={async (formData, additionalData) => {
@@ -338,8 +344,8 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
                     setError(err?.message ?? 'Erro no formulário de cartão')
                   }}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 

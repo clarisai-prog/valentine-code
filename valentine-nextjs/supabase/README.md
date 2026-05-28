@@ -132,6 +132,7 @@ supabase/
 > **Formato:** `YYYY-MM-DD HH:MM` — Descrição breve — `Agente: Nome`  
 > Adicione novas entradas no **topo** desta lista (mais recente primeiro).
 
+- **2026-05-28 ~06:00** — Migration `021_webhook_atomic.sql` **aplicada em produção** via `supabase db push`. Function `processar_webhook_mp()` e constraint `uso_cupons_unique_cupom_usuario` ativas no banco remoto. — `Agente: Claude`
 - **2026-05-28 ~05:30** — Migration `021_webhook_atomic.sql`: constraint `uso_cupons_unique_cupom_usuario` + function `processar_webhook_mp()` para atomicidade do webhook Mercado Pago. Rate limiting adicionado nas rotas checkout e webhook. Auditoria atualizada. — `Agente: Claude`
 - **2026-05-28 ~04:00** — Cleanup de schema v1: removidas migrations de DROP (017–020), integradas ao schema base (001–007). Auditoria sincronizada com schema final. — `Agente: Claude`
 - **2026-05-28 ~02:00** — Migration `016_rename_gateway_raw.sql`: renomeação `pagbank_order` → `gateway_raw`. Migration `015_cupom_atomic.sql`: function `aplicar_cupom()`. — `Agente: Claude`
