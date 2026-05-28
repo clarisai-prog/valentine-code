@@ -132,6 +132,67 @@ export default function MpBrickContainer({ apiRef }: Props) {
             <CardPayment
               key={amount}
               initialization={{ amount, payer: { email: payerEmail || 'comprador@espacoamori.com' } }}
+              customization={{
+                visual: {
+                  style: {
+                    theme: 'flat',
+                    customVariables: {
+                      baseColor: '#C97A8E',
+                      baseColorFirstVariant: '#D4A5B0',
+                      baseColorSecondVariant: '#E8C4CE',
+                      textPrimaryColor: '#2D2D2D',
+                      textSecondaryColor: '#6B6B6B',
+                      formBackgroundColor: '#FFFFFF',
+                      inputBackgroundColor: '#FAF7F5',
+                      successColor: '#22C55E',
+                      errorColor: '#EF4444',
+                      outlinePrimaryColor: '#C97A8E',
+                      outlineSecondaryColor: '#D4A5B0',
+                      buttonTextColor: '#FFFFFF',
+                      borderRadiusMedium: '12px',
+                      borderRadiusSmall: '8px',
+                      borderRadiusLarge: '16px',
+                      fontSizeMedium: '16px',
+                      fontSizeSmall: '14px',
+                    },
+                  },
+                  texts: {
+                    formTitle: 'Pagar com cartão',
+                    emailSectionTitle: 'Dados de contato',
+                    installmentsSectionTitle: 'Parcelamento',
+                    cardholderName: {
+                      label: 'Nome no cartão',
+                      placeholder: 'Como aparece no cartão',
+                    },
+                    email: {
+                      label: 'E-mail',
+                      placeholder: 'seu@email.com',
+                    },
+                    cardholderIdentification: {
+                      label: 'Documento',
+                    },
+                    cardNumber: {
+                      label: 'Número do cartão',
+                    },
+                    expirationDate: {
+                      label: 'Validade',
+                    },
+                    securityCode: {
+                      label: 'CVV',
+                    },
+                    selectInstallments: 'Escolha as parcelas',
+                    selectIssuerBank: 'Escolha o banco',
+                    formSubmit: 'Pagar agora',
+                  },
+                },
+                paymentMethods: {
+                  maxInstallments: 12,
+                  minInstallments: 1,
+                },
+              }}
+              onReady={() => {
+                console.log('[CardPayment] Brick pronto')
+              }}
               onSubmit={handleSubmit}
               onError={handleError}
             />
