@@ -42,8 +42,7 @@ async function infinitePayFetch<T>(path: string, options: RequestInit = {}): Pro
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 export interface CheckoutLinkResponse {
-  link: string
-  slug: string
+  url: string
 }
 
 export interface PaymentStatusResponse {

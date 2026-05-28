@@ -66,8 +66,8 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Erro ao criar checkout')
 
-      if (json.link) {
-        window.open(json.link, '_blank')
+      if (json.url) {
+        window.open(json.url, '_blank')
       } else {
         throw new Error('Link de pagamento não retornado')
       }

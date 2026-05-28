@@ -34,28 +34,28 @@ export const POST = withApi('checkout_webhook', async (req: NextRequest) => {
     amount: body.amount,
   })
 
-  const slug = body.invoice_slug as string | undefined
-  if (!slug) {
-    logger.warn('infinitepay_webhook_missing_slug', { body })
-    return jsonOk({ received: true, note: 'missing invoice_slug' })
+  const orderNsu = body.order_nsu as string | undefined
+  if (!orderNsu) {
+    logger.warn('infinitepay_webhook_missing_order_nsu', { body })
+    return jsonOk({ received: true, note: 'missing order_nsu' })
   }
 
-  // O slug é o transacao_id que guardamos no create
-  const pagamento = await getPagamentoByTransacao(slug)
+  // O order_nsu é o presenteId/transacao_id que guardamos no create
+  const pagamento = await getPagamentoByTransacao(orderNsu)
   if (!pagamento) {
-    logger.warn('infinitepay_webhook_pagamento_not_found', { slug })
+    logger.warn('infinitepay_webhook_pagamento_not_found', { orderNsu })
     return jsonOk({ received: true, note: 'pagamento not found' })
   }
 
   // Atualiza status para aprovado
-  await updatePagamentoStatus(slug, 'aprovado')
+  await updatePagamentoStatus(orderNsu, 'aprovado')
 
   // TODO: ativar o presente (chamar activatePresente)
   // Isso será feito na tela de comprovante quando o usuário retornar,
   // ou pode ser ativado aqui automaticamente.
 
   logger.info('infinitepay_webhook_processed', {
-    slug,
+    orderNsu,
     presente_id: pagamento.presente_id,
     status: 'aprovado',
   })

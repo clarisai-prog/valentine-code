@@ -67,18 +67,18 @@ export const POST = withApi('checkout_create', async (req: NextRequest) => {
   })
 
   // Cria registro de pagamento pendente no banco
+  // Usamos order_nsu (presenteId) como identificador único para rastreamento
   await createPagamentoPendente({
     presente_id: body.presenteId,
     tipo: 'plano',
     status: 'pendente',
     metodo: 'infinitepay',
-    transacao_id: linkData.slug,
+    transacao_id: body.presenteId,
     valor: base + items.slice(1).reduce((s, i) => s + i.price, 0),
-    pagbank_order: { slug: linkData.slug, handle },
+    pagbank_order: { url: linkData.url, handle },
   })
 
   return jsonOk({
-    link: linkData.link,
-    slug: linkData.slug,
+    url: linkData.url,
   })
 })
