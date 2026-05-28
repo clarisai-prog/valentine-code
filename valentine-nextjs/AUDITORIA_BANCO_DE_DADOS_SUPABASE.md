@@ -770,14 +770,24 @@
 | Tabelas no banco vs db-types | 22/23 alinhadas | `processed_notifications` estava no banco mas faltava no tipo |
 | Tabelas no db-types vs banco | 22/22 alinhadas | Nenhuma tabela órfã no tipo |
 | Tabelas usadas no código vs banco | 14/14 alinhadas | Todas as tabelas referenciadas existem |
-| Colunas em `presentes` | Corrigido | `carta_abertura_texto` e `carta_abertura_assinatura` existiam no banco mas faltavam no tipo |
+| Colunas em `presentes` | ✅ Corrigido | `carta_abertura_texto`, `carta_abertura_assinatura`, `carta_final_texto`, `carta_final_assinatura` — todos alinhados |
 
-**Correções aplicadas:**
+**Correções aplicadas (sessão 2026-05-27):**
 - Adicionada tabela `processed_notifications` ao `lib/db-types.ts`
-- Adicionadas colunas `carta_abertura_texto` e `carta_abertura_assinatura` à tabela `presentes` no `lib/db-types.ts`
+- Adicionadas colunas `carta_abertura_texto`, `carta_abertura_assinatura`, `carta_final_texto`, `carta_final_assinatura` à tabela `presentes` no `lib/db-types.ts`
 - Removidos casts `as any` de `processed_notifications` no código (4 ocorrências)
 - Atualizado mock data em `app/admin/simular/_mockData.ts`
 - Build TypeScript validado com sucesso
+
+**Verificação de coerência v1/v2 das cartas (2026-05-27):**
+| Campo banco | Campo código (wizard) | Campo código (experiência pública) | Status |
+|-------------|----------------------|-------------------------------------|--------|
+| `carta_texto` | `carta_texto` (legado, sincronizado com abertura) | `carta.texto` (TelaDesbloqueioPage.tsx:162) | ✅ |
+| `carta_assinatura` | `carta_assinatura` (legado, sincronizado com abertura) | `cartaFinal.assinatura` (fallback) | ✅ |
+| `carta_abertura_texto` | `carta_abertura_texto` (v2) | `carta.texto` (com fallback para `carta_texto`) | ✅ |
+| `carta_abertura_assinatura` | `carta_abertura_assinatura` (v2) | `carta.assinatura` (com fallback para `carta_assinatura`) | ✅ |
+| `carta_final_texto` | `carta_final_texto` (v2) | `cartaFinal.texto` | ✅ |
+| `carta_final_assinatura` | `carta_final_assinatura` (v2) | `cartaFinal.assinatura` (com fallback para `carta_assinatura`) | ✅ |
 
 ### 11.6 Outras Considerações
 - Revisar tabelas do schema `auth` e `storage` apenas se houver necessidade de auditoria de segurança específica.
@@ -786,4 +796,61 @@
 
 ---
 
-*Relatório gerado automaticamente a partir da auditoria do banco de dados.*
+## 12. Verificação de APIs vs Schema (2026-05-27)
+
+| Rota API | Schema usado | Consistência |
+|----------|-------------|--------------|
+| `POST /api/presentes` | Insert (nome, destinatário, schema_version) | ✅ |
+| `PATCH /api/presentes/[id]` | Update (todos os campos v2 incluídos) | ✅ Corrigido — cartas v2 adicionadas ao PatchSchema |
+| `POST /api/presente/unlock` | Select (abertura + final + assinaturas) | ✅ Corrigido — retorna campos v2 |
+| `POST /api/pagbank/checkout` | Validação Zod completa (cupom opcional) | ✅ |
+| `PATCH /api/presentes/[id]/personalizar` | Update (cartas legadas + linha_tempo + conquistas) | ✅ |
+
+## 13. Resumo de ações pendentes no banco
+
+| Ação | Prioridade | Detalhes |
+|------|-----------|----------|
+| Verificar tabelas vazias | Baixa | `conquistas`, `cupons`, `mensagens_finais` são funcionalidades não lançadas |
+| RLS em `processed_notifications` | Baixa | Tabela de controle interno — avaliar se necessita |
+| Limpeza `analytics_events` | Baixa | 438 registros — considerar arquivamento após 90 dias |
+| PagBank whitelist | Alta | Conta PagSeguro precisa de autorização de API (erro 403 ACCESS_DENIED) |
+
+---
+
+## 14. Diagnóstico PagBank — Integração de Pagamentos (2026-05-27)
+
+### 14.1 Contexto
+O checkout do Espaço AmOri usa a **Orders API v4** do PagBank (moderna) para processar pagamentos PIX e cartão. O token de autenticação é enviado via header `Authorization: Bearer <token>`.
+
+### 14.2 Credenciais testadas
+| Fonte | Token | Endpoint testado | Resultado |
+|-------|-------|-----------------|-----------|
+| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-4aa3-9c4a-a6e67ef9a3a455988b4c473db36c5d130c35a3c6` | `sandbox.api.pagseguro.com/orders` (POST) | **401 UNAUTHORIZED** |
+| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-...` | `sandbox.api.pagseguro.com/checkouts` (POST) | **401 UNAUTHORIZED** |
+| Portal do Desenvolvedor → Tokens | `76eb9a34-ccc4-...` | `sandbox.api.pagseguro.com/public-keys` (POST) | **401 UNAUTHORIZED** |
+| Conta PagBank → Configurações de integração | Token não exibido (enviado por e-mail) | `ws.sandbox.pagseguro.uol.com.br/v2/checkout` (POST, email+token) | **401 UNAUTHORIZED** |
+| Conta PagBank → Configurações de integração | Token não exibido (enviado por e-mail) | `ws.pagseguro.uol.com.br/v2/checkout` (POST, email+token) | **401 UNAUTHORIZED** |
+
+### 14.3 Conclusão do diagnóstico
+O token exibido no **Portal do Desenvolvedor (Ambiente de Teste)** está retornando **401 em TODOS os endpoints** da API v4 sandbox. Isso indica que:
+
+1. O token pode estar **expirado ou revogado**
+2. A conta sandbox pode estar com **problema de provisionamento**
+3. A API v4 pode exigir um token diferente do que está na aba "Tokens" (possivelmente um `access_token` via OAuth2 Connect)
+
+### 14.4 Próxima ação necessária
+A usuária precisa:
+1. Acessar a **conta PagBank comercial** (não o Portal do Desenvolvedor)
+2. Ir em **Configurações de Integração**
+3. Clicar em **"Gerar token"** ou **"Enviar por e-mail"**
+4. Usar o **novo token** recebido por e-mail
+5. Atualizar a variável `PAGBANK_TOKEN` no Vercel
+6. Manter `PAGBANK_ENV=sandbox` até a homologação
+
+### 14.5 Código ajustado
+- `lib/pagamento/pagbankClient.ts`: adicionado log de diagnóstico (`logger.warn`) quando o PagBank retorna erro
+- `lib/apiHandler.ts`: mensagem de erro amigável para 401/403 do PagBank, instruindo a verificar credenciais e ambiente
+
+---
+
+*Relatório atualizado em 2026-05-27 após correções de cartas v1/v2, checkout e compatibilidade experiência pública.*

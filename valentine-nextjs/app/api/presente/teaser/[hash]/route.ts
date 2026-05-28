@@ -5,6 +5,10 @@ import { errors } from '@/lib/errors'
 import { getClientIp } from '@/lib/http'
 import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
+// ⚠️ ROTA ÓRFÃ — nenhum componente frontend consome este endpoint.
+// O teaser é buscado diretamente no Supabase pelo Server Component (app/p/[slug]/page.tsx).
+// Mantida caso seja necessária para preview público ou integrações externas no futuro.
+
 export const GET = withApi('presente:teaser', async (req: NextRequest, ctx) => {
   const ip = getClientIp(req)
   enforceRateLimit(`teaser:${ip}`, 20, 60 * 1000)

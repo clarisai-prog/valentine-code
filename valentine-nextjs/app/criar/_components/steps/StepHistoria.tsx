@@ -36,6 +36,7 @@ interface Props {
   update: (patch: Partial<WizardData>) => void
   onNext: () => void
   onBack: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
@@ -60,7 +61,7 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--wiz-text)',
 }
 
-export default function StepHistoria({ data, update, onNext, onBack, saving }: Props) {
+export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft, saving }: Props) {
   const profile = useProfile()
   const chatRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -679,6 +680,7 @@ export default function StepHistoria({ data, update, onNext, onBack, saving }: P
       step={2}
       totalSteps={TOTAL_STEPS}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       saving={saving}
     >
       <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">

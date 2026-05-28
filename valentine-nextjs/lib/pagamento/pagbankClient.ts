@@ -1,4 +1,6 @@
 import 'server-only'
+import { errors } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 
 // PAGBANK_ENV=sandbox força sandbox mesmo em produção.
 // Útil para testes de integração sem alterar NODE_ENV.
@@ -9,11 +11,12 @@ const BASE_URL =
 
 function getToken(): string {
   const token = process.env.PAGBANK_TOKEN
-  if (!token) throw new Error('PAGBANK_TOKEN não configurado')
+  if (!token) throw errors.upstream('PAGBANK_TOKEN não configurado')
   return token
 }
 
 class PagBankError extends Error {
+  readonly isUpstreamError = true
   constructor(
     public readonly status: number,
     public readonly body: string,
@@ -25,7 +28,8 @@ class PagBankError extends Error {
 }
 
 async function pagbankFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const url = `${BASE_URL}${path}`
+  const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -35,7 +39,10 @@ async function pagbankFetch<T>(path: string, options: RequestInit = {}): Promise
   })
 
   const text = await res.text()
-  if (!res.ok) throw new PagBankError(res.status, text, path)
+  if (!res.ok) {
+    logger.warn('pagbank_fetch_error', { status: res.status, path, baseUrl: BASE_URL, bodyPreview: text.slice(0, 200) })
+    throw new PagBankError(res.status, text, path)
+  }
 
   return JSON.parse(text) as T
 }

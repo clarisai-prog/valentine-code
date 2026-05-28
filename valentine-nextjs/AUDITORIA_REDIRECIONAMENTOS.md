@@ -1,7 +1,7 @@
 # Auditoria de Redirecionamentos — Espaço AmOri
 
 > Data: 2026-05-27
-> Versão: v1
+> Versão: v2
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Métrica | Valor |
 |---------|-------|
-| Total de redirecionamentos ativos | 17 |
-| Redirecionamentos duplicados | 1 (`/` → landing) |
-| URLs hardcoded | 2 (NavBar, DashboardSidebarV2) |
+| Total de redirecionamentos ativos | 16 |
+| Redirecionamentos duplicados | 0 |
+| URLs hardcoded | 0 |
 | Proteções de rota | 3 |
 | Loops potenciais | 0 |
 
@@ -43,20 +43,19 @@
 
 | # | Origem | Destino | Condição | Arquivo |
 |---|--------|---------|----------|---------|
-| 5 | `/` | `LANDING_URL` | Sempre | `app/page.tsx` |
-| 6 | `/admin/*` | `/` | `requireAdmin()` falha | `app/admin/layout.tsx` |
+| 5 | `/admin/*` | `/` | `requireAdmin()` falha | `app/admin/layout.tsx` |
 
-**Avaliação:** ⚠️ ITEM 5 É DUPLICADO. `next.config.ts` já faz o mesmo redirect. `app/page.tsx` pode ser removido.
+**Avaliação:** ✅ CORRETO. `app/page.tsx` foi simplificado para `return null`; o redirect de `/` é feito exclusivamente pelo `next.config.ts`.
 
 ---
 
-## 4. Auth Callback (`app/api/auth/callback/route.ts`)
+## 4. Auth Callback (`app/auth/callback/route.ts`)
 
 | # | Origem | Destino | Condição |
 |---|--------|---------|----------|
-| 7 | `code=...&type=recovery` | `/auth/redefinir-senha` | Código válido |
-| 8 | `code=...` | `<baseUrl><next>` (default `/dashboard`) | Código válido, não recovery |
-| 9 | code inválido/ausente | `/auth?erro=link-expirado` | Falha |
+| 6 | `code=...&type=recovery` | `/auth/redefinir-senha` | Código válido |
+| 7 | `code=...` | `<baseUrl><next>` (default `/dashboard`) | Código válido, não recovery |
+| 8 | code inválido/ausente | `/auth?erro=link-expirado` | Falha |
 
 **Avaliação:** ✅ CORRETO. Trata recovery, sucesso e erro.
 
@@ -66,12 +65,12 @@
 
 | # | Origem | Destino | Condição | Arquivo |
 |---|--------|---------|----------|---------|
-| 10 | `/auth` (login) | `<next>` (default `/dashboard`) | Login OK | `app/auth/page.tsx` |
-| 11 | `/auth` (register) | `<next>` (default `/dashboard`) | Cadastro OK | `app/auth/page.tsx` |
-| 12 | `/auth/redefinir-senha` | `/dashboard` | Senha alterada OK | `app/auth/redefinir-senha/page.tsx` |
-| 13 | `/auth/redefinir-senha` | `/auth?modo=esqueci` | Link expirado | `app/auth/redefinir-senha/page.tsx` |
-| 14 | `/dashboard` (Conta) | `/?conta=deletada` | Conta deletada | `app/dashboard/_components/AccountSettings.tsx` |
-| 15 | Admin projetos | `/admin/projetos` | Após exclusão | `app/admin/_components/AdminProjectActions.tsx` |
+| 9 | `/auth` (login) | `<next>` (default `/dashboard`) | Login OK | `app/auth/page.tsx` |
+| 10 | `/auth` (register) | `<next>` (default `/dashboard`) | Cadastro OK | `app/auth/page.tsx` |
+| 11 | `/auth/redefinir-senha` | `/dashboard` | Senha alterada OK | `app/auth/redefinir-senha/page.tsx` |
+| 12 | `/auth/redefinir-senha` | `/auth?modo=esqueci` | Link expirado | `app/auth/redefinir-senha/page.tsx` |
+| 13 | `/dashboard` (Conta) | `/?conta=deletada` | Conta deletada | `app/dashboard/_components/AccountSettings.tsx` |
+| 14 | Admin projetos | `/admin/projetos` | Após exclusão | `components/admin/AdminProjectActions.tsx` |
 
 **Avaliação:** ✅ CORRETO. Fluxos de auth cobertos.
 
@@ -81,10 +80,10 @@
 
 | # | Origem | Destino | Condição | Arquivo |
 |---|--------|---------|----------|---------|
-| 16 | Dashboard/Admin | `https://www.espacoamori.com` | Logout | `app/dashboard/_components/DashboardSidebarV2.tsx` |
-| 17 | Navbar pública | `https://www.espacoamori.com` | Logout | `components/layout/NavBar.tsx` |
+| 15 | Dashboard/Admin | `NEXT_PUBLIC_LANDING_URL` (env, fallback `https://espacoamori.com`) | Logout | `app/dashboard/_components/DashboardSidebarV2.tsx` |
+| 16 | Navbar pública | `NEXT_PUBLIC_LANDING_URL` (env, fallback `https://espacoamori.com`) | Logout | `components/layout/NavBar.tsx` |
 
-**Avaliação:** ❌ URL HARDCODED. Ambos usam `https://www.espacoamori.com` hardcoded, mas o env `LANDING_URL` defaulta para `https://espacoamori.com` (sem `www.`). Isso causa inconsistência de domínio.
+**Avaliação:** ✅ CORRETO. Ambos leem de `process.env.NEXT_PUBLIC_LANDING_URL`, não há mais URL hardcoded.
 
 ---
 
@@ -92,31 +91,27 @@
 
 | Origem | Destino | Tipo |
 |--------|---------|------|
-| NavBar logo | `https://www.espacoamori.com` | `a href` |
-| NavBar links | `https://www.espacoamori.com#como-funciona` | `a href` |
-| DashboardSidebar logo | `https://www.espacoamori.com` | `a href` |
+| NavBar logo | `NEXT_PUBLIC_LANDING_URL` | `a href` |
+| NavBar links | `NEXT_PUBLIC_LANDING_URL#como-funciona` | `a href` |
+| DashboardSidebar logo | `NEXT_PUBLIC_LANDING_URL` | `a href` |
 | DashboardSidebar CTA | `/criar` | `Link` (Next.js) |
 | PresenteAtelierCard | `/comprovante/[id]` | `Link` (Next.js) |
 
-**Avaliação:** ⚠️ Links da landing page hardcoded. Deveriam usar `LANDING_URL` do env.
+**Avaliação:** ✅ CORRETO. Todos os links da landing page usam a variável de ambiente.
 
 ---
 
 ## Achados e Recomendações
 
-### 🔴 Crítico: Redirect duplicado de `/`
-- `next.config.ts` já faz redirect de `/` → landing
-- `app/page.tsx` faz o mesmo via `redirect()`
-- **Recomendação:** Remover `app/page.tsx` ou simplificá-lo para não fazer redirect
+### 🟢 Saudável: Não há redirecionamentos duplicados
+- `app/page.tsx` foi simplificado para `return null` (v1 alertava duplicação com `next.config.ts`).
 
-### 🔴 Crítico: URLs hardcoded
-- `NavBar.tsx:9` → `const LANDING_URL = 'https://www.espacoamori.com'`
-- `DashboardSidebarV2.tsx:9` → `const LANDING_URL = 'https://www.espacoamori.com'`
-- **Recomendação:** Ler do `process.env.NEXT_PUBLIC_LANDING_URL` ou usar `env.LANDING_URL` no server
+### 🟢 Saudável: Não há URLs hardcoded
+- `NavBar.tsx` e `DashboardSidebarV2.tsx` agora leem `NEXT_PUBLIC_LANDING_URL` do env.
 
 ### 🟡 Atenção: CSP connect-src
-- `next.config.ts:26` permite `https://www.espacoamori.com` e `https://espacoamori.com`
-- **Recomendação:** Manter ambos até consolidar o domínio canonical
+- `next.config.ts` permite `https://www.espacoamori.com` e `https://espacoamori.com`.
+- **Recomendação:** Manter ambos até consolidar o domínio canonical.
 
 ### 🟢 Saudável: Não há loops
 - `/` → landing (não volta)
@@ -144,8 +139,8 @@ OAuth callback:
   /auth/callback (erro) >>> /auth?erro=link-expirado
 
 Logout:
-  Dashboard >>> https://www.espacoamori.com (hardcoded)
-  Navbar >>> https://www.espacoamori.com (hardcoded)
+  Dashboard >>> NEXT_PUBLIC_LANDING_URL
+  Navbar >>> NEXT_PUBLIC_LANDING_URL
 
 Preview Vercel:
   *.vercel.app/* >>> https://app.espacoamori.com/* (301)
@@ -153,4 +148,4 @@ Preview Vercel:
 
 ---
 
-*Auditoria gerada automaticamente a partir da análise do código.*
+*Auditoria atualizada em 2026-05-27. Todas as correções de redirecionamentos foram aplicadas e deployadas.*

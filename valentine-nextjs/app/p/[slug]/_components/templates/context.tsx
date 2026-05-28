@@ -11,7 +11,7 @@ export interface PresenteContext {
     cidade:         string
     momentoTipo:    string | null
   }
-  carta:     { texto: string }
+  carta:     { texto: string; assinatura: string }
   cartaFinal:{ texto: string; assinatura: string }
   galeria:   { fotos: string[] }
   playlist:  { items: { titulo: string; artista: string; urlOriginal: string }[] }
@@ -70,7 +70,7 @@ export function experienciaDataToContext(raw: unknown): PresenteContext {
       cidade:         data.historia.cidade,
       momentoTipo:    null,
     },
-    carta:     { texto: data.carta.texto },
+    carta:     { texto: data.carta.texto, assinatura: '' },
     cartaFinal:{ texto: data.cartaFinal.texto, assinatura: data.cartaFinal.assinatura },
     galeria:   { fotos: data.galeria.fotos.map(f => f.url) },
     playlist:  { items: data.playlist.items.map(m => ({ titulo: m.titulo, artista: m.artista, urlOriginal: '' })) },

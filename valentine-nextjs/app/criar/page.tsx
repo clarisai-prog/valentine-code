@@ -202,6 +202,7 @@ export default function CriarPage() {
               update={wizard.update}
               onNext={handleStep1Next}
               onBack={wizard.back}
+              onSaveDraft={handleForceSave}
               saving={wizard.saving}
             />
           )}
@@ -213,6 +214,7 @@ export default function CriarPage() {
               update={wizard.update}
               onNext={handleStep2Next}
               onBack={wizard.back}
+              onSaveDraft={handleForceSave}
               saving={wizard.saving}
             />
           )}
@@ -273,6 +275,7 @@ export default function CriarPage() {
               update={wizard.update}
               presenteId={wizard.presenteId}
               onBack={wizard.back}
+              onSaveDraft={handleForceSave}
               saving={wizard.saving}
             />
           )}

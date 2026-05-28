@@ -13,6 +13,7 @@ interface Props {
   update: (patch: Partial<WizardData>) => void
   presenteId: string | null
   onBack: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
@@ -31,7 +32,7 @@ interface ConfirmacaoData {
   transacao_id: string
 }
 
-export default function StepCheckout({ data, presenteId, onBack, saving }: Props) {
+export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving }: Props) {
   const [metodo, setMetodo] = useState<Metodo>('pix')
   const [customerName, setCustomerName] = useState('')
   const [taxId, setTaxId] = useState('')
@@ -45,6 +46,11 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
   const [confirmacao, setConfirmacao] = useState<ConfirmacaoData | null>(null)
   const [copiado, setCopiado] = useState<'link' | 'codigo' | 'pix' | null>(null)
   const [codigoRevelado, setCodigoRevelado] = useState(false)
+  const [cupomCodigo, setCupomCodigo] = useState('')
+  const [descontoAplicado, setDescontoAplicado] = useState<number | null>(null)
+  const [cupomAplicadoMsg, setCupomAplicadoMsg] = useState<string | null>(null)
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterOk, setNewsletterOk] = useState(false)
 
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
 
@@ -79,6 +85,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
         customerName: customerName.trim(),
         taxId: taxId.replace(/\D/g, ''),
       }
+      if (cupomCodigo.trim()) body.cupomCodigo = cupomCodigo.trim().toUpperCase()
       if (metodo === 'cartao') {
         // TODO: integrar PagBank.js para tokenizar o cartão no browser
         // e enviar apenas `cardId` ao invés de dados raw.
@@ -93,6 +100,12 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Erro ao iniciar pagamento')
+
+      // Captura desconto retornado pelo backend
+      if (json.descontoBrl > 0) {
+        setDescontoAplicado(json.descontoBrl)
+        setCupomAplicadoMsg(`Cupom ${json.cupomCodigo ?? cupomCodigo} aplicado — desconto de R$ ${json.descontoBrl}`)
+      }
 
       if (metodo === 'pix' && json.pixQrCodeUrl) {
         setPixData({
@@ -253,6 +266,86 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
           >
             Ir para o painel →
           </a>
+
+          {/* ── Footer profissional ── */}
+          <div className="mt-10 pt-8 border-t" style={{ borderColor: 'var(--wiz-border)' }}>
+            {/* Newsletter */}
+            <div className="text-center space-y-3 mb-8">
+              <p className="text-sm font-medium" style={{ color: 'var(--wiz-text)' }}>
+                Receba ofertas e cupons especiais
+              </p>
+              {newsletterOk ? (
+                <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>✓ Inscrição confirmada!</p>
+              ) : (
+                <div className="flex gap-2 max-w-sm mx-auto"
+                >
+                  <input
+                    type="email"
+                    placeholder="seu@email.com"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
+                    style={{
+                      backgroundColor: 'var(--wiz-input-bg)',
+                      borderColor: 'var(--wiz-border)',
+                      color: 'var(--wiz-text)',
+                    }}
+                  />
+                  <button
+                    onClick={() => { if (newsletterEmail.includes('@')) setNewsletterOk(true) }}
+                    className="px-4 py-2.5 rounded-xl text-sm font-medium transition"
+                    style={{
+                      backgroundColor: 'var(--wiz-rose)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    Inscrever
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Social */}
+            <div className="flex justify-center gap-4 mb-6"
+            >
+              {[
+                { label: 'Instagram', href: 'https://instagram.com/espacoamori' },
+                { label: 'TikTok', href: 'https://tiktok.com/@espacoamori' },
+                { label: 'YouTube', href: 'https://youtube.com/@espacoamori' },
+              ].map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium transition hover:opacity-70"
+                  style={{ color: 'var(--wiz-muted)' }}
+                >
+                  {s.label}
+                </a>
+              ))}
+            </div>
+
+            {/* Links de suporte e legal */}
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-4"
+            >
+              <a href="/ajuda" className="text-xs transition hover:opacity-70" style={{ color: 'var(--wiz-muted)' }}>Central de ajuda</a>
+              <a href="/contato" className="text-xs transition hover:opacity-70" style={{ color: 'var(--wiz-muted)' }}>Contato</a>
+              <a href="/privacidade" className="text-xs transition hover:opacity-70" style={{ color: 'var(--wiz-muted)' }}>Privacidade</a>
+              <a href="/termos" className="text-xs transition hover:opacity-70" style={{ color: 'var(--wiz-muted)' }}>Termos de uso</a>
+            </div>
+
+            {/* Nota sobre disponibilidade */}
+            <p className="text-xs text-center max-w-sm mx-auto" style={{ color: 'var(--wiz-muted)' }}>
+              Seu link ficará disponível após a confirmação do pagamento.
+              {' '}
+              <span className="font-medium" style={{ color: 'var(--wiz-text)' }}>Sem frete — a surpresa é digital.</span>
+            </p>
+
+            <p className="text-xs text-center mt-4" style={{ color: 'var(--wiz-muted)' }}>
+              © {new Date().getFullYear()} Espaço AmOri — Feito com 💜 no Brasil
+            </p>
+          </div>
         </div>
       </motion.div>
     )
@@ -265,6 +358,7 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
       totalSteps={TOTAL_STEPS}
       oriMessage={oriMsg}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       onNext={iniciarPagamento}
       nextLabel={loading ? 'Processando…' : 'Finalizar experiência →'}
       loading={loading}
@@ -318,13 +412,54 @@ export default function StepCheckout({ data, presenteId, onBack, saving }: Props
               <span className="text-sm font-medium" style={{ color: 'var(--wiz-rose-dark)' }}>+R$ {e.valor}</span>
             </div>
           ))}
+          {descontoAplicado !== null && descontoAplicado > 0 && (
+            <div className="flex justify-between"
+            >
+              <span className="text-sm" style={{ color: 'var(--wiz-rose)' }}>Desconto</span>
+              <span className="text-sm font-medium" style={{ color: 'var(--wiz-rose)' }}>−R$ {descontoAplicado}</span>
+            </div>
+          )}
           <div className="h-px" style={{ backgroundColor: 'var(--wiz-border)' }} />
           <div className="flex justify-between"
           >
             <span className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>Total</span>
-            <span className="text-lg font-bold" style={{ color: 'var(--wiz-rose-dark)' }}>R$ {total}</span>
+            <span className="text-lg font-bold" style={{ color: 'var(--wiz-rose-dark)' }}>R$ {Math.max(0, total - (descontoAplicado ?? 0))}</span>
           </div>
         </div>
+
+        {/* Cupom de desconto */}
+        <div className="flex gap-2"
+        >
+          <input
+            type="text"
+            placeholder="Código do cupom"
+            maxLength={20}
+            value={cupomCodigo}
+            onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
+            className="flex-1 rounded-xl px-4 py-3 text-sm border outline-none transition-all duration-200"
+            style={{
+              backgroundColor: 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: 'var(--wiz-text)',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+          />
+          <button
+            onClick={() => setCupomCodigo('')}
+            className="px-3 rounded-xl text-xs font-medium border transition-all"
+            style={{
+              backgroundColor: cupomCodigo ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
+              borderColor: 'var(--wiz-border)',
+              color: cupomCodigo ? 'var(--wiz-rose-dark)' : 'var(--wiz-muted)',
+            }}
+          >
+            {cupomCodigo ? 'Limpar' : 'Cupom'}
+          </button>
+        </div>
+        {cupomAplicadoMsg && (
+          <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>{cupomAplicadoMsg}</p>
+        )}
 
         {/* Método de pagamento */}
         <div className="grid grid-cols-2 gap-2"

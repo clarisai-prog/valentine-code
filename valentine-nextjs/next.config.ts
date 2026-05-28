@@ -17,13 +17,14 @@ const supabaseOrigin = supabaseHost ? `https://${supabaseHost}` : ''
 const csp = [
   "default-src 'self'",
   isDev
-    ? "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline'", // Next 15 injeta JSON inline para hydration; unsafe-inline necessário até nonce
+    ? "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com"
+    : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com", // Turnstile widget + Next 15 hydration inline
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://api.qrserver.com https://res.cloudinary.com`,
   `media-src 'self' blob: ${supabaseOrigin} https://res.cloudinary.com`,
   "font-src 'self' https://fonts.gstatic.com data:",
   `connect-src 'self' ${supabaseOrigin} https://www.espacoamori.com https://espacoamori.com`,
+  "frame-src 'self' https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

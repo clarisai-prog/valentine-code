@@ -292,9 +292,15 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [x] Cupons de desconto no checkout
 - [x] Comprovante de pagamento no dashboard
 - [x] Admin financeiro completo (pagamentos, webhooks, export CSV)
+- [x] Footer profissional no checkout (newsletter, redes sociais, suporte, legal)
+- [x] Cupom de desconto com input no checkout
+- [x] Cartas v1/v2 sincronizadas (abertura + final com assinatura)
+- [x] Botão "Salvar rascunho" em todas as etapas do wizard
+- [x] CSP com Cloudflare Turnstile (script-src + frame-src)
 - [ ] Rate limit distribuído (Vercel KV / Upstash) — necessário em multi-região
 - [ ] Sentry/OTel habilitados — placeholder pronto
 - [ ] Templates da experiência — 14 telas em `app/p/[slug]/_components/templates/` (7 implementadas)
+- [ ] Tokenização PagBank.js para pagamento com cartão
 
 ## Migrações
 
@@ -342,6 +348,11 @@ Privado — uso interno.
 | Templates da experiência (14 telas) | 🟡 Parcial | 7 telas implementadas (Abertura, Carta, Galeria, Contador, Fim, MVP, Context) |
 | Modo Destino (astrologia) | 🟡 Lógica pronta | UI do componente |
 | Mapa de estrelas | 🟡 Lógica pronta | UI do componente |
+| Footer profissional checkout | 🟢 Funcional | Newsletter, redes sociais, suporte, legal |
+| Cupons de desconto no checkout | 🟢 Funcional | Input + validação + aplicação no total |
+| Cartas v1/v2 compatibilidade | 🟢 Corrigido | `carta_abertura_*` + `carta_final_*` sincronizados com experiência pública |
+| Salvar rascunho em todas etapas | 🟢 Funcional | Steps 1–7 com botão "Salvar rascunho" |
+| PagBank erro handling | 🟢 Melhorado | Diagnóstico claro de `PAGBANK_TOKEN` ausente e erros upstream |
 
 ---
 
@@ -355,8 +366,8 @@ Privado — uso interno.
 6. **Step 4 — Construção**: faz upload de fotos, adiciona músicas à playlist e escreve as cartas — `StepConstrucao`
 7. **Step 5 — Expansões**: ativa módulos opcionais (jogo do Ori, mapa de estrelas, proposta) — `StepExpansoes`
 8. **Step 6 — Plano**: escolhe o plano (Básico/Completo) — `StepPlano`
-9. **Step 7 — Checkout**: paga via PIX ou cartão (PagBank) — `StepCheckout`
-10. IA gera conquistas, linha do tempo e sugestão de carta com base na história preenchida
+9. **Step 7 — Checkout**: revisa plano + addons, aplica cupom de desconto, paga via PIX (PagBank) — `StepCheckout`
+10. Tela de confirmação com QR Code, link público, código de acesso e footer profissional (newsletter, redes sociais, suporte, legal)
 11. Recebe link único (`/p/[slug]`) para enviar ao destinatário
 
 ---

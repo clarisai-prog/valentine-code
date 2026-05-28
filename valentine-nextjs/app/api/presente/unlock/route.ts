@@ -22,6 +22,8 @@ interface PresenteUnlock {
   textos_abertos: Record<string, unknown>
   metadados_casal: Record<string, unknown>
   carta_texto: string | null
+  carta_abertura_texto: string | null
+  carta_abertura_assinatura: string | null
   carta_final_texto: string | null
   carta_final_assinatura: string | null
   plano_tipo: number
@@ -53,6 +55,8 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       textos_abertos,
       metadados_casal,
       carta_texto,
+      carta_abertura_texto,
+      carta_abertura_assinatura,
       carta_final_texto,
       carta_final_assinatura,
       plano_tipo,
@@ -130,6 +134,8 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     textos_abertos: presente.textos_abertos,
     metadados_casal: presente.metadados_casal,
     carta_texto: presente.carta_texto,
+    carta_abertura_texto: presente.carta_abertura_texto,
+    carta_abertura_assinatura: presente.carta_abertura_assinatura,
     carta_final_texto: presente.carta_final_texto,
     carta_final_assinatura: presente.carta_final_assinatura,
     plano_tipo: presente.plano_tipo,

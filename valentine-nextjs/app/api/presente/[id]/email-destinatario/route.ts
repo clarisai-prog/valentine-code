@@ -7,6 +7,9 @@ import { sendE8LinkDestinatario } from '@/lib/infra/email'
 import { errors } from '@/lib/errors'
 import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
+// ⚠️ ROTA ÓRFÃ — nenhum componente frontend consome este endpoint atualmente.
+// Funcionalidade de envio de link por e-mail ao destinatário. Pode ser reativada via UI futura.
+
 const Schema = z.object({
   email: z.string().email(),
   link_hash: z.string().min(1).max(20),

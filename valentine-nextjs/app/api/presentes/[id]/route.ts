@@ -22,10 +22,15 @@ const PatchSchema = z.object({
   cidade_encontro: z.string().max(100).nullable().optional(),
   como_conheceram: z.string().max(2000).nullable().optional(),
   schema_version: z.number().int().optional(),
+  // Campos de carta (v2) — mantidos aqui para compatibilidade com salvamentos do wizard.
+  // A rota /personalizar ainda usa os nomes legados (carta_texto / carta_assinatura).
   carta_abertura_texto: z.string().max(5000).nullable().optional(),
   carta_abertura_assinatura: z.string().max(100).nullable().optional(),
   carta_final_texto: z.string().max(5000).nullable().optional(),
   carta_final_assinatura: z.string().max(100).nullable().optional(),
+  // Legado v1 — aceito para compatibilidade, mapeado internamente para v2 se necessário
+  carta_texto: z.string().max(5000).nullable().optional(),
+  carta_assinatura: z.string().max(100).nullable().optional(),
   addon_jornada: z.boolean().optional(),
   addon_ceu_estelar: z.boolean().optional(),
   addon_momento_final: z.boolean().optional(),
@@ -41,8 +46,6 @@ const PatchSchema = z.object({
   config_universo: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
   metadados_casal: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
   textos_abertos: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
-  carta_texto: z.string().max(5000).nullable().optional(),
-  carta_assinatura: z.string().max(100).nullable().optional(),
   modulos_ativos: z.record(z.any()).transform((v) => v as Record<string, Json>).optional(),
   email_destinatario: z.string().email().nullable().optional(),
   plano_tipo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),

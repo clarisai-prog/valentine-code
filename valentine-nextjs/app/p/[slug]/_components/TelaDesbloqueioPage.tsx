@@ -159,10 +159,13 @@ function apiToContext(json: unknown): PresenteContext {
       cidade: String(presente.cidade_encontro ?? ''),
       momentoTipo: null,
     },
-    carta: { texto: String(presente.carta_texto ?? '') },
+    carta: {
+      texto: String(presente.carta_abertura_texto ?? presente.carta_texto ?? ''),
+      assinatura: String(presente.carta_abertura_assinatura ?? presente.carta_assinatura ?? ''),
+    },
     cartaFinal: {
       texto: String(presente.carta_final_texto ?? ''),
-      assinatura: String(presente.carta_assinatura ?? ''),
+      assinatura: String(presente.carta_final_assinatura ?? presente.carta_assinatura ?? ''),
     },
     galeria: { fotos: fotos.map((f) => String(f.url_storage ?? '')).filter(Boolean) },
     playlist: {

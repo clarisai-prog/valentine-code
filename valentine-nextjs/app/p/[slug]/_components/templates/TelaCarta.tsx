@@ -41,10 +41,8 @@ export default function TelaCarta({ ctx }: Props) {
             className="text-base sm:text-lg leading-relaxed font-light"
           />
 
-          <div className="pt-4 text-sm font-medium" style={{ color: 'var(--color-text-muted)' }}>
-            Com carinho,
-            <br />
-            <span className="font-semibold" style={{ color: 'var(--color-text)' }}>{ctx.criador.nome}</span>
+          <div className="pt-4 text-sm font-medium whitespace-pre-line" style={{ color: 'var(--color-text-muted)' }}>
+            {ctx.carta.assinatura || `Com carinho,\n${ctx.criador.nome}`}
           </div>
         </div>
       </motion.div>

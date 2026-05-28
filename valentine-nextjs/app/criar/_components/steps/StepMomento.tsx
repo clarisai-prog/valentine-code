@@ -15,6 +15,7 @@ interface Props {
   update: (patch: Partial<WizardData>) => void
   onNext: () => void
   onBack: () => void
+  onSaveDraft?: () => void
   saving?: boolean
 }
 
@@ -63,7 +64,7 @@ interface ChatMessage {
 
 const TYPING_DELAY = 500
 
-export default function StepMomento({ data, update, onNext, onBack, saving }: Props) {
+export default function StepMomento({ data, update, onNext, onBack, onSaveDraft, saving }: Props) {
   const chatRef = useRef<HTMLDivElement>(null)
   const [textInput, setTextInput] = useState(data.momento_outro_texto || '')
 
@@ -318,6 +319,7 @@ export default function StepMomento({ data, update, onNext, onBack, saving }: Pr
       step={1}
       totalSteps={TOTAL_STEPS}
       onBack={onBack}
+      onSaveDraft={onSaveDraft}
       saving={saving}
     >
       <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">

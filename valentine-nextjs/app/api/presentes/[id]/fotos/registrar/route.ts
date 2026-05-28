@@ -10,6 +10,10 @@ import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 export const runtime = 'nodejs'
 
+// ⚠️ ROTA ÓRFÃ — nenhum componente frontend consome este endpoint atualmente.
+// Destinada a registro de fotos já enviadas por presigned URL (upload direto no cliente).
+// Mantida para futura migração de estratégia de upload.
+
 const BodySchema = z.object({
   path: z.string().min(1),
   tipo: z.enum(['capa', 'galeria', 'playlist']),

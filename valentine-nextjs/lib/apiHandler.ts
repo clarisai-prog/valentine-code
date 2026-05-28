@@ -81,6 +81,16 @@ function toApiError(err: unknown): ApiError {
   if (err instanceof SyntaxError) {
     return errors.badRequest('Corpo JSON inválido')
   }
+  // Erros de serviços externos (PagBank, etc.)
+  if (err instanceof Error && 'isUpstreamError' in err) {
+    const status = (err as { status?: number }).status
+    if (status === 401 || status === 403) {
+      return errors.upstream(
+        'PagBank rejeitou a credencial. Verifique se o token está correto e se PAGBANK_ENV=sandbox está configurado.',
+      )
+    }
+    return errors.upstream(err.message)
+  }
   return errors.internal()
 }
 

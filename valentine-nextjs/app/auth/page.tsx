@@ -9,8 +9,6 @@ import { safeNextPath } from '@/lib/safeRedirect'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { Check, Mail, KeyRound, Sparkles, ArrowRight } from 'lucide-react'
 import { Turnstile } from '@marsidev/react-turnstile'
-import { env } from '@/lib/env'
-
 type Mode = 'login' | 'register' | 'forgot'
 type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
 
@@ -519,10 +517,10 @@ function AuthForm() {
                 </div>
               )}
 
-              {env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+              {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
                 <div className="flex justify-center">
                   <Turnstile
-                    siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                    siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
                     onSuccess={setTurnstileToken}
                     onError={() => {
                       setTurnstileToken(null)
@@ -535,7 +533,7 @@ function AuthForm() {
 
               <button
                 type="submit"
-                disabled={isLoading || (!!env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
+                disabled={isLoading || (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
                 className="relative py-3 rounded-xl font-semibold text-white transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 hover:-translate-y-0.5"
                 style={{
                   backgroundColor: 'var(--wiz-rose)',

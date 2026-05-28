@@ -31,7 +31,7 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
       cidade:         data.historia.cidade,
       momentoTipo:    null,
     },
-    carta:     { texto: data.carta.texto },
+    carta:     { texto: data.carta.texto, assinatura: '' },
     cartaFinal:{
       texto:      data.cartaFinal.texto,
       assinatura: data.cartaFinal.assinatura,

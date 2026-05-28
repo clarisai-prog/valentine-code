@@ -20,10 +20,10 @@ export const runtime = 'nodejs'
 const bodySchema = z.object({
   presenteId: z.string().uuid(),
   planoTipo: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  addJornada: z.boolean().default(false),
-  addCeuEstelar: z.boolean().default(false),
-  addMomentoFinal: z.boolean().default(false),
-  metodo: z.enum(['pix', 'cartao']).default('pix'),
+  addJornada: z.boolean(),
+  addCeuEstelar: z.boolean(),
+  addMomentoFinal: z.boolean(),
+  metodo: z.enum(['pix', 'cartao']),
   customerName: z.string().min(3).max(120),
   taxId: z.string().min(11).max(14).transform((v) => v.replace(/\D/g, '')),
   cardId: z.string().optional(), // token PagBank.js — obrigatório se metodo=cartao
@@ -45,9 +45,16 @@ function rejectRawCard(body: unknown): void {
 export const POST = withApi('pagbank/checkout', async (req: NextRequest, { ip }) => {
   await enforceRateLimitDistributed(`checkout:ip:${ip}`, 10, 60 * 1000)
   const user = await requireUser()
+  if (!user.email) {
+    throw errors.badRequest('E-mail do usuário não encontrado. Complete seu perfil antes de prosseguir.')
+  }
   const rawBody = await req.json()
   rejectRawCard(rawBody)
   const body = bodySchema.parse(rawBody)
+
+  if (!env.PAGBANK_TOKEN) {
+    throw errors.upstream('Pagamento temporariamente indisponível — PAGBANK_TOKEN não configurado')
+  }
 
   const presente = await getPresenteById(body.presenteId)
   if (!presente || presente.usuario_id !== user.id) {
