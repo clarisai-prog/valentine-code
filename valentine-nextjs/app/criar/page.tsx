@@ -1,14 +1,10 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
-import { initMercadoPago } from '@mercadopago/sdk-react'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
-import MpBrickContainer, { type MpBrickApi } from '@/app/criar/_components/MpBrickContainer'
-
-// Inicializa Mercado Pago apenas no client — evita hydration mismatch #418
-let mpInitialized = false
 
 // ── Steps críticos para primeiro paint (0–3) ────────────────────────────────
 import StepAbertura from '@/app/criar/_components/steps/StepAbertura'
@@ -16,25 +12,16 @@ import StepMomento from '@/app/criar/_components/steps/StepMomento'
 import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
 import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
 
-// ── Steps lazy (4–7) — reduzem bundle inicial ───────────────────────────────
+// ── Steps lazy (4–6) — reduzem bundle inicial ───────────────────────────────
 const StepConstrucao = dynamic(() => import('@/app/criar/_components/steps/StepConstrucao'))
 const StepExpansoes = dynamic(() => import('@/app/criar/_components/steps/StepExpansoes'))
 const StepPlano = dynamic(() => import('@/app/criar/_components/steps/StepPlano'))
-const StepCheckout = dynamic(() => import('@/app/criar/_components/steps/StepCheckout'), { ssr: false })
 
 export default function CriarPage() {
-  // Inicializa SDK do Mercado Pago apenas no client
-  useEffect(() => {
-    if (!mpInitialized && process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY) {
-      initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY, { locale: 'pt-BR' })
-      mpInitialized = true
-    }
-  }, [])
-
+  const router = useRouter()
   const wizard = useWizard()
   const [draftDecided, setDraftDecided] = useState(false)
   const shouldReduceMotion = useReducedMotion()
-  const brickApiRef = useRef<MpBrickApi | null>(null)
 
   // ── Recuperação de rascunho ──────────────────────────────────────────────
   const showDraftModal = wizard.hasDraft && !draftDecided
@@ -83,6 +70,18 @@ export default function CriarPage() {
 
     if (!ok) return
     wizard.next() // vai para step 3 (Universo)
+  }
+
+  // ── Ir para o checkout — salva plano no DB antes de redirecionar ─────────
+  async function handleGoToCheckout() {
+    if (!wizard.presenteId) return
+    await wizard.saveStep({
+      plano_tipo: wizard.data.plano_tipo,
+      addon_jornada: wizard.data.addon_jornada,
+      addon_ceu_estelar: wizard.data.addon_ceu_estelar,
+      addon_momento_final: wizard.data.addon_momento_final,
+    })
+    router.push(`/checkout?presenteId=${wizard.presenteId}`)
   }
 
   // ── Salvar rascunho manualmente ─────────────────────────────────────────
@@ -275,31 +274,15 @@ export default function CriarPage() {
             <StepPlano
               data={wizard.data}
               update={wizard.update}
-              onNext={() => wizard.goTo(7)}
+              onNext={handleGoToCheckout}
               onBack={wizard.back}
               onSaveDraft={handleForceSave}
               saving={wizard.saving}
-            />
-          )}
-
-          {/* Step 7 — Checkout Emocional (FASE 5) */}
-          {wizard.step === 7 && (
-            <StepCheckout
-              data={wizard.data}
-              update={wizard.update}
-              presenteId={wizard.presenteId}
-              onBack={wizard.back}
-              onSaveDraft={handleForceSave}
-              saving={wizard.saving}
-              brickApiRef={brickApiRef}
             />
           )}
 
         </motion.div>
       </AnimatePresence>
-
-      {/* Brick do Mercado Pago — container persistente FORA do AnimatePresence para evitar crash removeChild */}
-      <MpBrickContainer apiRef={brickApiRef} />
     </>
   )
 }

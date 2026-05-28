@@ -6,7 +6,7 @@ import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, type WizardData } from '@/lib
 export type { WizardData, UniversoId, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData, PlaylistConfig, MarcoLinha } from '@/lib/presente/wizardData'
 export { DEFAULT_WIZARD } from '@/lib/presente/wizardData'
 
-export const TOTAL_STEPS = 7 // steps 0–7 (8 telas no total)
+export const TOTAL_STEPS = 6 // steps 0–6 (7 telas; checkout em /checkout separado)
 
 const DRAFT_KEY = 'amori:rascunho:v2'
 const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 dias

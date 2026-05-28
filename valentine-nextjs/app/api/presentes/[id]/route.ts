@@ -60,7 +60,10 @@ export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) =
   if (presente.usuario_id !== user.id) throw errors.forbidden()
   if (presente.status_ativo) throw errors.badRequest('Presente já ativado não pode ser editado')
 
-  const body = PatchSchema.parse(await req.json())
+  const parsed = PatchSchema.parse(await req.json())
+  // addon_jornada é o nome do campo no wizard (WizardData); a coluna DB é addon_jogo
+  const { addon_jornada, ...rest } = parsed
+  const body = addon_jornada !== undefined ? { ...rest, addon_jogo: addon_jornada } : rest
   await updatePresente(id, body)
 
   return jsonOk()
