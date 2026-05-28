@@ -40,9 +40,8 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 
-  // PagBank (obrigatório em produção, opcional em dev/test)
-  PAGBANK_TOKEN: z.string().min(1).optional(),
-  PAGBANK_WEBHOOK_SECRET: z.string().min(1).optional(),
+  // InfinitePay — InfiniteTag (handle sem o $)
+  INFINITE_PAY_HANDLE: z.string().min(1).optional(),
 
   // Supabase público (necessário para client-side Supabase SSR)
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
@@ -81,17 +80,6 @@ const envSchema = z.object({
 
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 }).refine(
-  (data) => {
-    if (data.NODE_ENV === 'production' && data.PAGBANK_TOKEN && !data.PAGBANK_WEBHOOK_SECRET) {
-      return false
-    }
-    return true
-  },
-  {
-    message: 'PAGBANK_WEBHOOK_SECRET é obrigatória em produção quando PAGBANK_TOKEN está configurado',
-    path: ['PAGBANK_WEBHOOK_SECRET'],
-  },
-).refine(
   (data) => {
     if (data.NODE_ENV === 'production' && !data.CRON_SECRET) {
       return false
