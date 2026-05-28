@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Copy, Check, Timer, CreditCard, Tag, History, FileText, Loader2 } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
-import { PLANO_PRECOS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
 import DashboardPagamentoHistorico from './DashboardPagamentoHistorico'
 import DashboardSolicitacaoModal from './DashboardSolicitacaoModal'
 import CardPaymentBrick, { type CardFormData } from './CardPaymentBrick'
@@ -17,6 +17,9 @@ interface Props {
   onClose: () => void
   onPaid?: () => void
   initialAprovado?: boolean
+  addonJornada?: boolean
+  addonCeuEstelar?: boolean
+  addonMomentoFinal?: boolean
 }
 
 interface CupomValidado {
@@ -39,7 +42,7 @@ interface OrderData {
 
 const MP_PUBLIC_KEY = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? ''
 
-export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid, initialAprovado }: Props) {
+export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid, initialAprovado, addonJornada, addonCeuEstelar, addonMomentoFinal }: Props) {
   const [metodo, setMetodo] = useState<'pix' | 'cartao'>('pix')
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
@@ -52,10 +55,16 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   const [aprovado, setAprovado] = useState(initialAprovado ?? false)
   const [copiado, setCopiado] = useState(false)
 
+  const orderDataRef = useRef<OrderData | null>(null)
   const [tab, setTab] = useState<'pagar' | 'historico' | 'solicitacoes'>('pagar')
   const [solicitacaoModal, setSolicitacaoModal] = useState<{ open: boolean; tipo: 'cancelamento' | 'reembolso' } | null>(null)
 
-  const valorOriginal = PLANO_PRECOS[planoTipo || 2] ?? 0
+  const inclusos = PLANO_INCLUI_ADDONS[planoTipo || 2] ?? []
+  const addonExtras =
+    ((addonJornada && !inclusos.includes('jornada')) ? ADDON_PRECOS.jornada : 0) +
+    ((addonCeuEstelar && !inclusos.includes('ceu_estelar')) ? ADDON_PRECOS.ceu_estelar : 0) +
+    ((addonMomentoFinal && !inclusos.includes('momento_final')) ? ADDON_PRECOS.momento_final : 0)
+  const valorOriginal = (PLANO_PRECOS[planoTipo || 2] ?? 0) + addonExtras
   const valorFinal = cupom?.valorFinal ?? valorOriginal
   const desconto = cupom?.valorDesconto ?? 0
 
@@ -104,6 +113,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         metodo: 'pix',
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
+        addJornada: addonJornada ?? false,
+        addCeuEstelar: addonCeuEstelar ?? false,
+        addMomentoFinal: addonMomentoFinal ?? false,
       }
       if (cupom?.valido && cupom.cupom) {
         body.cupomCodigo = cupom.cupom.codigo
@@ -146,6 +158,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         installments: cardData.installments,
         payerEmail: cardData.payer.email,
         payerIdentification: cardData.payer.identification,
+        addJornada: addonJornada ?? false,
+        addCeuEstelar: addonCeuEstelar ?? false,
+        addMomentoFinal: addonMomentoFinal ?? false,
       }
       if (cupom?.valido && cupom.cupom) {
         body.cupomCodigo = cupom.cupom.codigo
@@ -183,13 +198,16 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     } finally {
       setLoading(false)
     }
-  }, [presenteId, planoTipo, cupom, valorFinal, onPaid])
+  }, [presenteId, planoTipo, addonJornada, addonCeuEstelar, addonMomentoFinal, cupom, valorFinal, onPaid])
 
   const handleCardError = useCallback((err: { message: string }) => {
     setError(err.message)
   }, [])
 
-  // Polling de status (PIX e cartão em processamento)
+  // Mantém ref sincronizada com state (polling não cria stale closure)
+  useEffect(() => { orderDataRef.current = orderData }, [orderData])
+
+  // Polling de status — deps em orderId (estável) para evitar double-interval
   useEffect(() => {
     if (!orderData) return
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
@@ -199,6 +217,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     const EXPIRA_EM = metodo === 'pix' ? 360 : 120 // PIX: 30min | Cartão: 10min
     const timer = setInterval(async () => {
       tentativas++
+      const current = orderDataRef.current
+      if (!current) { clearInterval(timer); return }
       if (tentativas > EXPIRA_EM) {
         clearInterval(timer)
         if (metodo === 'pix') {
@@ -208,11 +228,11 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         return
       }
       try {
-        const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
+        const res = await fetch(`/api/mercadopago/order/${current.orderId}`)
         if (!res.ok) return
         const json = await res.json()
         const newStatus = json.paymentStatus ?? json.status
-        if (newStatus && newStatus !== orderData.status) {
+        if (newStatus && newStatus !== current.status) {
           setOrderData((prev) => prev ? { ...prev, status: newStatus } : null)
           if (['approved', 'processed', 'accredited'].includes(newStatus)) {
             clearInterval(timer)
@@ -227,11 +247,12 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       } catch { /* ignora erros de rede no polling */ }
     }, 5000)
     return () => clearInterval(timer)
-  }, [orderData, onPaid, metodo])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderData?.orderId, onPaid, metodo])
 
   function copiarPix() {
     if (!orderData?.qrCode) return
-    navigator.clipboard.writeText(orderData.qrCode)
+    navigator.clipboard.writeText(orderData.qrCode).catch(() => {/* fallback silencioso */})
     setCopiado(true)
     setTimeout(() => setCopiado(false), 2000)
   }
@@ -562,6 +583,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                             )}
                             {MP_PUBLIC_KEY ? (
                               <CardPaymentBrick
+                                key={`brick-${valorFinal}`}
                                 publicKey={MP_PUBLIC_KEY}
                                 amount={valorFinal}
                                 payerEmail={customerEmail || undefined}

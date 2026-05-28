@@ -75,12 +75,13 @@ export default function CriarPage() {
   // ── Ir para o checkout — salva plano no DB antes de redirecionar ─────────
   async function handleGoToCheckout() {
     if (!wizard.presenteId) return
-    await wizard.saveStep({
+    const ok = await wizard.saveStep({
       plano_tipo: wizard.data.plano_tipo,
       addon_jornada: wizard.data.addon_jornada,
       addon_ceu_estelar: wizard.data.addon_ceu_estelar,
       addon_momento_final: wizard.data.addon_momento_final,
     })
+    if (!ok) return
     router.push(`/checkout?presenteId=${wizard.presenteId}`)
   }
 

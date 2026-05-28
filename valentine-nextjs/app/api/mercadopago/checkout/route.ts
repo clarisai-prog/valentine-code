@@ -1,5 +1,6 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { requireUser } from '@/lib/auth/auth'
 import { errors } from '@/lib/errors'
 import { readJson, getClientIp } from '@/lib/http'
 import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
@@ -37,6 +38,9 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     throw errors.notImplemented('Mercado Pago não configurado. Adicione MERCADO_PAGO_ACCESS_TOKEN.')
   }
 
+  // Autenticação obrigatória — withApi não força auth
+  const user = await requireUser()
+
   const ip = getClientIp(req)
   await enforceRateLimitDistributed(`mp_checkout:${ip}`, 10, 60_000)
 
@@ -44,7 +48,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
 
   const db = supabaseAdmin()
 
-  // Buscar presente
+  // Buscar presente e validar propriedade
   const { data: presente, error: presenteErr } = await db
     .from('presentes')
     .select('id, usuario_id, plano_tipo, addon_jogo, addon_ceu_estelar, addon_momento_final, status_ativo')
@@ -52,20 +56,23 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     .single()
 
   if (presenteErr || !presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden('Acesso negado')
+  if (presente.status_ativo) throw errors.conflict('Presente já está ativo')
 
-  // Calcular valor
-  const base = PLANO_PRECOS[body.planoTipo] ?? PLANO_PRECOS[2]
-  const inclusos = PLANO_INCLUI_ADDONS[body.planoTipo] ?? []
+  // Calcular valor usando dados do DB como fonte de verdade (ignora body para segurança)
+  const planoTipo = (presente.plano_tipo ?? 2) as 1 | 2 | 3
+  const base = PLANO_PRECOS[planoTipo] ?? PLANO_PRECOS[2]
+  const inclusos = PLANO_INCLUI_ADDONS[planoTipo] ?? []
 
   let total = base
-  if (body.addJornada && !inclusos.includes('jornada')) total += ADDON_PRECOS.jornada
-  if (body.addCeuEstelar && !inclusos.includes('ceu_estelar')) total += ADDON_PRECOS.ceu_estelar
-  if (body.addMomentoFinal && !inclusos.includes('momento_final')) total += ADDON_PRECOS.momento_final
+  if (presente.addon_jogo && !inclusos.includes('jornada')) total += ADDON_PRECOS.jornada
+  if (presente.addon_ceu_estelar && !inclusos.includes('ceu_estelar')) total += ADDON_PRECOS.ceu_estelar
+  if (presente.addon_momento_final && !inclusos.includes('momento_final')) total += ADDON_PRECOS.momento_final
 
   let desconto = 0
   let cupomId: string | null = null
   if (body.cupomCodigo) {
-    const aplicado = await aplicarCupom(body.cupomCodigo, total, body.planoTipo as 1 | 2 | 3, presente.usuario_id)
+    const aplicado = await aplicarCupom(body.cupomCodigo, total, planoTipo, presente.usuario_id)
     if (aplicado) {
       desconto = aplicado.valorDesconto
       cupomId = aplicado.cupom.id

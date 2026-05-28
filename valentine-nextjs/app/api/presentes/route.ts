@@ -1,11 +1,13 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 import { createPresente, getPresentesByUsuario } from '@/lib/presente/presenteRepository'
 import { presenteCreateSchema } from '@/lib/validations'
 
 export const POST = withApi('presentes:create', async (req: NextRequest) => {
   const user = await requireUser()
+  enforceRateLimit(`presentes:create:${user.id}`, 10, 60_000)
   const body = presenteCreateSchema.parse(await req.json())
 
   const presente = await createPresente({

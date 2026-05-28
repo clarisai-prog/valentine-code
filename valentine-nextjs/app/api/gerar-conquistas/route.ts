@@ -7,6 +7,7 @@ import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const runtime = 'nodejs'
 
@@ -18,6 +19,7 @@ const BodySchema = z.object({
 
 export const POST = withApi('gerar-conquistas', async (req: NextRequest) => {
   const user = await requireUser()
+  enforceRateLimit(`gerar-conquistas:${user.id}`, 3, 60 * 1000)
   const { presenteId } = BodySchema.parse(await req.json())
 
   const presente = await getPresenteById(presenteId)

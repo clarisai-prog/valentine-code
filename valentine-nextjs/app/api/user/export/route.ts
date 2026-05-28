@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseServer } from '@/lib/supabase/server'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const runtime = 'nodejs'
 
 export const GET = withApi('user.export', async (_req, { log }) => {
   const user = await requireUser()
+  enforceRateLimit(`user:export:${user.id}`, 5, 60 * 60 * 1000)
   const db = await supabaseServer()
 
   // Busca presentes do usuário primeiro (para sub-selects)

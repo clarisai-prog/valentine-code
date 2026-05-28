@@ -19,8 +19,8 @@ export default function ShareSheet({ url, recipientName, onClose }: Props) {
     setQrUrl(`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&color=fb7185&bgcolor=1a0a1e`)
   }, [url])
 
-  async function copy() {
-    await navigator.clipboard.writeText(url)
+  function copy() {
+    navigator.clipboard.writeText(url).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }

@@ -31,6 +31,9 @@ interface DashboardEntry {
   total_fotos: number
   total_musicas: number
   pagamento_id: string | null
+  addon_jogo: boolean
+  addon_ceu_estelar: boolean
+  addon_momento_final: boolean
 }
 
 export const GET = withApi('dashboard.read', async (_req, { log }) => {
@@ -54,6 +57,9 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       marco_zero_data,
       data_entrega,
       created_at,
+      addon_jogo,
+      addon_ceu_estelar,
+      addon_momento_final,
       fotos(url_storage),
       playlist_items(id)
     `)
@@ -120,6 +126,9 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       total_fotos: fotos.length,
       total_musicas: playlist.length,
       pagamento_id: pagamentoMap.get(p.id) ?? null,
+      addon_jogo: (p as Record<string, unknown>).addon_jogo as boolean ?? false,
+      addon_ceu_estelar: (p as Record<string, unknown>).addon_ceu_estelar as boolean ?? false,
+      addon_momento_final: (p as Record<string, unknown>).addon_momento_final as boolean ?? false,
     }
   }
 

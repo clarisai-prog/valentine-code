@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { errors } from '@/lib/errors'
 import { env } from '@/lib/env'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 const Schema = z.object({
   presente_id: z.string().uuid(),
@@ -14,6 +15,7 @@ const Schema = z.object({
 // Gera sugestão de carta usando Ollama Cloud
 export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) => {
   const user = await requireUser()
+  enforceRateLimit(`wizard:sugestao-carta:${user.id}`, 5, 60 * 1000)
   const body = Schema.parse(await req.json())
 
   const presente = await getPresenteById(body.presente_id)

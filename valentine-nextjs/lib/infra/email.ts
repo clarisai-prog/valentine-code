@@ -33,6 +33,15 @@ async function send(opts: { to: string; subject: string; html: string }): Promis
 
 // ─── Helpers de template ──────────────────────────────────────────────────────
 
+function esc(s: string): string {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function wrap(content: string): string {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -81,14 +90,14 @@ export async function sendE1ConfirmacaoPagamento(params: {
   codigoProtecao: string
   planoNome: string
 }): Promise<void> {
-  const link = `${BASE_URL}/p/${params.linkHash}`
+  const link = `${BASE_URL}/p/${esc(params.linkHash)}`
   const html = wrap(`
     <p><strong>Ori</strong> aqui.</p>
-    <p>O universo de <strong>${params.nomeDestinatario}</strong> está pronto — plano <strong>${params.planoNome}</strong>.</p>
+    <p>O universo de <strong>${esc(params.nomeDestinatario)}</strong> está pronto — plano <strong>${esc(params.planoNome)}</strong>.</p>
     <p style="margin-bottom:4px;">Seu link:</p>
     <div class="link-box">${link}</div>
     <div class="code-box">
-      <div class="code-text">${params.codigoProtecao}</div>
+      <div class="code-text">${esc(params.codigoProtecao)}</div>
       <div class="code-label">Código de acesso</div>
     </div>
     <p>Envie o link e o código <strong>separadamente</strong> para manter a surpresa.</p>
@@ -112,7 +121,7 @@ export async function sendE2DestinatarioAbriu(params: {
 }): Promise<void> {
   const html = wrap(`
     <p>Boa notícia.</p>
-    <p><strong>${params.nomeDestinatario}</strong> acabou de abrir o universo que você criou.</p>
+    <p><strong>${esc(params.nomeDestinatario)}</strong> acabou de abrir o universo que você criou.</p>
     <div class="quote">Ele/ela está vivendo a experiência agora. 💌</div>
     <a href="${BASE_URL}/dashboard" class="button">Ver painel →</a>
     <hr class="divider"/>
@@ -140,9 +149,9 @@ export async function sendE3PropostaRespondida(params: {
 
   const bodyContent = aceitou
     ? `<p>Sim. Ela/ele disse sim.</p>
-       <p><strong>${params.nomeDestinatario}</strong> aceitou sua proposta.</p>
-       <div class="quote">Esse momento foi registrado em ${params.respondidaEm}.</div>`
-    : `<p><strong>${params.nomeDestinatario}</strong> respondeu à sua proposta.</p>
+       <p><strong>${esc(params.nomeDestinatario)}</strong> aceitou sua proposta.</p>
+       <div class="quote">Esse momento foi registrado em ${esc(params.respondidaEm)}.</div>`
+    : `<p><strong>${esc(params.nomeDestinatario)}</strong> respondeu à sua proposta.</p>
        <p>A resposta foi guardada no seu painel.</p>`
 
   const html = wrap(`
@@ -163,9 +172,9 @@ export async function sendE4PerguntaRespondida(params: {
   resposta: string
 }): Promise<void> {
   const html = wrap(`
-    <p><strong>${params.nomeDestinatario}</strong> respondeu à sua pergunta:</p>
-    <div class="quote"><em>"${params.pergunta}"</em></div>
-    <p><strong>Resposta:</strong> ${params.resposta}</p>
+    <p><strong>${esc(params.nomeDestinatario)}</strong> respondeu à sua pergunta:</p>
+    <div class="quote"><em>"${esc(params.pergunta)}"</em></div>
+    <p><strong>Resposta:</strong> ${esc(params.resposta)}</p>
     <a href="${BASE_URL}/dashboard" class="button">Ver painel →</a>
     <hr class="divider"/>
     <p style="font-size:13px;color:#4a4a6a;">— Ori, o Guardião das Memórias</p>
@@ -185,8 +194,8 @@ export async function sendE5MensagemRecebida(params: {
   texto: string
 }): Promise<void> {
   const html = wrap(`
-    <p><strong>${params.nomeDestinatario}</strong> escreveu para você:</p>
-    <div class="quote"><em>"${params.texto}"</em></div>
+    <p><strong>${esc(params.nomeDestinatario)}</strong> escreveu para você:</p>
+    <div class="quote"><em>"${esc(params.texto)}"</em></div>
     <a href="${BASE_URL}/dashboard" class="button">Ver painel →</a>
     <hr class="divider"/>
     <p style="font-size:13px;color:#4a4a6a;">— Ori, o Guardião das Memórias</p>
@@ -207,9 +216,9 @@ export async function sendE6AvisoExpiracao(params: {
   planoPreco: number
 }): Promise<void> {
   const html = wrap(`
-    <p>O universo de <strong>${params.nomeDestinatario}</strong> expira em <strong>${params.expiraEm}</strong>.</p>
+    <p>O universo de <strong>${esc(params.nomeDestinatario)}</strong> expira em <strong>${esc(params.expiraEm)}</strong>.</p>
     <p>Para continuar preservando essas memórias, renove agora.</p>
-    <a href="${BASE_URL}/dashboard" class="button">Renovar por R$${params.planoPreco} →</a>
+    <a href="${BASE_URL}/dashboard" class="button">Renovar por R$${esc(String(params.planoPreco))} →</a>
     <a href="${BASE_URL}/#planos" class="button" style="background: #1e1e35; border: 1px solid #3d3d6b;">Ver planos</a>
     <hr class="divider"/>
     <p style="font-size:13px;color:#4a4a6a;">— Ori, o Guardião das Memórias</p>
@@ -229,9 +238,9 @@ export async function sendE7RascunhoAbandonado(params: {
   presenteId: string
 }): Promise<void> {
   const html = wrap(`
-    <p>Você começou a criar algo especial para <strong>${params.nomeDestinatario}</strong>.</p>
+    <p>Você começou a criar algo especial para <strong>${esc(params.nomeDestinatario)}</strong>.</p>
     <p>Seu rascunho está salvo e esperando por você. Basta entrar e finalizar.</p>
-    <a href="${BASE_URL}/criar?rascunho=${params.presenteId}" class="button">Continuar de onde parei →</a>
+    <a href="${BASE_URL}/criar?rascunho=${esc(params.presenteId)}" class="button">Continuar de onde parei →</a>
     <hr class="divider"/>
     <p style="font-size:13px;color:#4a4a6a;">— Ori</p>
   `)
@@ -249,14 +258,14 @@ export async function sendE8LinkDestinatario(params: {
   linkHash: string
   codigoProtecao: string
 }): Promise<void> {
-  const link = `${BASE_URL}/p/${params.linkHash}`
+  const link = `${BASE_URL}/p/${esc(params.linkHash)}`
   const html = wrap(`
     <p>Ori guardou esse momento para você.</p>
     <p>Sempre que quiser revisitar, é só clicar:</p>
     <a href="${link}" class="button">Abrir meu universo →</a>
     <div class="link-box">${link}</div>
     <div class="code-box">
-      <div class="code-text">${params.codigoProtecao}</div>
+      <div class="code-text">${esc(params.codigoProtecao)}</div>
       <div class="code-label">Código de acesso</div>
     </div>
     <hr class="divider"/>
@@ -278,11 +287,11 @@ export async function sendE9Aniversario(params: {
   presenteId: string
 }): Promise<void> {
   const bodyContent = params.presenteAtivo
-    ? `<p>Em 15 dias é o aniversário de <strong>${params.nomeDestinatario}</strong>.</p>
+    ? `<p>Em 15 dias é o aniversário de <strong>${esc(params.nomeDestinatario)}</strong>.</p>
        <p>O universo que você criou para ele/ela ainda está guardado aqui. Que tal renovar esse presente para que ele/ela possa revisitar nessa data especial?</p>
        <a href="${BASE_URL}/dashboard" class="button">Renovar o universo →</a>
        <a href="${BASE_URL}/criar" class="button" style="background: #1e1e35; border: 1px solid #3d3d6b;">Criar nova surpresa →</a>`
-    : `<p>O universo de <strong>${params.nomeDestinatario}</strong> expirou, mas o aniversário dele/ela está chegando em <strong>15 dias</strong>.</p>
+    : `<p>O universo de <strong>${esc(params.nomeDestinatario)}</strong> expirou, mas o aniversário dele/ela está chegando em <strong>15 dias</strong>.</p>
        <p>Este pode ser o momento certo para reacender essa história.</p>
        <a href="${BASE_URL}/dashboard" class="button">Reativar o universo →</a>
        <a href="${BASE_URL}/criar" class="button" style="background: #1e1e35; border: 1px solid #3d3d6b;">Criar nova surpresa →</a>`

@@ -1,11 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
+import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
-export async function GET(req: NextRequest) {
+export const GET = withApi('jogo.estado', async (req: NextRequest, { ip }) => {
+  enforceRateLimit(`jogo:estado:${ip}`, 60, 60 * 1000)
+
   const linkHash = req.nextUrl.searchParams.get('link_hash')
-  if (!linkHash) {
-    return NextResponse.json({ error: 'link_hash obrigatório' }, { status: 400 })
-  }
+  if (!linkHash) throw errors.badRequest('link_hash obrigatório')
 
   const db = supabaseAdmin()
 
@@ -15,14 +18,12 @@ export async function GET(req: NextRequest) {
     .eq('link_hash', linkHash)
     .single()
 
-  if (error || !presente) {
-    return NextResponse.json({ error: 'Presente não encontrado' }, { status: 404 })
-  }
+  if (error || !presente) throw errors.notFound('Presente não encontrado')
 
   const config = (presente.config_universo as Record<string, string> | null) ?? {}
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
 
-  return NextResponse.json({
+  return jsonOk({
     progresso: presente.progresso_jogo ?? 0,
     universo: config.universo_principal ?? 'historias',
     nome_criador: presente.nome_criador,
@@ -31,4 +32,4 @@ export async function GET(req: NextRequest) {
       jogo_favorito: meta.jogo_favorito,
     },
   })
-}
+})

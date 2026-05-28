@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomInt } from 'crypto'
 import { supabaseAdmin } from '../supabase/admin'
 import type { Database } from '../db-types'
 
@@ -33,13 +34,13 @@ export function calcularExpiracao(planoTipo: 1 | 2 | 3): Date {
 // Gera código alfanumérico tipo "AMOR2024" (8 chars)
 export function gerarCodigoProtecao(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return Array.from({ length: 8 }, () => chars[randomInt(chars.length)]).join('')
 }
 
 // Gera link_hash curto (12 chars URL-safe)
 export function gerarLinkHash(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  return Array.from({ length: 12 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return Array.from({ length: 12 }, () => chars[randomInt(chars.length)]).join('')
 }
 
 // ─── CRUD ────────────────────────────────────────────────────────────────────

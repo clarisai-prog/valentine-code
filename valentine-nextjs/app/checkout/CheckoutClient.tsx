@@ -157,7 +157,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
     return () => clearInterval(timer)
   // deps: orderId identifica unicamente uma order; status mudanças são lidas via ref
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderData?.orderId])
+  }, [orderData?.orderId, startPolling])
 
   async function aplicarCupom() {
     setCupomAplicadoMsg(null)
@@ -252,7 +252,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
 
   function copiarPix() {
     if (!orderData?.qrCode) return
-    navigator.clipboard.writeText(orderData.qrCode)
+    navigator.clipboard.writeText(orderData.qrCode).catch(() => {/* fallback silencioso */})
     setCopiado(true)
     setTimeout(() => setCopiado(false), 2000)
   }

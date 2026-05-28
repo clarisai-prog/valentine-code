@@ -1,4 +1,6 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
+import { requireUser } from '@/lib/auth/auth'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getOrder, MercadoPagoError } from '@/lib/pagamento/mercadoPagoClient'
 import { env } from '@/lib/env'
 import { errors } from '@/lib/errors'
@@ -10,6 +12,8 @@ export const GET = withApi('mercadopago.order.get', async (req, { log }) => {
     throw errors.notImplemented('Mercado Pago não configurado')
   }
 
+  const user = await requireUser()
+
   // Extrair orderId da URL
   const url = new URL(req.url)
   const segments = url.pathname.split('/')
@@ -17,6 +21,26 @@ export const GET = withApi('mercadopago.order.get', async (req, { log }) => {
 
   if (!orderId || !orderId.startsWith('ord_')) {
     throw errors.badRequest('orderId inválido')
+  }
+
+  // Validar que a order pertence a um pagamento do usuário autenticado
+  const db = supabaseAdmin()
+  const { data: pagamento } = await db
+    .from('pagamentos_presentes')
+    .select('presente_id')
+    .eq('transacao_id', orderId)
+    .single()
+
+  if (!pagamento) throw errors.forbidden('Acesso negado')
+
+  const { data: presente } = await db
+    .from('presentes')
+    .select('usuario_id')
+    .eq('id', pagamento.presente_id)
+    .single()
+
+  if (!presente || presente.usuario_id !== user.id) {
+    throw errors.forbidden('Acesso negado')
   }
 
   try {

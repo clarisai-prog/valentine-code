@@ -9,6 +9,15 @@ import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
 
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+const ALLOWED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
+const MAGIC_BYTES: Record<string, string> = {
+  'image/jpeg': 'ffd8ff',
+  'image/png': '89504e47',
+  'image/webp': '52494646',
+  'image/gif': '47494638',
+}
+
 export const POST = withApi('presentes:fotos:upload', async (req: NextRequest, ctx) => {
   const user = await requireUser()
   const { id } = ctx.params as { id: string }
@@ -25,6 +34,15 @@ export const POST = withApi('presentes:fotos:upload', async (req: NextRequest, c
 
   if (file.size > 10 * 1024 * 1024) throw errors.badRequest('Arquivo muito grande (máx 10 MB)')
 
+  // Validação de tipo: MIME whitelist + extensão + magic bytes (evita XSS via SVG)
+  const fileMime = file.type
+  if (!ALLOWED_MIMES.has(fileMime)) throw errors.badRequest('Tipo de arquivo não permitido')
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!ALLOWED_EXTS.has(ext)) throw errors.badRequest('Extensão não permitida')
+  const buf = new Uint8Array(await file.arrayBuffer())
+  const magicHex = Array.from(buf.slice(0, 4)).map((b) => b.toString(16).padStart(2, '0')).join('')
+  if (!magicHex.startsWith(MAGIC_BYTES[fileMime] ?? '')) throw errors.badRequest('Arquivo corrompido ou tipo inválido')
+
   const db = supabaseAdmin()
 
   if (tipo === 'galeria') {
@@ -38,13 +56,11 @@ export const POST = withApi('presentes:fotos:upload', async (req: NextRequest, c
     await db.from('fotos').delete().eq('presente_id', id).eq('tipo', 'capa')
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
   const path = `presentes/${id}/${tipo}/${Date.now()}.${ext}`
   const bucket = 'fotos-presentes'
 
-  const buf = new Uint8Array(await file.arrayBuffer())
   const { error: storageErr } = await db.storage.from(bucket).upload(path, buf, {
-    contentType: file.type || 'image/jpeg',
+    contentType: fileMime,
     upsert: false,
   })
   if (storageErr) throw errors.internal('Falha ao enviar foto para o storage')

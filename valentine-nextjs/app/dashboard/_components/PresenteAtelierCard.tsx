@@ -34,6 +34,9 @@ interface PresenteCardData {
   dataEntrega: string | null
   marcaZeroData: string | null
   pagamentoId: string | null
+  addonJornada: boolean
+  addonCeuEstelar: boolean
+  addonMomentoFinal: boolean
 }
 
 interface Props {
@@ -540,6 +543,9 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           onClose={() => setShowPagamento(false)}
           onPaid={() => { onRefresh(); setShowPagamento(false); }}
           initialAprovado={data.statusAtivo}
+          addonJornada={data.addonJornada}
+          addonCeuEstelar={data.addonCeuEstelar}
+          addonMomentoFinal={data.addonMomentoFinal}
         />
       )}
 

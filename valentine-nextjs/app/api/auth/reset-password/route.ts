@@ -3,6 +3,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
+import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const runtime = 'nodejs'
 
@@ -14,7 +15,8 @@ const Schema = z.object({
     .refine((s) => /[a-zA-Z]/.test(s) && /[0-9]/.test(s), 'Senha deve conter letras e números'),
 })
 
-export const POST = withApi('auth.reset_password', async (req, { log }) => {
+export const POST = withApi('auth.reset_password', async (req, { log, ip }) => {
+  enforceRateLimit(`auth:reset-pass:ip:${ip}`, 5, 15 * 60 * 1000)
   const supabase = await supabaseServer()
 
   const { data: { user } } = await supabase.auth.getUser()

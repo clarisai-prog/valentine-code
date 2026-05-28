@@ -68,6 +68,10 @@ export default function CardPaymentBrick({ publicKey, amount, payerEmail, onSubm
         },
       }}
       onSubmit={async (formData: unknown) => {
+        if (!formData || typeof formData !== 'object' || !('token' in formData)) {
+          onError({ message: 'Dados do cartão inválidos' })
+          return
+        }
         await onSubmit(formData as CardFormData)
       }}
       onError={(err: { message: string }) => onError(err)}

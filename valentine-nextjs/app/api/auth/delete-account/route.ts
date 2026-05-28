@@ -5,6 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server'
 import { errors } from '@/lib/errors'
 import { readJson } from '@/lib/http'
 import { z } from 'zod'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 
 export const runtime = 'nodejs'
 
@@ -14,6 +15,7 @@ const Schema = z.object({
 
 export const DELETE = withApi('auth.delete_account', async (req, { log }) => {
   const user = await requireUser()
+  await enforceRateLimitDistributed(`auth:delete:${user.id}`, 3, 60 * 60 * 1000)
 
   const body = await readJson(req)
   const { password } = Schema.parse(body)

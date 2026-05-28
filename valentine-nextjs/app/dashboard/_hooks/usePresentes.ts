@@ -23,6 +23,9 @@ export interface PresenteSummary {
   marcaZeroData: string | null
   dataEntrega: string | null
   pagamentoId: string | null
+  addonJornada: boolean
+  addonCeuEstelar: boolean
+  addonMomentoFinal: boolean
 }
 
 interface DashboardResponse {
@@ -50,6 +53,9 @@ interface DashboardResponse {
     total_fotos: number
     total_musicas: number
     pagamento_id: string | null
+    addon_jogo: boolean
+    addon_ceu_estelar: boolean
+    addon_momento_final: boolean
   }>
 }
 
@@ -93,6 +99,9 @@ export function usePresentes() {
         marcaZeroData: entry.marco_zero_data ?? null,
         dataEntrega: entry.data_entrega ?? null,
         pagamentoId: entry.pagamento_id ?? null,
+        addonJornada: entry.addon_jogo ?? false,
+        addonCeuEstelar: entry.addon_ceu_estelar ?? false,
+        addonMomentoFinal: entry.addon_momento_final ?? false,
       }))
       setPresentes(list)
       setError(null)

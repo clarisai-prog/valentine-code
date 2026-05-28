@@ -145,6 +145,9 @@ export default function DashboardPage() {
                         dataEntrega: presente.dataEntrega,
                         marcaZeroData: presente.marcaZeroData,
                         pagamentoId: presente.pagamentoId,
+                        addonJornada: presente.addonJornada,
+                        addonCeuEstelar: presente.addonCeuEstelar,
+                        addonMomentoFinal: presente.addonMomentoFinal,
                       }}
                       onRefresh={() => refresh()}
                     />

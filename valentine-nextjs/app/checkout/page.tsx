@@ -19,7 +19,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect(`/auth?next=/checkout?presenteId=${presenteId}`)
+    redirect(`/auth?next=${encodeURIComponent(`/checkout?presenteId=${presenteId}`)}`)
   }
 
   const { data: presente } = await supabase

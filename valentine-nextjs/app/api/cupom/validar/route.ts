@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
 
 export const runtime = 'nodejs'
@@ -14,6 +15,7 @@ const bodySchema = z.object({
 
 export const POST = withApi('cupom.validar', async (req: NextRequest) => {
   const user = await requireUser()
+  await enforceRateLimitDistributed(`cupom:validar:${user.id}`, 20, 60_000)
   const body = bodySchema.parse(await req.json())
 
   const resultado = await aplicarCupom(

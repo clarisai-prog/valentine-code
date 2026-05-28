@@ -31,19 +31,22 @@ export default function DashboardPagamentoHistorico({ presenteId }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const ctl = new AbortController()
     async function fetchHistorico() {
       try {
-        const res = await fetch(`/api/pagamentos/presente/${presenteId}`)
+        const res = await fetch(`/api/pagamentos/presente/${presenteId}`, { signal: ctl.signal })
         const json = await res.json()
         if (!res.ok) throw new Error(json.error ?? 'Erro ao carregar histórico')
         setHistorico(json.data ?? [])
       } catch (err) {
+        if ((err as Error).name === 'AbortError') return
         setError(err instanceof Error ? err.message : 'Erro ao carregar')
       } finally {
         setLoading(false)
       }
     }
     fetchHistorico()
+    return () => ctl.abort()
   }, [presenteId])
 
   if (loading) {
