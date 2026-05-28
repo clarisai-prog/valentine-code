@@ -1,8 +1,14 @@
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { notFound } from 'next/navigation'
+import nextDynamic from 'next/dynamic'
 
 export const dynamic = 'force-dynamic'
+
+const StatusScreenBrick = nextDynamic(
+  () => import('../_components/StatusScreenBrick'),
+  { ssr: false }
+)
 
 interface Props {
   params: Promise<{ id: string }>
@@ -45,6 +51,9 @@ export default async function ComprovantePage({ params }: Props) {
     day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 
+  const mpPublicKey = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? ''
+  const mpPaymentId = pagamento.transacao_id ?? pagamento.id
+
   return (
     <html>
       <head>
@@ -72,6 +81,18 @@ export default async function ComprovantePage({ params }: Props) {
             Baixar / Imprimir
           </button>
         </div>
+
+        {/* Status Screen Brick — Mercado Pago (somente browser) */}
+        {mpPublicKey && mpPaymentId && (
+          <div className="no-print w-full max-w-md mb-6">
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden p-4">
+              <p className="text-xs text-gray-400 uppercase tracking-wider mb-3 text-center">
+                Status oficial — Mercado Pago
+              </p>
+              <StatusScreenBrick paymentId={mpPaymentId} publicKey={mpPublicKey} />
+            </div>
+          </div>
+        )}
 
         {/* Recibo */}
         <div className="receipt w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
