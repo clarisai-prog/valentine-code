@@ -85,8 +85,9 @@ function toApiError(err: unknown): ApiError {
   if (err instanceof Error && 'isUpstreamError' in err) {
     const status = (err as { status?: number }).status
     if (status === 401 || status === 403) {
-      return errors.upstream(
-        'Mercado Pago rejeitou a credencial. Verifique se MERCADO_PAGO_ACCESS_TOKEN está correto.',
+      return errors.notImplemented(
+        'Mercado Pago rejeitou a credencial (token inválido ou expirado). ' +
+        'Acesse https://www.mercadopago.com.br/developers/panel/credentials, gere um novo Access Token de PRODUÇÃO (APP_USR-...) e atualize na Vercel.',
       )
     }
     return errors.upstream(err.message)

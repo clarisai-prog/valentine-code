@@ -34,6 +34,8 @@ const CheckoutBodySchema = z.object({
 })
 
 export const POST = withApi('mercadopago.checkout.create', async (req, { log }) => {
+  log.info('checkout.step0_start')
+
   if (!env.MERCADO_PAGO_ACCESS_TOKEN) {
     throw errors.notImplemented('Mercado Pago não configurado. Adicione MERCADO_PAGO_ACCESS_TOKEN no painel da Vercel.')
   }
@@ -42,16 +44,21 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   if (!tokenCheck.valid) {
     throw errors.notImplemented(tokenCheck.reason)
   }
+  log.info('checkout.step1_token_ok', { tokenPrefix: env.MERCADO_PAGO_ACCESS_TOKEN?.slice(0, 7) })
 
   // Autenticação obrigatória — withApi não força auth
   const user = await requireUser()
+  log.info('checkout.step2_auth_ok', { userId: user.id })
 
   const ip = getClientIp(req)
   await enforceRateLimitDistributed(`mp_checkout:${ip}`, 10, 60_000)
+  log.info('checkout.step3_rate_limit_ok')
 
   const body = CheckoutBodySchema.parse(await readJson(req))
+  log.info('checkout.step4_body_parsed', { presenteId: body.presenteId, metodo: body.metodo })
 
   const db = supabaseAdmin()
+  log.info('checkout.step5_db_connected')
 
   // Buscar presente e validar propriedade
   const { data: presente, error: presenteErr } = await db
@@ -63,6 +70,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   if (presenteErr || !presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden('Acesso negado')
   if (presente.status_ativo) throw errors.conflict('Presente já está ativo')
+  log.info('checkout.step6_presente_ok', { presenteId: presente.id, status: presente.status_ativo })
 
   // Calcular valor usando dados do DB como fonte de verdade (ignora body para segurança)
   const planoTipo = (presente.plano_tipo ?? 2) as 1 | 2 | 3
@@ -88,6 +96,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   if (total <= 0) {
     throw errors.badRequest('Valor total deve ser maior que zero')
   }
+  log.info('checkout.step7_valor_calculado', { total, desconto, cupomId })
 
   // Validar cartão
   if (body.metodo === 'cartao' && !body.cardToken) {
@@ -113,6 +122,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     log.error('db_insert_pagamento', { err: pagamentoErr })
     throw errors.internal('Falha ao registrar pagamento')
   }
+  log.info('checkout.step8_pagamento_criado', { pagamentoId: pagamento.id })
 
   const externalRef = `presente-${presente.id}-pag-${pagamento.id}`
   const idempotencyKey = pagamento.id
@@ -121,6 +131,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   const isSandbox = env.MERCADO_PAGO_ACCESS_TOKEN?.startsWith('TEST-') ?? false
   const fallbackEmail = isSandbox ? 'test@testuser.com' : 'comprador@espacoamori.com'
 
+  log.info('checkout.step9_antes_mp', { externalRef, notificationUrl, isSandbox })
   try {
     const order = await createOrder({
       accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
@@ -147,6 +158,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       notificationUrl,
       idempotencyKey,
     })
+    log.info('checkout.step10_mp_order_criada', { orderId: order.id, status: order.status })
 
     // Atualizar pagamento com transacao_id e resposta bruta
     await db
@@ -186,6 +198,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       log.error('mercadopago.order.failed', { status: err.status, message: err.message })
       throw errors.upstream(`Mercado Pago: ${err.message}`)
     }
+    log.error('checkout.unexpected_error', { err: err instanceof Error ? err.message : String(err) })
     throw err
   }
 })
