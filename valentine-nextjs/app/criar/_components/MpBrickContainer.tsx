@@ -1,7 +1,10 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { CardPayment, StatusScreen } from '@mercadopago/sdk-react'
+import { useState, useEffect, useRef, useCallback, type ComponentProps } from 'react'
+import { CardPayment } from '@mercadopago/sdk-react'
+
+type CardPaymentOnSubmit = NonNullable<ComponentProps<typeof CardPayment>['onSubmit']>
+type CardPaymentFormData = Parameters<CardPaymentOnSubmit>[0]
 
 interface CardData {
   token?: string
@@ -16,8 +19,7 @@ interface CardData {
 export interface MpBrickApi {
   setAmount: (amount: number) => void
   setVisible: (visible: boolean) => void
-  setMode: (mode: 'cartao' | 'pix') => void
-  setPixPaymentId: (id: string) => void
+  setPayerEmail: (email: string) => void
   setOnSubmit: (fn: ((data: CardData) => Promise<void>) | null) => void
   setOnError: (fn: ((err: Error) => void) | null) => void
 }
@@ -29,14 +31,13 @@ interface Props {
 export default function MpBrickContainer({ apiRef }: Props) {
   const [visible, setVisible] = useState(false)
   const [amount, setAmount] = useState(0)
-  const [mode, setMode] = useState<'cartao' | 'pix'>('cartao')
-  const [pixPaymentId, setPixPaymentId] = useState('')
+  const [payerEmail, setPayerEmail] = useState('')
   const onSubmitRef = useRef<((data: CardData) => Promise<void>) | null>(null)
   const onErrorRef = useRef<((err: Error) => void) | null>(null)
   const [brickReady, setBrickReady] = useState(false)
 
   useEffect(() => {
-    // Só monta o Brick após hidratação completa para evitar #418
+    // Monta após hidratação para evitar hydration mismatch #418
     const timer = setTimeout(() => setBrickReady(true), 0)
     return () => clearTimeout(timer)
   }, [])
@@ -46,8 +47,7 @@ export default function MpBrickContainer({ apiRef }: Props) {
     const api: MpBrickApi = {
       setAmount: (a) => setAmount(a),
       setVisible: (v) => setVisible(v),
-      setMode: (m) => setMode(m),
-      setPixPaymentId: (id) => setPixPaymentId(id),
+      setPayerEmail: (e) => setPayerEmail(e),
       setOnSubmit: (fn) => { onSubmitRef.current = fn },
       setOnError: (fn) => { onErrorRef.current = fn },
     }
@@ -61,25 +61,29 @@ export default function MpBrickContainer({ apiRef }: Props) {
     }
   }, [apiRef])
 
-  const handleSubmit = useCallback(async (formData: any, additionalData: any) => {
-    const token = formData?.token
+  const handleSubmit = useCallback(async (formData: CardPaymentFormData) => {
+    const data = formData as unknown as Record<string, unknown>
+    const token = data?.token
     if (!token) {
       onErrorRef.current?.(new Error('Token do cartão não recebido'))
       return
     }
+    const payer = data.payer as Record<string, unknown> | undefined
+    const identification = payer?.identification as Record<string, unknown> | undefined
     await onSubmitRef.current?.({
-      token,
-      brand: formData.payment_method_id,
-      type: additionalData?.paymentTypeId ?? 'credit_card',
-      installments: formData.installments,
-      payerEmail: formData.payer?.email,
-      payerIdentificationType: formData.payer?.identification?.type,
-      payerIdentificationNumber: formData.payer?.identification?.number,
+      token: token as string,
+      brand: data.payment_method_id as string | undefined,
+      type: 'credit_card',
+      installments: data.installments as number | undefined,
+      payerEmail: payer?.email as string | undefined,
+      payerIdentificationType: identification?.type as string | undefined,
+      payerIdentificationNumber: identification?.number as string | undefined,
     })
   }, [])
 
-  const handleError = useCallback((err: any) => {
-    onErrorRef.current?.(err instanceof Error ? err : new Error(err?.message ?? 'Erro no formulário de cartão'))
+  const handleError = useCallback((err: unknown) => {
+    const message = err instanceof Error ? err.message : (err as { message?: string })?.message ?? 'Erro no formulário de cartão'
+    onErrorRef.current?.(new Error(message))
   }, [])
 
   if (!brickReady) return null
@@ -106,8 +110,7 @@ export default function MpBrickContainer({ apiRef }: Props) {
         paddingBottom: '4rem',
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && mode === 'cartao') {
-          // Clica fora = fecha (apenas cartão; PIX não fecha clicando fora)
+        if (e.target === e.currentTarget) {
           onErrorRef.current?.(new Error('__CLOSE_BRICK__'))
         }
       }}
@@ -121,39 +124,26 @@ export default function MpBrickContainer({ apiRef }: Props) {
           padding: '1.5rem',
         }}
       >
-        {mode === 'cartao' && (
-          <>
-            <div className="flex justify-between items-center mb-4">
-              <p className="font-semibold text-sm" style={{ color: 'var(--wiz-text)' }}>
-                Cartão de crédito ou débito
-              </p>
-              <button
-                onClick={() => onErrorRef.current?.(new Error('__CLOSE_BRICK__'))}
-                className="text-lg leading-none"
-                style={{ color: 'var(--wiz-muted)' }}
-                aria-label="Fechar"
-              >
-                ×
-              </button>
-            </div>
-            <div suppressHydrationWarning>
-              <CardPayment
-                initialization={{ amount }}
-                onSubmit={handleSubmit}
-                onError={handleError}
-              />
-            </div>
-          </>
-        )}
-
-        {mode === 'pix' && pixPaymentId && (
-          <div suppressHydrationWarning>
-            <StatusScreen
-              initialization={{ paymentId: pixPaymentId }}
-              onError={handleError}
-            />
-          </div>
-        )}
+        <div className="flex justify-between items-center mb-4">
+          <p className="font-semibold text-sm" style={{ color: 'var(--wiz-text)' }}>
+            Cartão de crédito ou débito
+          </p>
+          <button
+            onClick={() => onErrorRef.current?.(new Error('__CLOSE_BRICK__'))}
+            className="text-lg leading-none"
+            style={{ color: 'var(--wiz-muted)' }}
+            aria-label="Fechar"
+          >
+            ×
+          </button>
+        </div>
+        <div suppressHydrationWarning>
+          <CardPayment
+            initialization={{ amount, payer: { email: payerEmail } }}
+            onSubmit={handleSubmit}
+            onError={handleError}
+          />
+        </div>
       </div>
     </div>
   )

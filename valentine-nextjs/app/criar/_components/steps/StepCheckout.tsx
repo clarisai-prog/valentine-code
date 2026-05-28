@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { Copy, Check, Timer } from 'lucide-react'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import type { MpBrickApi } from '@/app/criar/_components/MpBrickContainer'
+import CheckoutTrustFooter from '@/components/checkout/CheckoutTrustFooter'
 
 interface Props {
   data: WizardData
@@ -19,6 +21,17 @@ interface Props {
   brickApiRef: React.RefObject<MpBrickApi | null>
 }
 
+interface OrderData {
+  orderId: string
+  paymentId: string | null
+  status: string
+  total: number
+  desconto: number
+  qrCode: string | null
+  qrCodeBase64: string | null
+  ticketUrl: string | null
+}
+
 export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, saving, brickApiRef }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,22 +41,13 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   const [cupomAplicadoMsg, setCupomAplicadoMsg] = useState<string | null>(null)
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
-
-  // Estado do pagamento criado
-  const [orderData, setOrderData] = useState<{
-    orderId: string
-    paymentId: string | null
-    status: string
-    total: number
-    desconto: number
-  } | null>(null)
-
-  // 3DS Challenge
+  const [orderData, setOrderData] = useState<OrderData | null>(null)
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
 
   const oriMsg = useOriReacoes('checkout', data.momento_tipo)
 
-  // Sincroniza callbacks do Brick com o container persistente (fora do AnimatePresence)
+  // Sincroniza callbacks do Brick de cartão com o container persistente
   useEffect(() => {
     const api = brickApiRef?.current
     if (!api) return
@@ -66,36 +70,51 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     const handler = (e: MessageEvent) => {
       if (e.data?.status === 'COMPLETE') {
         setChallengeUrl(null)
-        // Challenge concluído — webhook chegará com status final
       }
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
   }, [challengeUrl])
 
-  // Polling de status do pagamento (PIX ou cartão pós-challenge)
+  // Polling de status (PIX e cartão pós-challenge)
   useEffect(() => {
     if (!orderData) return
     const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
     if (terminal.includes(orderData.status)) return
 
     let tentativas = 0
+    const EXPIRA_EM = metodo === 'pix' ? 360 : 120 // PIX 30min | Cartão 10min
     const timer = setInterval(async () => {
       tentativas++
-      if (tentativas > 60) { clearInterval(timer); return }
+      if (tentativas > EXPIRA_EM) {
+        clearInterval(timer)
+        if (metodo === 'pix') {
+          setError('PIX expirado. Gere um novo código.')
+          setOrderData(null)
+        }
+        return
+      }
       try {
         const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
         if (!res.ok) return
         const json = await res.json()
-        if (json.paymentStatus && json.paymentStatus !== orderData.status) {
-          setOrderData((prev) => prev ? { ...prev, status: json.paymentStatus } : null)
+        const newStatus = json.paymentStatus ?? json.status
+        if (newStatus && newStatus !== orderData.status) {
+          setOrderData((prev) => prev ? { ...prev, status: newStatus } : null)
+          if (['approved', 'processed', 'accredited'].includes(newStatus)) {
+            clearInterval(timer)
+          } else if (['rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed'].includes(newStatus)) {
+            clearInterval(timer)
+            setError('Pagamento não aprovado. Tente novamente.')
+            setOrderData(null)
+          }
         }
       } catch {
         // ignora erros de rede no polling
       }
     }, 5000)
     return () => clearInterval(timer)
-  }, [orderData])
+  }, [orderData, metodo])
 
   // ── Resumo ────────────────────────────────────────────────────────────────
   const base = PLANO_PRECOS[data.plano_tipo] ?? PLANO_PRECOS[2]
@@ -126,11 +145,11 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
       })
       const json = await res.json()
       if (!res.ok || !json.valido) {
-        setCupomAplicadoMsg(json.error ?? 'Cupom inválido')
+        setCupomAplicadoMsg(json.mensagem ?? 'Cupom inválido') // Bug #8 corrigido
         return
       }
-      setDescontoAplicado(json.desconto ?? 0)
-      setCupomAplicadoMsg(`Cupom aplicado: -R$ ${(json.desconto ?? 0).toFixed(2)}`)
+      setDescontoAplicado(json.valorDesconto ?? 0)            // Bug #1 corrigido
+      setCupomAplicadoMsg(`Cupom aplicado: -R$ ${(json.valorDesconto ?? 0).toFixed(2)}`) // Bug #1 corrigido
     } catch {
       setCupomAplicadoMsg('Erro ao validar cupom')
     }
@@ -168,19 +187,14 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           metodo,
           cupomCodigo: cupomCodigo.trim() || undefined,
           customerName: customerName.trim() || undefined,
-          customerEmail: customerEmail.trim() || undefined,
+          customerEmail: customerEmail.trim(),
           ...(cardData?.token ? { cardToken: cardData.token } : {}),
           ...(cardData?.brand ? { cardBrand: cardData.brand } : {}),
           ...(cardData?.type ? { cardType: cardData.type } : {}),
           ...(cardData?.installments ? { installments: cardData.installments } : {}),
           ...(cardData?.payerEmail ? { payerEmail: cardData.payerEmail } : {}),
           ...(cardData?.payerIdentificationType && cardData?.payerIdentificationNumber
-            ? {
-                payerIdentification: {
-                  type: cardData.payerIdentificationType,
-                  number: cardData.payerIdentificationNumber,
-                },
-              }
+            ? { payerIdentification: { type: cardData.payerIdentificationType, number: cardData.payerIdentificationNumber } }
             : {}),
         }),
       })
@@ -193,19 +207,17 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
         status: json.status,
         total: json.total ?? total,
         desconto: json.desconto ?? (descontoAplicado ?? 0),
+        qrCode: json.qrCode ?? null,         // Bug #3 + #6 corrigido
+        qrCodeBase64: json.qrCodeBase64 ?? null, // Bug #3 + #6 corrigido
+        ticketUrl: json.ticketUrl ?? null,
       })
 
-      if (metodo === 'pix' && json.paymentId) {
-        // Abre Status Screen Brick persistente fora do AnimatePresence
-        brickApiRef.current?.setMode('pix')
-        brickApiRef.current?.setPixPaymentId(json.paymentId)
-        brickApiRef.current?.setVisible(true)
-      } else {
-        // Fecha Brick modal após sucesso (cartão)
+      // PIX: QR exibido inline — não usa mais o overlay do MpBrickContainer
+      // Cartão: fecha o overlay após submissão
+      if (metodo === 'cartao') {
         brickApiRef.current?.setVisible(false)
       }
 
-      // Se 3DS challenge for necessário, exibir iframe
       if (json.challengeUrl && json.status === 'action_required') {
         setChallengeUrl(json.challengeUrl)
       }
@@ -216,7 +228,13 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
     }
   }
 
-  const pagamentoPendente = orderData && ['pending', 'in_process', 'created', 'action_required'].includes(orderData.status)
+  function copiarPix() {
+    if (!orderData?.qrCode) return
+    navigator.clipboard.writeText(orderData.qrCode)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2000)
+  }
+
   const pagamentoAprovado = orderData && ['approved', 'processed', 'accredited'].includes(orderData.status)
 
   const inputStyle = {
@@ -238,10 +256,7 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
         {/* Resumo do pedido */}
         <div
           className="rounded-2xl p-5 space-y-3"
-          style={{
-            backgroundColor: 'var(--wiz-card)',
-            border: '1px solid var(--wiz-border)',
-          }}
+          style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
         >
           <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
             Resumo do pedido
@@ -268,121 +283,178 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           </div>
         </div>
 
-        {/* Seus dados */}
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
-            Seus dados
-          </p>
-          <input
-            type="text"
-            placeholder="Nome completo"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-            style={inputStyle}
-          />
-          <input
-            type="email"
-            placeholder="seu@email.com"
-            value={customerEmail}
-            onChange={(e) => setCustomerEmail(e.target.value)}
-            className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
-            style={inputStyle}
-          />
-        </div>
-
-        {/* Método de pagamento */}
-        {!orderData && (
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
-              Forma de pagamento
+        {/* ── QR Code PIX (inline, sem overlay) ── */}
+        {orderData && !pagamentoAprovado && (orderData.qrCodeBase64 || orderData.qrCode || orderData.ticketUrl) && (
+          <div
+            className="rounded-2xl p-5 space-y-4 flex flex-col items-center"
+            style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
+          >
+            <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+              Escaneie o QR code PIX
             </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setMetodo('pix')}
-                className="flex-1 rounded-xl py-2.5 text-sm border transition"
-                style={{
-                  borderColor: metodo === 'pix' ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                  backgroundColor: metodo === 'pix' ? 'rgba(201,122,142,0.08)' : 'var(--wiz-card)',
-                  color: metodo === 'pix' ? 'var(--wiz-rose)' : 'var(--wiz-text)',
-                }}
-              >
-                PIX
-              </button>
-              <button
-                onClick={() => setMetodo('cartao')}
-                className="flex-1 rounded-xl py-2.5 text-sm border transition"
-                style={{
-                  borderColor: metodo === 'cartao' ? 'var(--wiz-rose)' : 'var(--wiz-border)',
-                  backgroundColor: metodo === 'cartao' ? 'rgba(201,122,142,0.08)' : 'var(--wiz-card)',
-                  color: metodo === 'cartao' ? 'var(--wiz-rose)' : 'var(--wiz-text)',
-                }}
-              >
-                Cartão
-              </button>
-            </div>
 
-            {/* Botão de pagamento com cartão — abre modal persistente (fora do AnimatePresence) */}
-            {metodo === 'cartao' && !orderData && (
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                onClick={() => {
-                  if (!customerEmail.trim()) {
-                    setError('E-mail é obrigatório')
-                    return
-                  }
-                  brickApiRef.current?.setAmount(total)
-                  brickApiRef.current?.setVisible(true)
-                }}
-                disabled={loading || !presenteId}
-                className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
+            {orderData.qrCodeBase64 ? (
+              <div className="bg-white rounded-2xl p-3">
+                <img
+                  src={`data:image/png;base64,${orderData.qrCodeBase64}`}
+                  alt="QR Code PIX"
+                  width={200}
+                  height={200}
+                  className="mx-auto"
+                />
+              </div>
+            ) : orderData.ticketUrl ? (
+              <a
+                href={orderData.ticketUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm underline"
+                style={{ color: 'var(--wiz-rose)' }}
+              >
+                Visualizar QR Code no Mercado Pago
+              </a>
+            ) : null}
+
+            {orderData.qrCode && (
+              <button
+                onClick={copiarPix}
+                className="inline-flex items-center gap-1.5 text-xs px-4 py-2 rounded-xl border transition"
                 style={{
-                  backgroundColor: 'var(--wiz-rose)',
-                  color: '#FFFFFF',
-                  boxShadow: '0 4px 16px rgba(201,122,142,0.35)',
+                  borderColor: copiado ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                  color: copiado ? 'var(--wiz-rose)' : 'var(--wiz-muted)',
+                  backgroundColor: copiado ? 'var(--wiz-rose-light)' : 'var(--wiz-input-bg)',
                 }}
               >
-                Pagar com cartão R$ {total.toFixed(2)}
-              </motion.button>
+                {copiado ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar código PIX</>}
+              </button>
             )}
+
+            <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--wiz-muted)' }}>
+              <Timer size={12} />
+              Aguardando confirmação...
+            </div>
           </div>
         )}
 
-        {/* Cupom */}
+        {/* ── Cartão em processamento ── */}
+        {orderData && !pagamentoAprovado && !orderData.qrCodeBase64 && !orderData.qrCode && !orderData.ticketUrl && (
+          <div
+            className="rounded-2xl p-5 text-center space-y-2"
+            style={{ backgroundColor: 'var(--wiz-card)', border: '1px solid var(--wiz-border)' }}
+          >
+            <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+              Processando pagamento...
+            </p>
+            <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+              Aguarde enquanto confirmamos com a operadora.
+            </p>
+          </div>
+        )}
+
+        {/* ── Seus dados + forma de pagamento (só antes de criar order) ── */}
         {!orderData && (
-          <div className="space-y-2">
-            <div className="flex gap-2">
+          <>
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+                Seus dados
+              </p>
               <input
                 type="text"
-                placeholder="Cupom de desconto"
-                value={cupomCodigo}
-                onChange={(e) => setCupomCodigo(e.target.value)}
-                className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
+                placeholder="Nome completo"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
                 style={inputStyle}
               />
-              <button
-                onClick={aplicarCupom}
-                className="px-4 py-2.5 rounded-xl text-sm border transition"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                }}
-              >
-                Aplicar
-              </button>
-              <button
-                onClick={() => { setCupomCodigo(''); setDescontoAplicado(null); setCupomAplicadoMsg(null) }}
-                className="px-4 py-2.5 rounded-xl text-sm border transition"
-                style={{
-                  borderColor: 'var(--wiz-border)',
-                  color: 'var(--wiz-muted)',
-                }}
-              >
-                Limpar
-              </button>
+              <input
+                type="email"
+                placeholder="seu@email.com"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
+                style={inputStyle}
+              />
             </div>
-            {cupomAplicadoMsg && <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>{cupomAplicadoMsg}</p>}
-          </div>
+
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+                Forma de pagamento
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setMetodo('pix')}
+                  className="flex-1 rounded-xl py-2.5 text-sm border transition"
+                  style={{
+                    borderColor: metodo === 'pix' ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                    backgroundColor: metodo === 'pix' ? 'rgba(201,122,142,0.08)' : 'var(--wiz-card)',
+                    color: metodo === 'pix' ? 'var(--wiz-rose)' : 'var(--wiz-text)',
+                  }}
+                >
+                  PIX
+                </button>
+                <button
+                  onClick={() => setMetodo('cartao')}
+                  className="flex-1 rounded-xl py-2.5 text-sm border transition"
+                  style={{
+                    borderColor: metodo === 'cartao' ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                    backgroundColor: metodo === 'cartao' ? 'rgba(201,122,142,0.08)' : 'var(--wiz-card)',
+                    color: metodo === 'cartao' ? 'var(--wiz-rose)' : 'var(--wiz-text)',
+                  }}
+                >
+                  Cartão
+                </button>
+              </div>
+
+              {/* Botão abre overlay do Brick de cartão */}
+              {metodo === 'cartao' && (
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    if (!customerEmail.trim()) { setError('E-mail é obrigatório'); return }
+                    brickApiRef.current?.setAmount(total)
+                    brickApiRef.current?.setPayerEmail(customerEmail) // Bug #4 corrigido
+                    brickApiRef.current?.setVisible(true)
+                  }}
+                  disabled={loading || !presenteId}
+                  className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--wiz-rose)', color: '#FFFFFF', boxShadow: '0 4px 16px rgba(201,122,142,0.35)' }}
+                >
+                  Pagar com cartão R$ {total.toFixed(2)}
+                </motion.button>
+              )}
+            </div>
+
+            {/* Cupom */}
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Cupom de desconto"
+                  value={cupomCodigo}
+                  onChange={(e) => setCupomCodigo(e.target.value)}
+                  className="flex-1 rounded-xl px-4 py-2.5 text-sm border outline-none"
+                  style={inputStyle}
+                />
+                <button
+                  onClick={aplicarCupom}
+                  className="px-4 py-2.5 rounded-xl text-sm border transition"
+                  style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
+                >
+                  Aplicar
+                </button>
+                <button
+                  onClick={() => { setCupomCodigo(''); setDescontoAplicado(null); setCupomAplicadoMsg(null) }}
+                  className="px-4 py-2.5 rounded-xl text-sm border transition"
+                  style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)' }}
+                >
+                  Limpar
+                </button>
+              </div>
+              {cupomAplicadoMsg && (
+                <p className="text-xs" style={{ color: 'var(--wiz-rose)' }}>{cupomAplicadoMsg}</p>
+              )}
+            </div>
+          </>
         )}
 
         {/* Erro */}
@@ -392,9 +464,10 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           </div>
         )}
 
-        {orderData && pagamentoAprovado && (
+        {/* Sucesso */}
+        {pagamentoAprovado && (
           <div className="rounded-xl p-4 text-center text-sm" style={{ backgroundColor: 'rgba(34,197,94,0.08)', color: '#16A34A' }}>
-            Pagamento confirmado! Seu presente foi liberado.
+            ♡ Pagamento confirmado! Seu presente foi liberado.
           </div>
         )}
 
@@ -411,23 +484,19 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               title="Autenticação 3DS"
             />
             <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)' }}>
-              Complete a verificação no iframe acima. Após concluir, seu pagamento será processado.
+              Complete a verificação acima. Após concluir, seu pagamento será processado.
             </p>
           </div>
         )}
 
-        {/* Botão de pagamento — apenas PIX (cartão usa botão do Brick) */}
+        {/* Botão PIX */}
         {!orderData && metodo === 'pix' && (
           <motion.button
             whileTap={{ scale: 0.98 }}
             onClick={() => iniciarPagamento()}
             disabled={loading || !presenteId || !customerEmail.trim()}
             className="w-full rounded-xl py-3.5 font-semibold text-sm transition disabled:opacity-50"
-            style={{
-              backgroundColor: 'var(--wiz-rose)',
-              color: '#FFFFFF',
-              boxShadow: '0 4px 16px rgba(201,122,142,0.35)',
-            }}
+            style={{ backgroundColor: 'var(--wiz-rose)', color: '#FFFFFF', boxShadow: '0 4px 16px rgba(201,122,142,0.35)' }}
           >
             {loading ? 'Preparando pagamento...' : `Pagar R$ ${total.toFixed(2)}`}
           </motion.button>
@@ -438,6 +507,14 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
             Pagamento processado com segurança pelo Mercado Pago.
           </p>
         )}
+
+        {/* Trust Footer */}
+        <CheckoutTrustFooter
+          planName={PLANO_NOMES[data.plano_tipo]}
+          planPrice={total}
+          paymentMethod={metodo === 'cartao' ? 'card' : 'pix'}
+          variant="full"
+        />
       </div>
     </WizardShell>
   )

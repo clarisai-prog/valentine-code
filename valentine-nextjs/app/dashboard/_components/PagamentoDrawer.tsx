@@ -8,6 +8,7 @@ import { PLANO_PRECOS } from '@/lib/presente/presenteConfig'
 import DashboardPagamentoHistorico from './DashboardPagamentoHistorico'
 import DashboardSolicitacaoModal from './DashboardSolicitacaoModal'
 import CardPaymentBrick, { type CardFormData } from './CardPaymentBrick'
+import CheckoutTrustFooter from '@/components/checkout/CheckoutTrustFooter'
 
 interface Props {
   presenteId: string
@@ -618,6 +619,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
             )}
           </AnimatePresence>
         </div>
+
+        <CheckoutTrustFooter variant="minimal" />
       </motion.div>
 
       {/* Modal de solicitação */}
