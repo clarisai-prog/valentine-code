@@ -103,7 +103,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   const notificationUrl = `${env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=webhooks`
 
   const isSandbox = env.MERCADO_PAGO_ACCESS_TOKEN?.startsWith('TEST-') ?? false
-  const fallbackEmail = isSandbox ? 'test_user@testuser.com' : 'comprador@espacoamori.com'
+  const fallbackEmail = isSandbox ? 'test@testuser.com' : 'comprador@espacoamori.com'
 
   try {
     const order = await createOrder({
