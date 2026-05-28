@@ -8,6 +8,7 @@ export interface CreateOrderParams {
   totalAmount: number
   payerEmail: string
   payerName?: string
+  payerFirstName?: string
   payerCpf?: string
   paymentMethod: {
     id: string
@@ -86,12 +87,12 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
   const body: Record<string, unknown> = {
     type: 'online',
     processing_mode: 'automatic',
-    capture_mode: 'automatic',
     total_amount: params.totalAmount.toFixed(2),
     external_reference: params.externalReference,
     payer: {
       email: params.payerEmail,
-      ...(params.payerName ? { first_name: params.payerName.split(' ')[0], last_name: params.payerName.split(' ').slice(1).join(' ') || undefined } : {}),
+      ...(params.payerFirstName ? { first_name: params.payerFirstName } : {}),
+      ...(params.payerName ? { last_name: params.payerName.split(' ').slice(1).join(' ') || undefined } : {}),
       ...(params.payerCpf ? { identification: { type: 'CPF', number: params.payerCpf } } : {}),
     },
     transactions: {

@@ -21,6 +21,14 @@ const CheckoutBodySchema = z.object({
   customerName: z.string().min(2).max(120).optional(),
   customerEmail: z.string().email('E-mail inválido').min(1, 'E-mail é obrigatório'),
   cardToken: z.string().optional(),
+  cardBrand: z.string().optional(),
+  cardType: z.enum(['credit_card', 'debit_card', 'prepaid_card']).optional(),
+  installments: z.number().int().min(1).max(24).optional().default(1),
+  payerEmail: z.string().email().optional(),
+  payerIdentification: z.object({
+    type: z.string(),
+    number: z.string(),
+  }).optional(),
 })
 
 export const POST = withApi('mercadopago.checkout.create', async (req, { log }) => {
@@ -102,12 +110,15 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
       externalReference: externalRef,
       totalAmount: total,
-      payerEmail: body.customerEmail ?? fallbackEmail,
+      payerEmail: body.payerEmail ?? body.customerEmail ?? fallbackEmail,
       payerName: body.customerName,
+      ...(isSandbox && body.metodo === 'pix' ? { payerFirstName: 'APRO' } : {}),
+      ...(body.payerIdentification?.number ? { payerCpf: body.payerIdentification.number } : {}),
       paymentMethod: {
-        id: body.metodo === 'pix' ? 'pix' : 'master',
-        type: body.metodo === 'pix' ? 'bank_transfer' : 'credit_card',
+        id: body.metodo === 'pix' ? 'pix' : (body.cardBrand ?? 'master'),
+        type: body.metodo === 'pix' ? 'bank_transfer' : (body.cardType ?? 'credit_card'),
         ...(body.cardToken ? { token: body.cardToken } : {}),
+        ...(body.metodo === 'cartao' ? { installments: body.installments } : {}),
       },
       ...(body.metodo === 'cartao'
         ? {

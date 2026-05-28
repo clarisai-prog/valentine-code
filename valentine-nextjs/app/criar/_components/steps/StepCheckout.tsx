@@ -128,7 +128,15 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
   }
 
   // ── Pagamento ───────────────────────────────────────────────────────────
-  async function iniciarPagamento(cardToken?: string) {
+  async function iniciarPagamento(cardData?: {
+    token?: string
+    brand?: string
+    type?: string
+    installments?: number
+    payerEmail?: string
+    payerIdentificationType?: string
+    payerIdentificationNumber?: string
+  }) {
     if (!presenteId) return
     if (!customerEmail.trim()) {
       setError('E-mail é obrigatório')
@@ -152,7 +160,19 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
           cupomCodigo: cupomCodigo.trim() || undefined,
           customerName: customerName.trim() || undefined,
           customerEmail: customerEmail.trim() || undefined,
-          ...(cardToken ? { cardToken } : {}),
+          ...(cardData?.token ? { cardToken: cardData.token } : {}),
+          ...(cardData?.brand ? { cardBrand: cardData.brand } : {}),
+          ...(cardData?.type ? { cardType: cardData.type } : {}),
+          ...(cardData?.installments ? { installments: cardData.installments } : {}),
+          ...(cardData?.payerEmail ? { payerEmail: cardData.payerEmail } : {}),
+          ...(cardData?.payerIdentificationType && cardData?.payerIdentificationNumber
+            ? {
+                payerIdentification: {
+                  type: cardData.payerIdentificationType,
+                  number: cardData.payerIdentificationNumber,
+                },
+              }
+            : {}),
         }),
       })
       const json = await res.json()
@@ -298,13 +318,21 @@ export default function StepCheckout({ data, presenteId, onBack, onSaveDraft, sa
               <div className="space-y-3" suppressHydrationWarning>
                 <CardPayment
                   initialization={{ amount: total }}
-                  onSubmit={async (formData) => {
-                    const token = (formData as unknown as { token?: string })?.token
-                    if (token) {
-                      await iniciarPagamento(token)
-                    } else {
+                  onSubmit={async (formData, additionalData) => {
+                    const token = formData?.token
+                    if (!token) {
                       setError('Token do cartão não recebido')
+                      return
                     }
+                    await iniciarPagamento({
+                      token,
+                      brand: formData.payment_method_id,
+                      type: additionalData?.paymentTypeId ?? 'credit_card',
+                      installments: formData.installments,
+                      payerEmail: formData.payer?.email,
+                      payerIdentificationType: formData.payer?.identification?.type,
+                      payerIdentificationNumber: formData.payer?.identification?.number,
+                    })
                   }}
                   onError={(err) => {
                     setError(err?.message ?? 'Erro no formulário de cartão')
