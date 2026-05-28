@@ -115,11 +115,16 @@ export async function createOrder(params: CreateOrderParams): Promise<MercadoPag
     }
   }
 
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
+
   const res = await fetch(`${BASE_URL}/v1/orders`, {
     method: 'POST',
     headers: mpHeaders(params.accessToken, params.idempotencyKey),
     body: JSON.stringify(body),
+    signal: controller.signal,
   })
+  clearTimeout(timeout)
 
   const data = await res.json().catch(() => ({}))
 

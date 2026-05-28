@@ -2,11 +2,16 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { Copy, Check, Timer } from 'lucide-react'
 import { initMercadoPago } from '@mercadopago/sdk-react'
-import MpBrickContainer, { type MpBrickApi } from './_components/MpBrickContainer'
+import type { MpBrickApi } from './_components/MpBrickContainer'
 import CheckoutTrustFooter from '@/components/checkout/CheckoutTrustFooter'
+
+const MpBrickContainer = dynamic(() => import('./_components/MpBrickContainer'), {
+  ssr: false,
+})
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 
 let mpInitialized = false

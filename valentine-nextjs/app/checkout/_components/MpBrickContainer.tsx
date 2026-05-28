@@ -34,13 +34,6 @@ export default function MpBrickContainer({ apiRef }: Props) {
   const [payerEmail, setPayerEmail] = useState('')
   const onSubmitRef = useRef<((data: CardData) => Promise<void>) | null>(null)
   const onErrorRef = useRef<((err: Error) => void) | null>(null)
-  const [brickReady, setBrickReady] = useState(false)
-
-  useEffect(() => {
-    // Monta após hidratação para evitar hydration mismatch #418
-    const timer = setTimeout(() => setBrickReady(true), 0)
-    return () => clearTimeout(timer)
-  }, [])
 
   // Expõe API para o pai via ref
   useEffect(() => {
@@ -86,11 +79,8 @@ export default function MpBrickContainer({ apiRef }: Props) {
     onErrorRef.current?.(new Error(message))
   }, [])
 
-  if (!brickReady) return null
-
   return (
     <div
-      suppressHydrationWarning
       style={{
         position: 'fixed',
         left: 0,
@@ -137,12 +127,15 @@ export default function MpBrickContainer({ apiRef }: Props) {
             ×
           </button>
         </div>
-        <div suppressHydrationWarning>
-          <CardPayment
-            initialization={{ amount, payer: { email: payerEmail } }}
-            onSubmit={handleSubmit}
-            onError={handleError}
-          />
+        <div>
+          {amount > 0 && (
+            <CardPayment
+              key={amount}
+              initialization={{ amount, payer: { email: payerEmail || 'comprador@espacoamori.com' } }}
+              onSubmit={handleSubmit}
+              onError={handleError}
+            />
+          )}
         </div>
       </div>
     </div>
