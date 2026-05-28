@@ -16,7 +16,7 @@ function toCSV(rows: Record<string, string | number | null>[]) {
         if (v == null) return ''
         const s = String(v).replace(/"/g, '""')
         return s.includes(',') || s.includes('\n') || s.includes('"') ? `"${s}"` : s
-      }).join(',')
+      }).join(','),
     ),
   ]
   return lines.join('\n')
@@ -30,42 +30,7 @@ export const GET = withApi('admin.pagamentos.export', async (req, { log }) => {
   const since = searchParams.get('since')
   const until = searchParams.get('until')
 
-  // Assinaturas
-  let subsQuery = db
-    .from('subscriptions')
-    .select('id, user_id, plan_id, status, pagbank_order_id, current_period_start, current_period_end, created_at')
-    .order('created_at', { ascending: false })
-
-  if (since) subsQuery = subsQuery.gte('created_at', since)
-  if (until) subsQuery = subsQuery.lte('created_at', until)
-
-  const { data: subs } = await subsQuery
-
-  const userIds = [...new Set((subs ?? []).map((s) => s.user_id))]
-  const planIds = [...new Set((subs ?? []).map((s) => s.plan_id))]
-
-  const [usersRes, plansRes] = await Promise.all([
-    userIds.length > 0 ? db.from('profiles').select('id, email').in('id', userIds) : Promise.resolve({ data: [] }),
-    planIds.length > 0 ? db.from('plans').select('id, name, price_brl').in('id', planIds) : Promise.resolve({ data: [] }),
-  ])
-
-  const userMap = new Map((usersRes.data ?? []).map((u) => [u.id, u.email]))
-  const planMap = new Map((plansRes.data ?? []).map((p) => [p.id, p]))
-
-  const subsRows = (subs ?? []).map((s) => ({
-    Tipo: 'Assinatura',
-    ID: s.id,
-    Usuario: userMap.get(s.user_id) ?? s.user_id,
-    Plano: planMap.get(s.plan_id)?.name ?? s.plan_id,
-    Valor: planMap.get(s.plan_id)?.price_brl ?? '',
-    Status: s.status,
-    'Order ID': s.pagbank_order_id ?? '',
-    'Periodo inicio': s.current_period_start ? new Date(s.current_period_start).toISOString() : '',
-    'Periodo fim': s.current_period_end ? new Date(s.current_period_end).toISOString() : '',
-    'Criado em': new Date(s.created_at).toISOString(),
-  }))
-
-  // Pagamentos one-time
+  // Pagamentos one-time (Mercado Pago)
   let pagQuery = db
     .from('pagamentos_presentes')
     .select('id, presente_id, tipo, transacao_id, valor, metodo, status, created_at')
@@ -99,24 +64,17 @@ export const GET = withApi('admin.pagamentos.export', async (req, { log }) => {
       Valor: p.valor,
       Status: p.status,
       Metodo: p.metodo ?? '',
-      'Transacao ID': p.transacao_id ?? '',
       'Criado em': new Date(p.created_at).toISOString(),
     }
   })
 
-  const allRows = [...subsRows, ...pagRows].sort(
-    (a, b) => new Date(b['Criado em']).getTime() - new Date(a['Criado em']).getTime()
-  )
+  const csv = toCSV(pagRows)
 
-  const csv = toCSV(allRows)
-
-  log.info('admin.pagamentos.export', { rows: allRows.length })
-
+  log.info('admin.pagamentos.export', { rows: pagRows.length })
   return new Response(csv, {
-    status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="transacoes.csv"',
+      'Content-Disposition': 'attachment; filename="pagamentos-one-time.csv"',
     },
   })
 })

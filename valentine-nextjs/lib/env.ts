@@ -96,6 +96,17 @@ const envSchema = z.object({
   },
 ).refine(
   (data) => {
+    if (data.NODE_ENV === 'production' && !data.MERCADO_PAGO_ACCESS_TOKEN) {
+      return false
+    }
+    return true
+  },
+  {
+    message: 'MERCADO_PAGO_ACCESS_TOKEN é obrigatória em produção para processar pagamentos',
+    path: ['MERCADO_PAGO_ACCESS_TOKEN'],
+  },
+).refine(
+  (data) => {
     if (data.NODE_ENV === 'production' && !data.MERCADO_PAGO_WEBHOOK_SECRET) {
       return false
     }

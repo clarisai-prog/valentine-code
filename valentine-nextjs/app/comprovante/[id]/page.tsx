@@ -133,11 +133,7 @@ export default async function ComprovantePage({ params }: Props) {
             <div className="text-center pt-2">
               <p className="text-[10px] text-gray-400">
                 Este documento é um comprovante eletrônico de pagamento processado via{' '}
-                {pagamento.metodo?.startsWith('mercadopago')
-                  ? 'Mercado Pago'
-                  : pagamento.metodo === 'infinitepay'
-                    ? 'InfinitePay'
-                    : 'PagBank'}
+                {pagamento.metodo?.startsWith('mercadopago') ? 'Mercado Pago' : 'Mercado Pago'}
                 .
               </p>
               <p className="text-[10px] text-gray-400 mt-1">

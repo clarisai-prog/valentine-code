@@ -77,24 +77,18 @@ export type Database = {
           name: string
           plan_type: 'free' | 'pro' | 'gift'
           price_brl: number
-          interval: 'free' | 'month' | 'year' | 'one_time' | null
-          pagbank_plan_id: string | null
-          project_limit: number
-          themes_allowed: string[]
+          interval: 'month' | 'year' | 'one_time' | 'free'
           features: Json
           active: boolean
           created_at: string
           updated_at: string
         }
         Insert: {
-          id: string
+          id?: string
           name: string
           plan_type: 'free' | 'pro' | 'gift'
           price_brl?: number
-          interval?: 'free' | 'month' | 'year' | 'one_time' | null
-          pagbank_plan_id?: string | null
-          project_limit?: number
-          themes_allowed?: string[]
+          interval?: 'month' | 'year' | 'one_time' | 'free'
           features?: Json
           active?: boolean
           created_at?: string
@@ -104,10 +98,7 @@ export type Database = {
           name?: string
           plan_type?: 'free' | 'pro' | 'gift'
           price_brl?: number
-          interval?: 'free' | 'month' | 'year' | 'one_time' | null
-          pagbank_plan_id?: string | null
-          project_limit?: number
-          themes_allowed?: string[]
+          interval?: 'month' | 'year' | 'one_time' | 'free'
           features?: Json
           active?: boolean
           created_at?: string
@@ -121,9 +112,6 @@ export type Database = {
           user_id: string
           plan_id: string
           status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          pagbank_subscription_id: string | null
-          pagbank_order_id: string | null
-          pagbank_charge_id: string | null
           current_period_start: string | null
           current_period_end: string | null
           cancel_at_period_end: boolean
@@ -138,9 +126,6 @@ export type Database = {
           user_id: string
           plan_id: string
           status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          pagbank_subscription_id?: string | null
-          pagbank_order_id?: string | null
-          pagbank_charge_id?: string | null
           current_period_start?: string | null
           current_period_end?: string | null
           cancel_at_period_end?: boolean
@@ -154,9 +139,6 @@ export type Database = {
           user_id?: string
           plan_id?: string
           status?: 'active' | 'trialing' | 'past_due' | 'canceled' | 'incomplete' | 'paused'
-          pagbank_subscription_id?: string | null
-          pagbank_order_id?: string | null
-          pagbank_charge_id?: string | null
           current_period_start?: string | null
           current_period_end?: string | null
           cancel_at_period_end?: boolean
@@ -166,267 +148,22 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
-        Relationships: []
-      }
-      projects: {
-        Row: {
-          id: string
-          owner_id: string | null
-          slug: string
-          sender_name: string
-          recipient_name: string
-          theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
-          status: 'draft' | 'published'
-          media: Json
-          relationship_date: string | null
-          relationship_city: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          owner_id?: string | null
-          slug: string
-          sender_name: string
-          recipient_name: string
-          theme: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
-          status?: 'draft' | 'published'
-          media?: Json
-          relationship_date?: string | null
-          relationship_city?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          owner_id?: string | null
-          slug?: string
-          sender_name?: string
-          recipient_name?: string
-          theme?: 'rose' | 'purple' | 'sepia' | 'dark' | 'garden'
-          status?: 'draft' | 'published'
-          media?: Json
-          relationship_date?: string | null
-          relationship_city?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      project_sections: {
-        Row: {
-          id: string
-          project_id: string
-          type:
-            | 'typewriter_letter'
-            | 'sealed_letter'
-            | 'flip_cards'
-            | 'playlist'
-            | 'photo_gallery'
-            | 'love_quiz'
-            | 'harmony_meter'
-            | 'yes_no_proposal'
-            | 'relationship_timer'
-            | 'timeline'
-            | 'couple_wrapped'
-            | 'achievements'
-            | 'curiosities'
-          order: number
-          config: Json
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          project_id: string
-          type:
-            | 'typewriter_letter'
-            | 'sealed_letter'
-            | 'flip_cards'
-            | 'playlist'
-            | 'photo_gallery'
-            | 'love_quiz'
-            | 'harmony_meter'
-            | 'yes_no_proposal'
-            | 'relationship_timer'
-            | 'timeline'
-            | 'couple_wrapped'
-            | 'achievements'
-            | 'curiosities'
-          order: number
-          config: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          project_id?: string
-          type?:
-            | 'typewriter_letter'
-            | 'sealed_letter'
-            | 'flip_cards'
-            | 'playlist'
-            | 'photo_gallery'
-            | 'love_quiz'
-            | 'harmony_meter'
-            | 'yes_no_proposal'
-            | 'relationship_timer'
-            | 'timeline'
-            | 'couple_wrapped'
-            | 'achievements'
-            | 'curiosities'
-          order?: number
-          config?: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      analytics_events: {
-        Row: {
-          id: string
-          project_id: string
-          event: 'open' | 'complete' | 'time_spent' | 'step_reached'
-          properties: Json | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          project_id: string
-          event: 'open' | 'complete' | 'time_spent' | 'step_reached'
-          properties?: Json | null
-          created_at?: string
-        }
-        Update: {
-          project_id?: string
-          event?: 'open' | 'complete' | 'time_spent' | 'step_reached'
-          properties?: Json | null
-          created_at?: string
-        }
-        Relationships: []
-      }
-      project_acceptances: {
-        Row: {
-          id: string
-          project_id: string
-          answer: 'yes' | 'no'
-          message: string | null
-          answered_at: string
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          project_id: string
-          answer: 'yes' | 'no'
-          message?: string | null
-          answered_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          project_id?: string
-          answer?: 'yes' | 'no'
-          message?: string | null
-          answered_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      loved_songs: {
-        Row: {
-          id: string
-          project_id: string
-          song_index: number
-          song_title: string
-          loved_at: string
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          project_id: string
-          song_index: number
-          song_title: string
-          loved_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          project_id?: string
-          song_index?: number
-          song_title?: string
-          loved_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      quiz_responses: {
-        Row: {
-          id: string
-          project_id: string
-          question_id: string
-          emoji: string | null
-          label: string | null
-          answered_at: string
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          project_id: string
-          question_id: string
-          emoji?: string | null
-          label?: string | null
-          answered_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          project_id?: string
-          question_id?: string
-          emoji?: string | null
-          label?: string | null
-          answered_at?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      uploads: {
-        Row: {
-          id: string
-          owner_id: string
-          bucket: string
-          path: string
-          mime_type: string
-          size: number
-          metadata: Json | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          owner_id: string
-          bucket: string
-          path: string
-          mime_type: string
-          size: number
-          metadata?: Json | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          owner_id?: string
-          bucket?: string
-          path?: string
-          mime_type?: string
-          size?: number
-          metadata?: Json | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       // ──────────────── Espaço AmOri — novas tabelas ────────────────
       presentes: {
@@ -454,7 +191,6 @@ export type Database = {
           carta_abertura_texto: string | null
           carta_abertura_assinatura: string | null
           modulos_ativos: Json
-          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados: Json | null
           mapa_estrelas_url: string | null
           addon_jogo: boolean
@@ -511,7 +247,6 @@ export type Database = {
           carta_abertura_texto?: string | null
           carta_abertura_assinatura?: string | null
           modulos_ativos?: Json
-          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados?: Json | null
           mapa_estrelas_url?: string | null
           addon_jogo?: boolean
@@ -566,7 +301,6 @@ export type Database = {
           carta_abertura_texto?: string | null
           carta_abertura_assinatura?: string | null
           modulos_ativos?: Json
-          // layout_galeria removido — funcionalidade descontinuada
           flip_cards_gerados?: Json | null
           mapa_estrelas_url?: string | null
           addon_jogo?: boolean
@@ -935,10 +669,6 @@ export type Database = {
       get_user_plan: {
         Args: { p_user_id: string }
         Returns: string
-      }
-      get_active_project_count: {
-        Args: { p_user_id: string }
-        Returns: number
       }
     }
     Enums: Record<string, never>

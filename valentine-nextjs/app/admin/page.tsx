@@ -35,7 +35,6 @@ export default async function AdminDashboard() {
     { count: totalPresentes },
     { count: activePresentes },
     { count: inactivePresentes },
-    { count: activeSubscriptions },
     { count: totalAcceptances },
     { data: latestPresentes },
   ] = await Promise.all([
@@ -43,7 +42,6 @@ export default async function AdminDashboard() {
     db.from('presentes').select('*', { count: 'exact', head: true }),
     db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', true),
     db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', false),
-    db.from('subscriptions').select('*', { count: 'exact', head: true }).eq('status', 'active'),
     db.from('propostas').select('*', { count: 'exact', head: true }).eq('resposta', 'sim'),
     db.from('presentes')
       .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
@@ -54,7 +52,6 @@ export default async function AdminDashboard() {
   const kpis: Kpi[] = [
     { label: 'Usuários', value: totalUsers ?? 0 },
     { label: 'Presentes', value: totalPresentes ?? 0, sub: `${activePresentes ?? 0} ativos · ${inactivePresentes ?? 0} inativos` },
-    { label: 'Assinaturas ativas', value: activeSubscriptions ?? 0 },
     { label: 'Aberturas', value: '—', tooltip: 'Em desenvolvimento' },
     { label: 'Propostas aceitas', value: totalAcceptances ?? 0 },
   ]
@@ -64,7 +61,7 @@ export default async function AdminDashboard() {
       <h1 className="text-2xl font-bold text-white mb-1">Dashboard</h1>
       <p className="text-white/30 text-sm mb-8">Visão geral da plataforma</p>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-10">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-10">
         {kpis.map((k) => <StatCard key={k.label} {...k} />)}
       </div>
 
@@ -101,24 +98,17 @@ export default async function AdminDashboard() {
                         {p.status_ativo ? 'ativo' : 'inativo'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-white/40 text-xs">
+                    <td className="px-4 py-3 text-white/30 text-xs">
                       {new Date(p.created_at).toLocaleDateString('pt-BR')}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <a
-                        href={`/admin/projetos/${p.id}`}
-                        className="text-xs text-white/30 hover:text-white transition-colors"
-                      >
-                        ver →
-                      </a>
-                    </td>
+                    <td className="px-4 py-3 text-right" />
                   </tr>
                 )
               })}
             </tbody>
           </table>
           {(latestPresentes ?? []).length === 0 && (
-            <p className="text-center text-white/20 py-8 text-sm">Nenhum presente ainda.</p>
+            <p className="text-center text-white/20 py-6 text-sm">Nenhum presente.</p>
           )}
         </div>
       </div>

@@ -15,15 +15,11 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
   const { id } = await params
   const db = supabaseAdmin()
 
-  const [profileRes, presentesRes, subsRes] = await Promise.all([
+  const [profileRes, presentesRes] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).single(),
     db.from('presentes')
       .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
       .eq('usuario_id', id)
-      .order('created_at', { ascending: false }),
-    db.from('subscriptions')
-      .select('id, status, plan_id, current_period_end, created_at')
-      .eq('user_id', id)
       .order('created_at', { ascending: false }),
   ])
 
@@ -97,46 +93,6 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
           </table>
           {(presentesRes.data ?? []).length === 0 && (
             <p className="text-center text-white/20 py-6 text-sm">Nenhum presente.</p>
-          )}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-3">
-          Assinaturas ({subsRes.data?.length ?? 0})
-        </h2>
-        <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-                <th className="text-left px-4 py-3">Plano ID</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-left px-4 py-3">Período até</th>
-                <th className="text-left px-4 py-3">Criada em</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(subsRes.data ?? []).map((s) => (
-                <tr key={s.id} className="border-b border-white/5">
-                  <td className="px-4 py-3 text-white/50 font-mono text-xs">{s.plan_id}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs
-                      ${s.status === 'active' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
-                      {s.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {s.current_period_end ? new Date(s.current_period_end).toLocaleDateString('pt-BR') : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(s.created_at).toLocaleDateString('pt-BR')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {(subsRes.data ?? []).length === 0 && (
-            <p className="text-center text-white/20 py-6 text-sm">Nenhuma assinatura.</p>
           )}
         </div>
       </section>

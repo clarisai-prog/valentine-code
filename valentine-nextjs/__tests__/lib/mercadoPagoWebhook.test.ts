@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import crypto from 'crypto'
 import { validateWebhookSignature } from '@/lib/pagamento/mercadoPagoClient'
 
 describe('validateWebhookSignature', () => {
@@ -9,7 +10,7 @@ describe('validateWebhookSignature', () => {
     const ts = '1716000000'
 
     const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`
-    const expected = require('crypto')
+    const expected = crypto
       .createHmac('sha256', secret)
       .update(manifest)
       .digest('hex')
@@ -64,7 +65,7 @@ describe('validateWebhookSignature', () => {
     const ts = '1716000000'
 
     const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`
-    const expected = require('crypto')
+    const expected = crypto
       .createHmac('sha256', secret)
       .update(manifest)
       .digest('hex')

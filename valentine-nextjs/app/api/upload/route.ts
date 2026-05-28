@@ -84,21 +84,6 @@ export const POST = withApi('upload.store', async (req, { log }) => {
 
   const { data: publicData } = db.storage.from(env.SUPABASE_STORAGE_BUCKET).getPublicUrl(upload.data.path)
 
-  // Registra metadata para auditoria/limpeza de órfãos.
-  const meta = await db.from('uploads').insert([
-    {
-      owner_id: user.id,
-      bucket: env.SUPABASE_STORAGE_BUCKET,
-      path: upload.data.path,
-      mime_type: file.type,
-      size: file.size,
-    },
-  ])
-  if (meta.error) {
-    log.warn('upload_meta_insert_failed', { msg: meta.error.message })
-    // Não rollback — arquivo já está lá; meta é best-effort.
-  }
-
   log.info('upload_ok', { path: upload.data.path, size: file.size })
   return NextResponse.json({
     success: true,

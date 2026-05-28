@@ -61,7 +61,6 @@ create table if not exists public.presentes (
   --   pergunta_personalizada: { ativa, pergunta, formato, opcoes, mensagem_pos },
   --   proposta: bool }
 
-  layout_galeria              text not null default 'cartoes' check (layout_galeria in ('cartoes','stories')),
   flip_cards_gerados          jsonb,
   mapa_estrelas_url           text,
 

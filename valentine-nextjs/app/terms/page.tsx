@@ -68,7 +68,7 @@ export default function TermsPage() {
             <ul className="list-disc list-inside flex flex-col gap-1">
               <li>O plano gratuito permite criar até 1 experiência</li>
               <li>Planos pagos são cobrados conforme descrito na página de preços</li>
-              <li>Pagamentos são processados pelo PagBank e não são reembolsáveis, salvo obrigação legal</li>
+              <li>Pagamentos são processados pelo Mercado Pago e não são reembolsáveis, salvo obrigação legal</li>
               <li>Em caso de cancelamento, o acesso é mantido até o fim do período contratado</li>
             </ul>
           </section>

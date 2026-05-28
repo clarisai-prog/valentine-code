@@ -1,5 +1,5 @@
 -- 012_cupons.sql
--- Sistema de cupons de desconto para checkout PagBank.
+-- Sistema de cupons de desconto para checkout.
 
 -- ─── Tabela cupons ───────────────────────────────────────────────────────────
 create table if not exists public.cupons (

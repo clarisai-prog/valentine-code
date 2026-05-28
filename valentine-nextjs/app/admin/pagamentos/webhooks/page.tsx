@@ -30,7 +30,7 @@ export default async function AdminPagamentosWebhooks({ searchParams }: SearchPr
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Webhooks PagBank</h1>
+          <h1 className="text-2xl font-bold text-white mb-1">Webhooks</h1>
           <p className="text-white/30 text-sm">{total} notificações processadas</p>
         </div>
       </div>

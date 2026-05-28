@@ -174,11 +174,13 @@ export function validateWebhookSignature({
   xSignature,
   xRequestId,
   dataId,
+  fromQueryParam = false,
 }: {
   secret: string
   xSignature: string
   xRequestId: string
   dataId: string
+  fromQueryParam?: boolean
 }): boolean {
   // Extrair ts e v1 do header x-signature (formato: ts=...,v1=...)
   const parts = xSignature.split(',')
@@ -195,8 +197,12 @@ export function validateWebhookSignature({
 
   if (!ts || !hash) return false
 
+  // Se data.id veio de query param e é alfanumérico, converter para minúsculas
+  // conforme documentação oficial do Mercado Pago.
+  const normalizedId = fromQueryParam && /^[a-zA-Z0-9]+$/.test(dataId) ? dataId.toLowerCase() : dataId
+
   // Template: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
-  const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`
+  const manifest = `id:${normalizedId};request-id:${xRequestId};ts:${ts};`
 
   const expected = crypto
     .createHmac('sha256', secret)

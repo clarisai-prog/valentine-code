@@ -17,7 +17,6 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
     presentesRes,
     activePresentesRes,
     inactivePresentesRes,
-    activeSubsRes,
     propostasRes,
     recentRes,
   ] = await Promise.all([
@@ -25,7 +24,6 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
     db.from('presentes').select('*', { count: 'exact', head: true }),
     db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', true),
     db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', false),
-    db.from('subscriptions').select('*', { count: 'exact', head: true }).eq('status', 'active'),
     db.from('propostas').select('*', { count: 'exact', head: true }).eq('resposta', 'sim'),
     db.from('presentes')
       .select('created_at, status_ativo')
@@ -48,7 +46,6 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
       totalPresentes: presentesRes.count ?? 0,
       activePresentes: activePresentesRes.count ?? 0,
       inactivePresentes: inactivePresentesRes.count ?? 0,
-      activeSubscriptions: activeSubsRes.count ?? 0,
       totalAcceptances: propostasRes.count ?? 0,
       totalOpens: 0, // analytics_events descartado
     },

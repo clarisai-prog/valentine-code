@@ -37,10 +37,16 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
       notification_id: notificationId,
       processed_at: new Date().toISOString(),
     })
-  } catch {
-    // Se der conflito (notification_id já existe), já processamos antes
-    log.info('mercadopago.webhook.duplicado', { notificationId })
-    return jsonOk({ received: true, deduplicated: true })
+  } catch (err: unknown) {
+    const pgCode = (err as { code?: string }).code
+    if (pgCode === '23505') {
+      // Unique violation — notificação já processada
+      log.info('mercadopago.webhook.duplicado', { notificationId })
+      return jsonOk({ received: true, deduplicated: true })
+    }
+    // Outro erro de DB — propagar para log e não mascarar
+    log.error('mercadopago.webhook.db_error', { notificationId, pgCode, err })
+    throw errors.internal('Falha ao registrar notificação')
   }
 
   // Validar assinatura HMAC se secret estiver configurado
@@ -53,6 +59,7 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
         xSignature,
         xRequestId,
         dataId: resourceId,
+        fromQueryParam: Boolean(dataId),
       })
       if (!valid) {
         log.warn('mercadopago.webhook.invalid_signature', { xSignature, resourceId })

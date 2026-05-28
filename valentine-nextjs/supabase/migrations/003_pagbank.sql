@@ -1,8 +1,8 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 003_pagbank.sql — Monetização via PagBank
+-- 003_pagbank.sql — Monetização
 -- ════════════════════════════════════════════════════════════════════════════
 -- Assume 001_init.sql + 002_hardening.sql aplicados.
--- Idempotente: pode rodar múltiplas vezes.
+-- Idempotente: pode rodar múltiplas vezes sem efeitos colaterais.
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ─── 1. ENUMs ────────────────────────────────────────────────────────────────
@@ -20,14 +20,11 @@ end $$;
 
 -- ─── 2. Tabela plans ─────────────────────────────────────────────────────────
 create table if not exists public.plans (
-  id                  text primary key,          -- 'free' | 'pro_monthly' | 'pro_yearly' | 'gift'
+  id                  text primary key,
   name                text not null,
   plan_type           public.plan_type not null,
   price_brl           numeric(10, 2) not null default 0,
   interval            text check (interval in ('month', 'year', 'one_time', 'free')),
-  pagbank_plan_id     text unique,               -- ID do plano no PagBank (assinaturas recorrentes)
-  project_limit       int not null default 1,    -- -1 = ilimitado
-  themes_allowed      text[] not null default array['rose'],
   features            jsonb not null default '{}'::jsonb,
   active              boolean not null default true,
   created_at          timestamptz not null default now(),
@@ -35,26 +32,24 @@ create table if not exists public.plans (
 );
 
 -- seed dos planos
-insert into public.plans (id, name, plan_type, price_brl, interval, project_limit, themes_allowed, features)
+insert into public.plans (id, name, plan_type, price_brl, interval, features)
 values
-  ('free',        'Gratuito',      'free', 0,      'free',     1,  array['rose'],
+  ('free',        'Gratuito',      'free', 0,      'free',
    '{"analytics":false,"custom_slug":false,"upload_mb":5,"remove_branding":false}'::jsonb),
 
-  ('pro_monthly', 'Pro Mensal',    'pro',  19.90,  'month',    -1, array['rose','purple','sepia','dark','garden'],
+  ('pro_monthly', 'Pro Mensal',    'pro',  19.90,  'month',
    '{"analytics":true,"custom_slug":true,"upload_mb":50,"remove_branding":true}'::jsonb),
 
-  ('pro_yearly',  'Pro Anual',     'pro',  199.00, 'year',     -1, array['rose','purple','sepia','dark','garden'],
+  ('pro_yearly',  'Pro Anual',     'pro',  199.00, 'year',
    '{"analytics":true,"custom_slug":true,"upload_mb":50,"remove_branding":true}'::jsonb),
 
-  ('gift',        'Presente',      'gift', 9.90,   'one_time', 3,  array['rose','purple','sepia'],
+  ('gift',        'Presente',      'gift', 9.90,   'one_time',
    '{"analytics":false,"custom_slug":false,"upload_mb":10,"remove_branding":false}'::jsonb)
 on conflict (id) do update set
   name           = excluded.name,
   plan_type      = excluded.plan_type,
   price_brl      = excluded.price_brl,
   interval       = excluded.interval,
-  project_limit  = excluded.project_limit,
-  themes_allowed = excluded.themes_allowed,
   features       = excluded.features,
   updated_at     = now();
 
@@ -64,11 +59,6 @@ create table if not exists public.subscriptions (
   user_id                 uuid not null references public.profiles(id) on delete cascade,
   plan_id                 text not null references public.plans(id),
   status                  public.subscription_status not null,
-  -- PagBank IDs
-  pagbank_subscription_id text unique,           -- assinaturas recorrentes
-  pagbank_order_id        text,                  -- pagamentos únicos (gift)
-  pagbank_charge_id       text,                  -- ID da cobrança/charge
-  -- ciclo de faturamento
   current_period_start    timestamptz,
   current_period_end      timestamptz,
   cancel_at_period_end    boolean not null default false,
@@ -81,9 +71,6 @@ create table if not exists public.subscriptions (
 
 create index if not exists idx_subscriptions_user_id
   on public.subscriptions (user_id);
-
-create index if not exists idx_subscriptions_pagbank_order
-  on public.subscriptions (pagbank_order_id);
 
 create index if not exists idx_subscriptions_status
   on public.subscriptions (status);
@@ -103,7 +90,7 @@ begin
   end loop;
 end $$;
 
--- ─── 5. Funções helper ───────────────────────────────────────────────────────
+-- ─── 5. Função helper ────────────────────────────────────────────────────────
 
 -- Retorna o plan_id ativo do usuário (fallback 'free')
 create or replace function public.get_user_plan(p_user_id uuid)
@@ -120,15 +107,6 @@ returns text language sql stable security definer as $$
     ),
     'free'
   );
-$$;
-
--- Retorna a contagem de projetos publicados do usuário
-create or replace function public.get_active_project_count(p_user_id uuid)
-returns int language sql stable security definer as $$
-  select count(*)::int
-  from public.projects
-  where owner_id = p_user_id
-    and status = 'published';
 $$;
 
 -- ─── 6. RLS ──────────────────────────────────────────────────────────────────

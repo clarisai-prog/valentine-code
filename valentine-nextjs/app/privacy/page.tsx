@@ -59,7 +59,7 @@ export default function PrivacyPage() {
                 },
                 {
                   categoria: 'Dados de pagamento',
-                  dados: 'CPF (para emissão de cobrança via PagBank), identificador de assinatura',
+                  dados: 'CPF (para emissão de cobrança via Mercado Pago), identificador de transação',
                   finalidade: 'Processar pagamentos e emitir recibos',
                   base: 'Execução de contrato (Art. 7º, V, LGPD)',
                 },
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
               {[
                 { empresa: 'Supabase Inc.', papel: 'Armazenamento de banco de dados e autenticação', pais: 'EUA' },
                 { empresa: 'Vercel Inc.', papel: 'Hospedagem e entrega do aplicativo', pais: 'EUA' },
-                { empresa: 'PagBank (PagSeguro)', papel: 'Processamento de pagamentos', pais: 'Brasil' },
+                { empresa: 'Mercado Pago', papel: 'Processamento de pagamentos', pais: 'Brasil' },
                 { empresa: 'Sentry Inc.', papel: 'Monitoramento de erros (sem dados pessoais)', pais: 'EUA' },
               ].map((p) => (
                 <div key={p.empresa} className="flex items-start gap-3 text-sm">

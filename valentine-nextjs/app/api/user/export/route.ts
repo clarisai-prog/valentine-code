@@ -17,12 +17,11 @@ export const GET = withApi('user.export', async (_req, { log }) => {
 
   const presenteIds = presenteRows?.map((p) => p.id) ?? []
 
-  // Coleta todos os dados do usuário em paralelo — schema novo
+  // Coleta todos os dados do usuário em paralelo
   const [
     profile,
     presentes,
     subscriptions,
-    uploads,
     fotos,
     playlistItems,
     linhaTempo,
@@ -35,7 +34,6 @@ export const GET = withApi('user.export', async (_req, { log }) => {
     db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     db.from('presentes').select('*').eq('usuario_id', user.id),
     db.from('subscriptions').select('*').eq('user_id', user.id),
-    db.from('uploads').select('id, bucket, path, mime_type, size, created_at').eq('owner_id', user.id),
     db.from('fotos').select('*').in('presente_id', presenteIds),
     db.from('playlist_items').select('*').in('presente_id', presenteIds),
     db.from('linha_tempo').select('*').in('presente_id', presenteIds),
@@ -52,11 +50,7 @@ export const GET = withApi('user.export', async (_req, { log }) => {
     notice: 'Exportação gerada em conformidade com o Art. 20 da LGPD (Lei 13.709/2018)',
     profile: profile.data,
     presentes: presentes.data ?? [],
-    subscriptions: (subscriptions.data ?? []).map((s) => ({
-      ...s,
-      pagbank_charge_id: undefined,
-    })),
-    uploads: uploads.data ?? [],
+    subscriptions: subscriptions.data ?? [],
     fotos: fotos.data ?? [],
     playlist_items: playlistItems.data ?? [],
     linha_tempo: linhaTempo.data ?? [],

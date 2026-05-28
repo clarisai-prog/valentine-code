@@ -1,5 +1,5 @@
 -- Migration 014: Atualizar check constraint de pagamentos_presentes.metodo
--- para aceitar os novos métodos do Mercado Pago (e InfinitePay legado).
+-- para aceitar os novos métodos do Mercado Pago.
 
 -- Primeiro, remover o constraint antigo (se existir)
 alter table public.pagamentos_presentes

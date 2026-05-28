@@ -25,7 +25,7 @@ export const GET = withApi('admin.pagamentos.one-time.list', async (req, { log }
 
   if (statusFilter) query = query.eq('status', statusFilter as 'pendente' | 'aprovado' | 'falhou')
   if (tipoFilter) query = query.eq('tipo', tipoFilter as 'plano' | 'addon_jogo')
-  if (metodoFilter) query = query.eq('metodo', metodoFilter as 'pix' | 'cartao')
+  if (metodoFilter) query = query.eq('metodo', metodoFilter as 'mercadopago_pix' | 'mercadopago_cartao')
 
   const { data: pagamentos, count, error } = await query
   if (error) throw error

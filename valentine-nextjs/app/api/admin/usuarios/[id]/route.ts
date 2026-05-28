@@ -19,21 +19,15 @@ export const GET = withApi<Params>('admin.usuarios.detail', async (_req, { param
     .single()
   if (error || !profile) throw errors.notFound('Usuário não encontrado')
 
-  const [presentesRes, subsRes] = await Promise.all([
-    db.from('presentes')
-      .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
-      .eq('usuario_id', params.id)
-      .order('created_at', { ascending: false }),
-    db.from('subscriptions')
-      .select('id, status, plan_id, current_period_end, created_at')
-      .eq('user_id', params.id)
-      .order('created_at', { ascending: false }),
-  ])
+  const presentesRes = await db
+    .from('presentes')
+    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+    .eq('usuario_id', params.id)
+    .order('created_at', { ascending: false })
 
   log.info('admin.usuarios.detail', { userId: params.id })
   return jsonOk({
     profile,
     presentes: presentesRes.data ?? [],
-    subscriptions: subsRes.data ?? [],
   })
 })

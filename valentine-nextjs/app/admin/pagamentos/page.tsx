@@ -7,15 +7,6 @@ interface SearchProps {
   searchParams: Promise<{ status?: string; page?: string }>
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  active: 'bg-green-500/20 text-green-300',
-  trialing: 'bg-blue-500/20 text-blue-300',
-  past_due: 'bg-orange-500/20 text-orange-300',
-  canceled: 'bg-red-500/20 text-red-300',
-  incomplete: 'bg-yellow-500/20 text-yellow-300',
-  paused: 'bg-gray-500/20 text-gray-300',
-}
-
 export default async function AdminPagamentos({ searchParams }: SearchProps) {
   const { status = '', page: pageStr = '1' } = await searchParams
   const page = Math.max(1, Number(pageStr))
@@ -25,42 +16,29 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
   const db = supabaseAdmin()
 
   let query = db
-    .from('subscriptions')
-    .select('id, user_id, plan_id, status, pagbank_order_id, current_period_end, created_at', { count: 'exact' })
+    .from('pagamentos_presentes')
+    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, created_at', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (status) query = query.eq('status', status as 'active' | 'canceled' | 'paused')
+  if (status) query = query.eq('status', status as 'pendente' | 'aprovado' | 'falhou')
 
-  const { data: subs, count } = await query
+  const { data: pagamentos, count } = await query
 
-  const userIds = [...new Set((subs ?? []).map((s) => s.user_id))]
-  const planIds = [...new Set((subs ?? []).map((s) => s.plan_id))]
+  const presenteIds = [...new Set((pagamentos ?? []).map((p) => p.presente_id))]
+  const presentesRes = presenteIds.length > 0
+    ? await db.from('presentes').select('id, nome_criador, nome_destinatario, usuario_id').in('id', presenteIds)
+    : { data: [] }
 
-  const [usersRes, plansRes] = await Promise.all([
-    userIds.length > 0
-      ? db.from('profiles').select('id, email').in('id', userIds)
-      : Promise.resolve({ data: [] }),
-    planIds.length > 0
-      ? db.from('plans').select('id, name, price_brl, interval').in('id', planIds)
-      : Promise.resolve({ data: [] }),
-  ])
+  const usuarioIds = [...new Set((presentesRes.data ?? []).map((p) => p.usuario_id))]
+  const usersRes = usuarioIds.length > 0
+    ? await db.from('profiles').select('id, email').in('id', usuarioIds)
+    : { data: [] }
 
+  const presenteMap = new Map((presentesRes.data ?? []).map((p) => [p.id, p]))
   const userMap = new Map((usersRes.data ?? []).map((u) => [u.id, u.email]))
-  const planMap = new Map((plansRes.data ?? []).map((p) => [p.id, p]))
 
-  // MRR corrigido: anual ÷ 12
-  const { data: activeSubs } = await db.from('subscriptions').select('plan_id').eq('status', 'active')
-  const { data: allPlans } = await db.from('plans').select('id, price_brl, interval')
-  const mrr = (allPlans ?? []).reduce((acc, p) => {
-    const count = (activeSubs ?? []).filter((s) => s.plan_id === p.id).length
-    const monthly = p.interval === 'year' ? (p.price_brl ?? 0) / 12 : (p.price_brl ?? 0)
-    return acc + count * monthly
-  }, 0)
-
-  // Resumo one-time
-  const { data: allPagamentos } = await db.from('pagamentos_presentes').select('valor, status')
-  const totalOneTime = (allPagamentos ?? [])
+  const totalOneTime = (pagamentos ?? [])
     .filter((p) => p.status === 'aprovado')
     .reduce((acc, p) => acc + (Number(p.valor) || 0), 0)
 
@@ -72,30 +50,19 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white mb-1">Pagamentos</h1>
-          <p className="text-white/30 text-sm">{total} assinaturas</p>
+          <p className="text-white/30 text-sm">{total} pagamentos one-time</p>
         </div>
-        <div className="flex gap-3">
-          <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-            <p className="text-white/30 text-xs uppercase tracking-wider">MRR estimado</p>
-            <p className="text-2xl font-bold text-white">
-              R$ {mrr.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-            <p className="text-white/30 text-xs uppercase tracking-wider">Receita one-time</p>
-            <p className="text-2xl font-bold text-white">
-              R$ {totalOneTime.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
+        <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
+          <p className="text-white/30 text-xs uppercase tracking-wider">Receita total</p>
+          <p className="text-2xl font-bold text-white">
+            R$ {totalOneTime.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-1 bg-white/5 border border-white/10 rounded-lg p-1">
-          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">Assinaturas</span>
-          <Link href="/admin/pagamentos/one-time" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
-            One-time
-          </Link>
+          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">One-time</span>
           <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
             Webhooks
           </Link>
@@ -115,11 +82,9 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
           className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
         >
           <option value="">Todos os status</option>
-          <option value="active">Ativo</option>
-          <option value="trialing">Trial</option>
-          <option value="past_due">Em atraso</option>
-          <option value="canceled">Cancelado</option>
-          <option value="paused">Pausado</option>
+          <option value="pendente">Pendente</option>
+          <option value="aprovado">Aprovado</option>
+          <option value="falhou">Falhou</option>
         </select>
         <button
           type="submit"
@@ -134,43 +99,45 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
           <thead>
             <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
               <th className="text-left px-4 py-3">Usuário</th>
-              <th className="text-left px-4 py-3">Plano</th>
+              <th className="text-left px-4 py-3">Presente</th>
               <th className="text-left px-4 py-3">Valor</th>
+              <th className="text-left px-4 py-3">Método</th>
               <th className="text-left px-4 py-3">Status</th>
-              <th className="text-left px-4 py-3">Expira em</th>
-              <th className="text-left px-4 py-3">Criada em</th>
+              <th className="text-left px-4 py-3">Criado em</th>
             </tr>
           </thead>
           <tbody>
-            {(subs ?? []).map((s) => {
-              const plan = planMap.get(s.plan_id)
+            {(pagamentos ?? []).map((p) => {
+              const presente = presenteMap.get(p.presente_id)
               return (
-                <tr key={s.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-white/70 text-xs">{userMap.get(s.user_id) ?? '—'}</td>
-                  <td className="px-4 py-3 text-white">{plan?.name ?? s.plan_id}</td>
-                  <td className="px-4 py-3 text-white/60">
-                    {plan?.price_brl != null
-                      ? `R$ ${Number(plan.price_brl).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
-                      : '—'}
+                <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                  <td className="px-4 py-3 text-white/70 text-xs">{userMap.get(presente?.usuario_id ?? '') ?? '—'}</td>
+                  <td className="px-4 py-3 text-white">
+                    {presente ? `${presente.nome_criador} → ${presente.nome_destinatario}` : p.presente_id}
                   </td>
+                  <td className="px-4 py-3 text-white/60">
+                    R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className="px-4 py-3 text-white/60">{p.metodo ?? '—'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${STATUS_COLORS[s.status] ?? 'bg-white/10 text-white/40'}`}>
-                      {s.status}
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${
+                      p.status === 'aprovado' ? 'bg-green-500/20 text-green-300' :
+                      p.status === 'falhou' ? 'bg-red-500/20 text-red-300' :
+                      'bg-yellow-500/20 text-yellow-300'
+                    }`}>
+                      {p.status}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-white/30 text-xs">
-                    {s.current_period_end ? new Date(s.current_period_end).toLocaleDateString('pt-BR') : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(s.created_at).toLocaleDateString('pt-BR')}
+                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
                   </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-        {(subs ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhuma assinatura encontrada.</p>
+        {(pagamentos ?? []).length === 0 && (
+          <p className="text-center text-white/20 py-8 text-sm">Nenhum pagamento encontrado.</p>
         )}
       </div>
 

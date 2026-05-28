@@ -156,12 +156,6 @@
     },
     {
       "table_schema": "public",
-      "table_name": "analytics_events",
-      "table_type": "BASE TABLE",
-      "row_count": 438
-    },
-    {
-      "table_schema": "public",
       "table_name": "conquistas",
       "table_type": "BASE TABLE",
       "row_count": 0
@@ -183,12 +177,6 @@
       "table_name": "linha_tempo",
       "table_type": "BASE TABLE",
       "row_count": 4
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "table_type": "BASE TABLE",
-      "row_count": 3
     },
     {
       "table_schema": "public",
@@ -234,33 +222,9 @@
     },
     {
       "table_schema": "public",
-      "table_name": "project_acceptances",
-      "table_type": "BASE TABLE",
-      "row_count": 1
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "table_type": "BASE TABLE",
-      "row_count": 10
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "table_type": "BASE TABLE",
-      "row_count": 1
-    },
-    {
-      "table_schema": "public",
       "table_name": "propostas",
       "table_type": "BASE TABLE",
       "row_count": 1
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "table_type": "BASE TABLE",
-      "row_count": 3
     },
     {
       "table_schema": "public",
@@ -271,12 +235,6 @@
     {
       "table_schema": "public",
       "table_name": "subscriptions",
-      "table_type": "BASE TABLE",
-      "row_count": 0
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
       "table_type": "BASE TABLE",
       "row_count": 0
     },
@@ -434,56 +392,6 @@
     {
       "table_schema": "public",
       "table_name": "admin_action_logs",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "analytics_events",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "analytics_events",
-      "column_name": "project_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "analytics_events",
-      "column_name": "event",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "analytics_events",
-      "column_name": "properties",
-      "data_type": "jsonb",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "analytics_events",
       "column_name": "created_at",
       "data_type": "timestamp with time zone",
       "is_nullable": "NO",
@@ -1745,76 +1653,6 @@
       "table_schema": "public",
       "table_name": "linha_tempo",
       "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "project_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "song_index",
-      "data_type": "integer",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "song_title",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "loved_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "loved_songs",
-      "column_name": "updated_at",
       "data_type": "timestamp with time zone",
       "is_nullable": "NO",
       "column_default": "now()",
@@ -4283,266 +4121,6 @@
     },
     {
       "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "project_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "answer",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "message",
-      "data_type": "text",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "answered_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_acceptances",
-      "column_name": "updated_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "project_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "type",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "order",
-      "data_type": "integer",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "config",
-      "data_type": "jsonb",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "project_sections",
-      "column_name": "updated_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "owner_id",
-      "data_type": "uuid",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "slug",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "sender_name",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "recipient_name",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "theme",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "status",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": "'published'::text",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "media",
-      "data_type": "jsonb",
-      "is_nullable": "NO",
-      "column_default": "jsonb_build_object('photos', '[]'::jsonb, 'songs', '[]'::jsonb)",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "updated_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "relationship_date",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "projects",
-      "column_name": "relationship_city",
-      "data_type": "text",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
       "table_name": "propostas",
       "column_name": "id",
       "data_type": "uuid",
@@ -4635,86 +4213,6 @@
       "table_schema": "public",
       "table_name": "propostas",
       "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "project_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "question_id",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "emoji",
-      "data_type": "text",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "label",
-      "data_type": "text",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "answered_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "quiz_responses",
-      "column_name": "updated_at",
       "data_type": "timestamp with time zone",
       "is_nullable": "NO",
       "column_default": "now()",
@@ -5862,96 +5360,6 @@
       "character_maximum_length": null
     },
     {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": "gen_random_uuid()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "owner_id",
-      "data_type": "uuid",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "bucket",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "path",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "mime_type",
-      "data_type": "text",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "size",
-      "data_type": "integer",
-      "is_nullable": "NO",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "metadata",
-      "data_type": "jsonb",
-      "is_nullable": "YES",
-      "column_default": null,
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "created_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
-      "table_schema": "public",
-      "table_name": "uploads",
-      "column_name": "updated_at",
-      "data_type": "timestamp with time zone",
-      "is_nullable": "NO",
-      "column_default": "now()",
-      "is_identity": "NO",
-      "character_maximum_length": null
-    },
-    {
       "table_schema": "auth",
       "table_name": "users",
       "column_name": "instance_id",
@@ -6698,24 +6106,6 @@
       "indexdef": "CREATE UNIQUE INDEX analytics_events_pkey ON public.analytics_events USING btree (id)"
     },
     {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "indexname": "idx_analytics_event",
-      "indexdef": "CREATE INDEX idx_analytics_event ON public.analytics_events USING btree (event)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "indexname": "idx_analytics_project_event_time",
-      "indexdef": "CREATE INDEX idx_analytics_project_event_time ON public.analytics_events USING btree (project_id, event, created_at DESC)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "indexname": "idx_analytics_project_id",
-      "indexdef": "CREATE INDEX idx_analytics_project_id ON public.analytics_events USING btree (project_id)"
-    },
-    {
       "schemaname": "auth",
       "tablename": "audit_log_entries",
       "indexname": "audit_log_entries_pkey",
@@ -6906,18 +6296,6 @@
       "tablename": "linha_tempo",
       "indexname": "linha_tempo_pkey",
       "indexdef": "CREATE UNIQUE INDEX linha_tempo_pkey ON public.linha_tempo USING btree (id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "loved_songs",
-      "indexname": "idx_loved_songs_project_id",
-      "indexdef": "CREATE INDEX idx_loved_songs_project_id ON public.loved_songs USING btree (project_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "loved_songs",
-      "indexname": "idx_loved_songs_project_loved",
-      "indexdef": "CREATE INDEX idx_loved_songs_project_loved ON public.loved_songs USING btree (project_id, loved_at DESC)"
     },
     {
       "schemaname": "public",
@@ -7288,12 +6666,6 @@
     {
       "schemaname": "public",
       "tablename": "project_acceptances",
-      "indexname": "idx_acceptances_project_id",
-      "indexdef": "CREATE INDEX idx_acceptances_project_id ON public.project_acceptances USING btree (project_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_acceptances",
       "indexname": "project_acceptances_pkey",
       "indexdef": "CREATE UNIQUE INDEX project_acceptances_pkey ON public.project_acceptances USING btree (id)"
     },
@@ -7306,12 +6678,6 @@
     {
       "schemaname": "public",
       "tablename": "project_sections",
-      "indexname": "idx_sections_project_id",
-      "indexdef": "CREATE INDEX idx_sections_project_id ON public.project_sections USING btree (project_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_sections",
       "indexname": "project_sections_pkey",
       "indexdef": "CREATE UNIQUE INDEX project_sections_pkey ON public.project_sections USING btree (id)"
     },
@@ -7320,24 +6686,6 @@
       "tablename": "project_sections",
       "indexname": "project_sections_project_id_order_key",
       "indexdef": "CREATE UNIQUE INDEX project_sections_project_id_order_key ON public.project_sections USING btree (project_id, \"order\")"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "indexname": "idx_projects_owner_created",
-      "indexdef": "CREATE INDEX idx_projects_owner_created ON public.projects USING btree (owner_id, created_at DESC)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "indexname": "idx_projects_owner_id",
-      "indexdef": "CREATE INDEX idx_projects_owner_id ON public.projects USING btree (owner_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "indexname": "idx_projects_slug",
-      "indexdef": "CREATE INDEX idx_projects_slug ON public.projects USING btree (slug)"
     },
     {
       "schemaname": "public",
@@ -7368,18 +6716,6 @@
       "tablename": "propostas",
       "indexname": "propostas_presente_id_key",
       "indexdef": "CREATE UNIQUE INDEX propostas_presente_id_key ON public.propostas USING btree (presente_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
-      "indexname": "idx_quiz_responses_project_answered",
-      "indexdef": "CREATE INDEX idx_quiz_responses_project_answered ON public.quiz_responses USING btree (project_id, answered_at)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
-      "indexname": "idx_quiz_responses_project_id",
-      "indexdef": "CREATE INDEX idx_quiz_responses_project_id ON public.quiz_responses USING btree (project_id)"
     },
     {
       "schemaname": "public",
@@ -7630,12 +6966,6 @@
     {
       "schemaname": "public",
       "tablename": "subscriptions",
-      "indexname": "idx_subscriptions_pagbank_order",
-      "indexdef": "CREATE INDEX idx_subscriptions_pagbank_order ON public.subscriptions USING btree (pagbank_order_id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "subscriptions",
       "indexname": "idx_subscriptions_status",
       "indexdef": "CREATE INDEX idx_subscriptions_status ON public.subscriptions USING btree (status)"
     },
@@ -7656,12 +6986,6 @@
       "tablename": "subscriptions",
       "indexname": "subscriptions_pkey",
       "indexdef": "CREATE UNIQUE INDEX subscriptions_pkey ON public.subscriptions USING btree (id)"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "uploads",
-      "indexname": "idx_uploads_owner_id",
-      "indexdef": "CREATE INDEX idx_uploads_owner_id ON public.uploads USING btree (owner_id)"
     },
     {
       "schemaname": "public",
@@ -7833,11 +7157,6 @@
       "rls_enabled": true
     },
     {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "rls_enabled": true
-    },
-    {
       "schemaname": "auth",
       "tablename": "audit_log_entries",
       "rls_enabled": true
@@ -7895,11 +7214,6 @@
     {
       "schemaname": "public",
       "tablename": "linha_tempo",
-      "rls_enabled": true
-    },
-    {
-      "schemaname": "public",
-      "tablename": "loved_songs",
       "rls_enabled": true
     },
     {
@@ -7994,27 +7308,7 @@
     },
     {
       "schemaname": "public",
-      "tablename": "project_acceptances",
-      "rls_enabled": true
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_sections",
-      "rls_enabled": true
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "rls_enabled": true
-    },
-    {
-      "schemaname": "public",
       "tablename": "propostas",
-      "rls_enabled": true
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
       "rls_enabled": true
     },
     {
@@ -8113,11 +7407,6 @@
       "rls_enabled": true
     },
     {
-      "schemaname": "public",
-      "tablename": "uploads",
-      "rls_enabled": true
-    },
-    {
       "schemaname": "auth",
       "tablename": "users",
       "rls_enabled": true
@@ -8162,26 +7451,6 @@
       "roles": "{public}",
       "cmd": "SELECT",
       "qual": "(EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::text))))",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "policyname": "analytics_anon_insert_published",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = analytics_events.project_id) AND (p.status = 'published'::text))))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "analytics_events",
-      "policyname": "analytics_owner_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = analytics_events.project_id) AND (p.owner_id = auth.uid()))))",
       "with_check": null
     },
     {
@@ -8256,26 +7525,6 @@
     },
     {
       "schemaname": "public",
-      "tablename": "loved_songs",
-      "policyname": "loved_anon_insert_published",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = loved_songs.project_id) AND (p.status = 'published'::text))))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "loved_songs",
-      "policyname": "loved_owner_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = loved_songs.project_id) AND (p.owner_id = auth.uid()))))",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
       "tablename": "mensagens_finais",
       "policyname": "mensagens_insert_destinatario",
       "permissive": "PERMISSIVE",
@@ -8322,46 +7571,6 @@
       "roles": "{public}",
       "cmd": "SELECT",
       "qual": "(bucket_id = 'fotos-presentes'::text)",
-      "with_check": null
-    },
-    {
-      "schemaname": "storage",
-      "tablename": "objects",
-      "policyname": "media_owner_delete",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "DELETE",
-      "qual": "((bucket_id = 'media'::text) AND (owner = auth.uid()))",
-      "with_check": null
-    },
-    {
-      "schemaname": "storage",
-      "tablename": "objects",
-      "policyname": "media_owner_modify",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "UPDATE",
-      "qual": "((bucket_id = 'media'::text) AND (owner = auth.uid()))",
-      "with_check": "((bucket_id = 'media'::text) AND (owner = auth.uid()))"
-    },
-    {
-      "schemaname": "storage",
-      "tablename": "objects",
-      "policyname": "media_owner_upload",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "((bucket_id = 'media'::text) AND (auth.uid() IS NOT NULL) AND ((storage.foldername(name))[1] = (auth.uid())::text))"
-    },
-    {
-      "schemaname": "storage",
-      "tablename": "objects",
-      "policyname": "media_public_read",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(bucket_id = 'media'::text)",
       "with_check": null
     },
     {
@@ -8446,86 +7655,6 @@
     },
     {
       "schemaname": "public",
-      "tablename": "project_acceptances",
-      "policyname": "acceptance_anon_insert_published",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = project_acceptances.project_id) AND (p.status = 'published'::text))))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_acceptances",
-      "policyname": "acceptance_owner_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = project_acceptances.project_id) AND (p.owner_id = auth.uid()))))",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_sections",
-      "policyname": "sections_owner_modify",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "ALL",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = project_sections.project_id) AND (p.owner_id = auth.uid()))))",
-      "with_check": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = project_sections.project_id) AND (p.owner_id = auth.uid()))))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "project_sections",
-      "policyname": "sections_public_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = project_sections.project_id) AND (p.status = 'published'::text))))",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "policyname": "projects_owner_delete",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "DELETE",
-      "qual": "(owner_id = auth.uid())",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "policyname": "projects_owner_insert",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "((owner_id IS NULL) OR (owner_id = auth.uid()))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "policyname": "projects_owner_modify",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "UPDATE",
-      "qual": "(owner_id = auth.uid())",
-      "with_check": "(owner_id = auth.uid())"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "projects",
-      "policyname": "projects_public_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(status = 'published'::text)",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
       "tablename": "propostas",
       "policyname": "propostas_criador",
       "permissive": "PERMISSIVE",
@@ -8552,36 +7681,6 @@
       "roles": "{public}",
       "cmd": "UPDATE",
       "qual": "(((presente_id)::text = ((auth.jwt() -> 'claims'::text) ->> 'presente_id'::text)) AND (foi_respondida = false))",
-      "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
-      "policyname": "quiz_anon_insert_published",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "INSERT",
-      "qual": null,
-      "with_check": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = quiz_responses.project_id) AND (p.status = 'published'::text))))"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
-      "policyname": "quiz_anon_update_published",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "UPDATE",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = quiz_responses.project_id) AND (p.status = 'published'::text))))",
-      "with_check": "true"
-    },
-    {
-      "schemaname": "public",
-      "tablename": "quiz_responses",
-      "policyname": "quiz_owner_select",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "SELECT",
-      "qual": "(EXISTS ( SELECT 1\n   FROM projects p\n  WHERE ((p.id = quiz_responses.project_id) AND (p.owner_id = auth.uid()))))",
       "with_check": null
     },
     {
@@ -8613,16 +7712,6 @@
       "cmd": "SELECT",
       "qual": "(user_id = auth.uid())",
       "with_check": null
-    },
-    {
-      "schemaname": "public",
-      "tablename": "uploads",
-      "policyname": "uploads_owner_read_write",
-      "permissive": "PERMISSIVE",
-      "roles": "{public}",
-      "cmd": "ALL",
-      "qual": "(owner_id = auth.uid())",
-      "with_check": "(owner_id = auth.uid())"
     },
     {
       "schemaname": "public",
@@ -8659,24 +7748,6 @@
       "table_name": "admin_action_logs",
       "contype": "p",
       "on_delete": " "
-    },
-    {
-      "conname": "analytics_events_event_check",
-      "table_name": "analytics_events",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "analytics_events_pkey",
-      "table_name": "analytics_events",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "analytics_events_project_id_fkey",
-      "table_name": "analytics_events",
-      "contype": "f",
-      "on_delete": "c"
     },
     {
       "conname": "audit_log_entries_pkey",
@@ -9303,24 +8374,6 @@
       "on_delete": "c"
     },
     {
-      "conname": "loved_songs_pkey",
-      "table_name": "loved_songs",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "loved_songs_project_id_fkey",
-      "table_name": "loved_songs",
-      "contype": "f",
-      "on_delete": "c"
-    },
-    {
-      "conname": "loved_songs_unique_song",
-      "table_name": "loved_songs",
-      "contype": "u",
-      "on_delete": " "
-    },
-    {
       "conname": "mensagens_finais_pkey",
       "table_name": "mensagens_finais",
       "contype": "p",
@@ -9507,90 +8560,6 @@
       "on_delete": " "
     },
     {
-      "conname": "project_acceptances_answer_check",
-      "table_name": "project_acceptances",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_acceptances_pkey",
-      "table_name": "project_acceptances",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_acceptances_project_id_fkey",
-      "table_name": "project_acceptances",
-      "contype": "f",
-      "on_delete": "c"
-    },
-    {
-      "conname": "project_acceptances_unique_project",
-      "table_name": "project_acceptances",
-      "contype": "u",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_sections_order_check",
-      "table_name": "project_sections",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_sections_pkey",
-      "table_name": "project_sections",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_sections_project_id_fkey",
-      "table_name": "project_sections",
-      "contype": "f",
-      "on_delete": "c"
-    },
-    {
-      "conname": "project_sections_project_id_order_key",
-      "table_name": "project_sections",
-      "contype": "u",
-      "on_delete": " "
-    },
-    {
-      "conname": "project_sections_type_check",
-      "table_name": "project_sections",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "projects_owner_id_fkey",
-      "table_name": "projects",
-      "contype": "f",
-      "on_delete": "n"
-    },
-    {
-      "conname": "projects_pkey",
-      "table_name": "projects",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "projects_slug_key",
-      "table_name": "projects",
-      "contype": "u",
-      "on_delete": " "
-    },
-    {
-      "conname": "projects_status_check",
-      "table_name": "projects",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "projects_theme_check",
-      "table_name": "projects",
-      "contype": "c",
-      "on_delete": " "
-    },
-    {
       "conname": "propostas_pkey",
       "table_name": "propostas",
       "contype": "p",
@@ -9612,24 +8581,6 @@
       "conname": "propostas_resposta_check",
       "table_name": "propostas",
       "contype": "c",
-      "on_delete": " "
-    },
-    {
-      "conname": "quiz_responses_pkey",
-      "table_name": "quiz_responses",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
-      "conname": "quiz_responses_project_id_fkey",
-      "table_name": "quiz_responses",
-      "contype": "f",
-      "on_delete": "c"
-    },
-    {
-      "conname": "quiz_responses_unique_question",
-      "table_name": "quiz_responses",
-      "contype": "u",
       "on_delete": " "
     },
     {
@@ -9795,18 +8746,6 @@
       "on_delete": " "
     },
     {
-      "conname": "uploads_owner_id_fkey",
-      "table_name": "uploads",
-      "contype": "f",
-      "on_delete": "c"
-    },
-    {
-      "conname": "uploads_pkey",
-      "table_name": "uploads",
-      "contype": "p",
-      "on_delete": " "
-    },
-    {
       "conname": "uso_cupons_cupom_id_fkey",
       "table_name": "uso_cupons",
       "contype": "f",
@@ -9866,12 +8805,6 @@
   ],
   "funcoes": [
     {
-      "routine_name": "get_active_project_count",
-      "routine_type": "FUNCTION",
-      "data_type": "integer",
-      "routine_definition": "\n  select count(*)::int\n  from public.projects\n  where owner_id = p_user_id\n    and status = 'published';\n"
-    },
-    {
       "routine_name": "get_user_plan",
       "routine_type": "FUNCTION",
       "data_type": "text",
@@ -9898,12 +8831,6 @@
       "action_statement": "EXECUTE FUNCTION set_updated_at()"
     },
     {
-      "trigger_name": "trg_loved_songs_updated_at",
-      "table_name": "loved_songs",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
       "trigger_name": "trg_plans_updated_at",
       "table_name": "plans",
       "event_manipulation": "UPDATE",
@@ -9922,49 +8849,13 @@
       "action_statement": "EXECUTE FUNCTION set_updated_at()"
     },
     {
-      "trigger_name": "trg_project_acceptances_updated_at",
-      "table_name": "project_acceptances",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
-      "trigger_name": "trg_project_sections_updated_at",
-      "table_name": "project_sections",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
-      "trigger_name": "trg_projects_updated_at",
-      "table_name": "projects",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
-      "trigger_name": "trg_quiz_responses_updated_at",
-      "table_name": "quiz_responses",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
       "trigger_name": "trg_subscriptions_updated_at",
       "table_name": "subscriptions",
-      "event_manipulation": "UPDATE",
-      "action_statement": "EXECUTE FUNCTION set_updated_at()"
-    },
-    {
-      "trigger_name": "trg_uploads_updated_at",
-      "table_name": "uploads",
       "event_manipulation": "UPDATE",
       "action_statement": "EXECUTE FUNCTION set_updated_at()"
     }
   ],
   "storageBuckets": [
-    {
-      "name": "media",
-      "public": true,
-      "created_at": "2026-05-15T01:35:52.664Z",
-      "updated_at": "2026-05-15T01:35:52.664Z"
-    },
     {
       "name": "fotos-presentes",
       "public": true,

@@ -19,7 +19,7 @@
     "test:e2e:smoke": "playwright test smoke",
     "test:smoke": "bash scripts/smoke-test.sh",
     "test:e2e:ui": "playwright test --ui",
-    "pagbank:setup": "tsx scripts/pagbank-setup.ts"
+    "mp:webhook": "node scripts/simulate-mp-webhook.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.98.0",
