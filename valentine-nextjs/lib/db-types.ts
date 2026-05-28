@@ -637,6 +637,56 @@ export type Database = {
         }
         Relationships: []
       }
+      solicitacoes_usuario: {
+        Row: {
+          id: string
+          pagamento_id: string
+          usuario_id: string
+          tipo: 'cancelamento' | 'reembolso'
+          motivo: string | null
+          status: 'pendente' | 'aprovado' | 'rejeitado'
+          resolved_at: string | null
+          resolved_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pagamento_id: string
+          usuario_id: string
+          tipo: 'cancelamento' | 'reembolso'
+          motivo?: string | null
+          status?: 'pendente' | 'aprovado' | 'rejeitado'
+          resolved_at?: string | null
+          resolved_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          pagamento_id?: string
+          usuario_id?: string
+          tipo?: 'cancelamento' | 'reembolso'
+          motivo?: string | null
+          status?: 'pendente' | 'aprovado' | 'rejeitado'
+          resolved_at?: string | null
+          resolved_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'solicitacoes_usuario_pagamento_id_fkey'
+            columns: ['pagamento_id']
+            isOneToOne: false
+            referencedRelation: 'pagamentos_presentes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'solicitacoes_usuario_usuario_id_fkey'
+            columns: ['usuario_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       processed_notifications: {
         Row: {
           id: string

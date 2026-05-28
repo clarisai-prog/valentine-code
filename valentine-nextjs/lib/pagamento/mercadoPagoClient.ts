@@ -167,6 +167,39 @@ export async function getPayment(accessToken: string, paymentId: string): Promis
   return data
 }
 
+export async function cancelPayment(accessToken: string, paymentId: string): Promise<Record<string, unknown>> {
+  const res = await fetch(`${BASE_URL}/v1/payments/${paymentId}`, {
+    method: 'PUT',
+    headers: mpHeaders(accessToken),
+    body: JSON.stringify({ status: 'cancelled' }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new MercadoPagoError(
+      data.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+  return data
+}
+
+export async function refundPayment(accessToken: string, paymentId: string, amount?: number): Promise<Record<string, unknown>> {
+  const body: Record<string, unknown> = amount ? { amount } : {}
+  const res = await fetch(`${BASE_URL}/v1/payments/${paymentId}/refunds`, {
+    method: 'POST',
+    headers: mpHeaders(accessToken),
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new MercadoPagoError(
+      data.message ?? `Mercado Pago retornou ${res.status}`,
+      res.status,
+    )
+  }
+  return data
+}
+
 // Valida assinatura HMAC-SHA256 do webhook Mercado Pago.
 // Documentação: https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks
 export function validateWebhookSignature({

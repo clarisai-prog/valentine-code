@@ -29,30 +29,27 @@ const STATUS_LABELS: Record<string, string> = {
 export default async function AdminSolicitacoes({ searchParams }: SearchProps) {
   const { status = 'todos' } = await searchParams
 
-  // TODO: buscar da tabela solicitacoes_usuario quando existir
   const db = supabaseAdmin()
-  const { data: solicitacoes } = await db
+  const { data: solicitacoes, error } = await db
     .from('solicitacoes_usuario')
-    .select('id, pagamento_id, usuario_id, tipo, motivo, status, created_at')
+    .select('id, pagamento_id, usuario_id, tipo, motivo, status, created_at, resolved_at, resolved_by')
     .order('created_at', { ascending: false })
 
-  // Mock data enquanto a tabela não existe
-  const mockSolicitacoes: Solicitacao[] = [
-    {
-      id: 'mock-sol-1',
-      pagamento_id: 'mock-pag-1',
-      usuario_id: 'mock-user-1',
-      usuario_email: 'usuario@exemplo.com',
-      tipo: 'reembolso',
-      motivo: 'Solicito reembolso porque comprei por engano.',
-      status: 'pendente',
-      created_at: new Date().toISOString(),
-    },
-  ]
+  let data: Solicitacao[] = []
 
-  const data: Solicitacao[] = (solicitacoes?.length ?? 0) > 0
-    ? (solicitacoes as unknown as Solicitacao[])
-    : mockSolicitacoes
+  if (!error && solicitacoes) {
+    const usuarioIds = [...new Set(solicitacoes.map((s) => s.usuario_id))]
+    const usersRes = usuarioIds.length > 0
+      ? await db.from('profiles').select('id, email').in('id', usuarioIds)
+      : { data: [] }
+
+    const emailMap = new Map((usersRes.data ?? []).map((u) => [u.id, u.email]))
+
+    data = solicitacoes.map((s) => ({
+      ...s,
+      usuario_email: emailMap.get(s.usuario_id) ?? undefined,
+    })) as Solicitacao[]
+  }
 
   const tabs: Array<{ key: string; label: string; count: number }> = [
     { key: 'todos', label: 'Todas', count: data.length },
