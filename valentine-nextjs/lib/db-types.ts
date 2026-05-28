@@ -670,6 +670,19 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      processar_webhook_mp: {
+        Args: {
+          p_notification_id: string
+          p_order_id: string
+          p_payment_id: string
+          p_novo_status: string
+        }
+        Returns: {
+          result: string
+          pagamento_id: string | null
+          presente_id: string | null
+        }[]
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

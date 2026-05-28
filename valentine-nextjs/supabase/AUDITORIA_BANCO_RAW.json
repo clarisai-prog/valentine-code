@@ -8770,6 +8770,12 @@
       "on_delete": "c"
     },
     {
+      "conname": "uso_cupons_unique_cupom_usuario",
+      "table_name": "uso_cupons",
+      "contype": "u",
+      "on_delete": " "
+    },
+    {
       "conname": "secrets_pkey",
       "table_name": "vault.secrets",
       "contype": "p",
@@ -8821,6 +8827,18 @@
       "routine_type": "FUNCTION",
       "data_type": "trigger",
       "routine_definition": "\nbegin new.updated_at = now(); return new; end; "
+    },
+    {
+      "routine_name": "aplicar_cupom",
+      "routine_type": "FUNCTION",
+      "data_type": "table",
+      "routine_definition": "PL/pgSQL — validação atômica de cupom com limite global e por usuário"
+    },
+    {
+      "routine_name": "processar_webhook_mp",
+      "routine_type": "FUNCTION",
+      "data_type": "table",
+      "routine_definition": "PL/pgSQL — processamento atômico de webhook Mercado Pago (deduplicação + update pagamento + liberação presente + registro cupom)"
     }
   ],
   "triggers": [

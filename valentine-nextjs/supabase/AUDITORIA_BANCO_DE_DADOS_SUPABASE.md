@@ -17,7 +17,7 @@
 | Indices | 42 | 42 | 0 | 0 | 0 |
 | Politicas RLS | 28 | 28 | 0 | 0 | 0 |
 | Buckets Storage | 1 | 1 | 0 | 0 | 0 |
-| Functions SQL | 3 | 3 | 0 | 0 | 0 |
+| Functions SQL | 4 | 4 | 0 | 0 | 0 |
 | Triggers | 10 | 10 | 0 | 0 | 0 |
 | Extensoes | 5 | 5 | 0 | 0 | 0 |
 
@@ -452,6 +452,7 @@ Nenhum. Todos os indexes legados foram removidos junto com as tabelas v1 na sess
 | `public.set_updated_at()` | plpgsql | trigger | Indireto (triggers) | Ativo | Manter |
 | `public.get_user_plan(uuid)` | sql | text | **Sim** — `subscriptionRepository.ts` | Ativo | Manter |
 | `public.aplicar_cupom(text, numeric, int, uuid)` | plpgsql | table | **Sim** — `cupomService.ts` | Ativo | Manter |
+| `public.processar_webhook_mp(text, text, text, text)` | plpgsql | table | **Sim** — `app/api/mercadopago/webhook/route.ts` | Ativo | Manter — garante atomicidade do webhook MP |
 | `rls_auto_enable` | — | event_trigger | Supabase default | Ativo | Manter |
 
 ### 8.2 Triggers
@@ -531,6 +532,7 @@ As migrações de cleanup (originalmente 017–020) foram integradas ao schema b
 | 014 | `014_atualiza_metodo_check.sql` | Check constraint de metodos de pagamento |
 | 015 | `015_cupom_atomic.sql` | Function `aplicar_cupom()` |
 | 016 | `016_rename_gateway_raw.sql` | Renomeação `pagbank_order` → `gateway_raw` |
+| 021 | `021_webhook_atomic.sql` | Constraint `uso_cupons_unique_cupom_usuario` + function `processar_webhook_mp()`
 
 ---
 
@@ -549,6 +551,8 @@ As migrações de cleanup (originalmente 017–020) foram integradas ao schema b
 - [x] Migrações sincronizadas com schema atual (001–016 limpas, 017–020 removidas)
 - [x] Build TypeScript validado (`npx tsc --noEmit` zero erros)
 - [x] `lib/db-types.ts` sincronizado com schema final
+- [x] Atomicidade do webhook MP implementada (migration 021, RPC no route)
+- [x] Rate limiting distribuído nas rotas `/api/mercadopago/*`
 
 ---
 
@@ -584,5 +588,12 @@ As migrações de cleanup (originalmente 017–020) foram integradas ao schema b
 - Build TypeScript (`npx tsc --noEmit`) validado com zero erros.
 
 ---
+
+**Sessao 2026-05-28 (pendencias Mercado Pago — rate limit + atomicidade):**
+- `app/api/mercadopago/checkout/route.ts`: adicionado `enforceRateLimitDistributed` (10 req/min por IP).
+- `app/api/mercadopago/webhook/route.ts`: adicionado `enforceRateLimitDistributed` (100 req/min por IP) e refatorado para usar `db.rpc('processar_webhook_mp', {...})` em vez de 4 operações sequenciais.
+- Migration `021_webhook_atomic.sql`: constraint `uso_cupons_unique_cupom_usuario` + function `processar_webhook_mp()` que encapsula deduplicação, update de pagamento, liberação de presente e registro de cupom em uma transação implícita PL/pgSQL.
+- `lib/db-types.ts`: adicionado tipo da function `processar_webhook_mp`.
+- Build TypeScript (`npx tsc --noEmit`) validado com zero erros.
 
 *Relatorio atualizado em 2026-05-28. Auditoria estatica + dados reais de producao cruzados com codigo-fonte.*

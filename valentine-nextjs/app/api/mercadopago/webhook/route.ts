@@ -1,6 +1,8 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
+import { getClientIp } from '@/lib/http'
+import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { getOrder, getPayment, validateWebhookSignature, MercadoPagoError } from '@/lib/pagamento/mercadoPagoClient'
 import { env } from '@/lib/env'
 
@@ -10,6 +12,9 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
   if (!env.MERCADO_PAGO_ACCESS_TOKEN) {
     throw errors.notImplemented('Mercado Pago não configurado')
   }
+
+  const ip = getClientIp(req)
+  await enforceRateLimitDistributed(`mp_webhook:${ip}`, 100, 60_000)
 
   const url = new URL(req.url)
   const dataId = url.searchParams.get('data.id') ?? ''
@@ -29,25 +34,6 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
   const resourceId = (typeof dataObj?.id === 'string' ? dataObj.id : dataId) ?? ''
 
   log.info('mercadopago.webhook.received', { topic, resourceId, notificationId })
-
-  // ── Deduplicação — evitar processar a mesma notificação 2x ──────────────
-  const db = supabaseAdmin()
-  try {
-    await db.from('processed_notifications').insert({
-      notification_id: notificationId,
-      processed_at: new Date().toISOString(),
-    })
-  } catch (err: unknown) {
-    const pgCode = (err as { code?: string }).code
-    if (pgCode === '23505') {
-      // Unique violation — notificação já processada
-      log.info('mercadopago.webhook.duplicado', { notificationId })
-      return jsonOk({ received: true, deduplicated: true })
-    }
-    // Outro erro de DB — propagar para log e não mascarar
-    log.error('mercadopago.webhook.db_error', { notificationId, pgCode, err })
-    throw errors.internal('Falha ao registrar notificação')
-  }
 
   // Validar assinatura HMAC se secret estiver configurado
   if (env.MERCADO_PAGO_WEBHOOK_SECRET) {
@@ -162,86 +148,46 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
   const novoStatus = statusMap[mpStatus] ?? 'pendente'
 
-  // Buscar pelo transacao_id (orderId ou paymentId)
-  const { data: pagamentos } = await db
-    .from('pagamentos_presentes')
-    .select('id, presente_id, status, cupom_id, valor, valor_desconto')
-    .or(`transacao_id.eq.${orderId},transacao_id.eq.${paymentId}`)
-    .limit(1)
-
-  const pagamento = pagamentos?.[0]
-
-  if (pagamento) {
-    // Atualizar status
-    const updatePayload: {
-      status: 'pendente' | 'aprovado' | 'falhou'
-      transacao_id?: string
-    } = { status: novoStatus }
-    if (paymentId && !orderId) {
-      updatePayload.transacao_id = paymentId
-    }
-
-    await db.from('pagamentos_presentes').update(updatePayload).eq('id', pagamento.id)
-
-    log.info('mercadopago.webhook.pagamento_atualizado', {
-      pagamentoId: pagamento.id,
-      presenteId: pagamento.presente_id,
-      antigoStatus: pagamento.status,
-      novoStatus,
+  // ── Processamento atômico via RPC PostgreSQL ────────────────────────────
+  // Todas as 4 operações (deduplicação, update pagamento, liberação presente,
+  // registro cupom) rodam em uma única transação implícita PL/pgSQL.
+  const db = supabaseAdmin()
+  const { data: rpcResult, error: rpcError } = await db
+    .rpc('processar_webhook_mp', {
+      p_notification_id: notificationId,
+      p_order_id: orderId,
+      p_payment_id: paymentId,
+      p_novo_status: novoStatus,
     })
+    .select('*')
+    .single()
 
-    // Se aprovado, liberar presente
-    if (novoStatus === 'aprovado') {
-      const { data: presente } = await db
-        .from('presentes')
-        .select('id, status_ativo')
-        .eq('id', pagamento.presente_id)
-        .single()
-
-      if (presente && !presente.status_ativo) {
-        await db
-          .from('presentes')
-          .update({ status_ativo: true, status_pagamento: 'pago' })
-          .eq('id', presente.id)
-
-        log.info('mercadopago.webhook.presente_liberado', { presenteId: presente.id })
-      }
-
-      // Registrar uso do cupom se houver
-      if (pagamento.cupom_id) {
-        // Buscar usuario_id REAL do dono do presente (não confundir com presente_id)
-        const { data: presenteDono } = await db
-          .from('presentes')
-          .select('usuario_id')
-          .eq('id', pagamento.presente_id)
-          .single()
-
-        const usuarioId = presenteDono?.usuario_id
-        if (usuarioId) {
-          const { data: cupomExistente } = await db
-            .from('uso_cupons')
-            .select('id')
-            .eq('cupom_id', pagamento.cupom_id)
-            .eq('usuario_id', usuarioId)
-            .maybeSingle()
-
-          if (!cupomExistente) {
-            const valorOriginal = pagamento.valor + pagamento.valor_desconto
-            await db.from('uso_cupons').insert({
-              cupom_id: pagamento.cupom_id,
-              usuario_id: usuarioId,
-              pagamento_id: pagamento.id,
-              valor_original: valorOriginal,
-              valor_desconto: pagamento.valor_desconto,
-              valor_final: pagamento.valor,
-            })
-          }
-        }
-      }
-    }
-  } else {
-    log.warn('mercadopago.webhook.pagamento_nao_encontrado', { orderId, paymentId })
+  if (rpcError) {
+    log.error('mercadopago.webhook.rpc_error', { notificationId, rpcError })
+    throw errors.internal('Falha ao processar webhook atomicamente')
   }
 
-  return jsonOk({ received: true, status: novoStatus })
+  const result = rpcResult as { result: string; pagamento_id: string | null; presente_id: string | null } | null
+
+  switch (result?.result) {
+    case 'already_processed':
+      log.info('mercadopago.webhook.duplicado', { notificationId })
+      return jsonOk({ received: true, deduplicated: true })
+    case 'not_found':
+      log.warn('mercadopago.webhook.pagamento_nao_encontrado', { orderId, paymentId })
+      return jsonOk({ received: true, status: novoStatus })
+    case 'no_change':
+      log.info('mercadopago.webhook.no_change', { pagamentoId: result?.pagamento_id, status: novoStatus })
+      return jsonOk({ received: true, status: novoStatus })
+    case 'success':
+      log.info('mercadopago.webhook.success', {
+        pagamentoId: result?.pagamento_id,
+        presenteId: result?.presente_id,
+        status: novoStatus,
+      })
+      return jsonOk({ received: true, status: novoStatus })
+    default:
+      log.error('mercadopago.webhook.unexpected_result', { result, notificationId })
+      throw errors.internal('Resultado inesperado do processamento de webhook')
+  }
 })

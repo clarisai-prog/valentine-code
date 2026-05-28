@@ -37,6 +37,9 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     throw errors.notImplemented('Mercado Pago não configurado. Adicione MERCADO_PAGO_ACCESS_TOKEN.')
   }
 
+  const ip = getClientIp(req)
+  await enforceRateLimitDistributed(`mp_checkout:${ip}`, 10, 60_000)
+
   const body = CheckoutBodySchema.parse(await readJson(req))
 
   const db = supabaseAdmin()
