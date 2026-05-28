@@ -126,7 +126,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       .from('pagamentos_presentes')
       .update({
         transacao_id: order.id,
-        pagbank_order: order as unknown as import('@/lib/db-types').Json,
+        gateway_raw: order as unknown as import('@/lib/db-types').Json,
       })
       .eq('id', pagamento.id)
 

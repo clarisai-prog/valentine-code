@@ -25,6 +25,8 @@ export interface CupomAplicado {
 
 /**
  * Valida e aplica um cupom a um valor de compra.
+ * Usa RPC PostgreSQL (aplicar_cupom) para garantir atomicidade —
+ * resolve race condition de limite_global / limite_por_usuario.
  * Retorna CupomAplicado ou null se o cupom for inválido/expirado.
  */
 export async function aplicarCupom(
@@ -35,61 +37,37 @@ export async function aplicarCupom(
 ): Promise<CupomAplicado | null> {
   const db = supabaseAdmin()
 
-  const { data: cupom } = await db
-    .from('cupons')
-    .select('*')
-    .eq('codigo', codigo.trim().toUpperCase())
-    .eq('ativo', true)
-    .single()
+  const { data, error } = await db.rpc('aplicar_cupom', {
+    p_codigo: codigo.trim(),
+    p_valor_original: valorOriginal,
+    p_plano_tipo: planoTipo,
+    p_usuario_id: usuarioId,
+  })
 
-  if (!cupom) return null
+  if (error || !data || data.length === 0) return null
 
-  const now = new Date()
-  const validoDe = new Date(cupom.valido_de)
-  if (now < validoDe) return null
+  const row = data[0] as Record<string, unknown>
 
-  if (cupom.valido_ate && now > new Date(cupom.valido_ate)) return null
-
-  if (valorOriginal < Number(cupom.minimo_compra)) return null
-
-  const planoStr = String(planoTipo)
-  if (!cupom.planos_validos.includes(planoStr)) return null
-
-  // Limite global
-  if (cupom.limite_global >= 0) {
-    const { count: totalUsos } = await db
-      .from('uso_cupons')
-      .select('*', { count: 'exact', head: true })
-      .eq('cupom_id', cupom.id)
-    if ((totalUsos ?? 0) >= cupom.limite_global) return null
+  const cupom: Cupom = {
+    id: row.cupom_id as string,
+    codigo: row.codigo as string,
+    descricao: row.descricao as string | null,
+    tipo: row.tipo as 'percentual' | 'fixo',
+    valor: Number(row.valor),
+    minimo_compra: Number(row.minimo_compra),
+    limite_global: row.limite_global as number,
+    limite_por_usuario: row.limite_por_usuario as number,
+    valido_de: row.valido_de as string,
+    valido_ate: row.valido_ate as string | null,
+    planos_validos: row.planos_validos as string[],
+    ativo: row.ativo as boolean,
   }
-
-  // Limite por usuário
-  if (cupom.limite_por_usuario >= 0) {
-    const { count: usosUsuario } = await db
-      .from('uso_cupons')
-      .select('*', { count: 'exact', head: true })
-      .eq('cupom_id', cupom.id)
-      .eq('usuario_id', usuarioId)
-    if ((usosUsuario ?? 0) >= cupom.limite_por_usuario) return null
-  }
-
-  // Calcular desconto
-  const valor = Number(cupom.valor)
-  let valorDesconto = 0
-  if (cupom.tipo === 'percentual') {
-    valorDesconto = Math.min((valorOriginal * valor) / 100, valorOriginal)
-  } else {
-    valorDesconto = Math.min(valor, valorOriginal)
-  }
-
-  const valorFinal = Math.max(0, valorOriginal - valorDesconto)
 
   return {
-    cupom: cupom as unknown as Cupom,
+    cupom,
     valorOriginal,
-    valorDesconto,
-    valorFinal,
+    valorDesconto: Number(row.valor_desconto),
+    valorFinal: Number(row.valor_final),
   }
 }
 

@@ -15,7 +15,7 @@ export default async function AdminTransacaoDetail({ params }: Props) {
   // Tentar encontrar em pagamentos_presentes
   const { data: pagamento } = await db
     .from('pagamentos_presentes')
-    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, pagbank_order, created_at')
+    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, gateway_raw, created_at')
     .eq('id', id)
     .single()
 
@@ -93,7 +93,7 @@ export default async function AdminTransacaoDetail({ params }: Props) {
         <div className="bg-white/5 border border-white/10 rounded-xl p-5">
           <p className="text-white/30 text-xs uppercase tracking-wider mb-3">PagBank Order (raw JSON)</p>
           <pre className="text-xs text-white/60 font-mono whitespace-pre-wrap overflow-auto max-h-96">
-            {JSON.stringify(pagamento.pagbank_order ?? {}, null, 2)}
+            {JSON.stringify(pagamento.gateway_raw ?? {}, null, 2)}
           </pre>
         </div>
       </div>

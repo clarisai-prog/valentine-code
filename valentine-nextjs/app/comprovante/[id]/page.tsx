@@ -24,7 +24,7 @@ export default async function ComprovantePage({ params }: Props) {
   // Buscar pagamento
   const { data: pagamento } = await db
     .from('pagamentos_presentes')
-    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, pagbank_order, created_at')
+    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, gateway_raw, created_at')
     .eq('id', id)
     .eq('status', 'aprovado')
     .single()

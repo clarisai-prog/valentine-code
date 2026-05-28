@@ -792,7 +792,7 @@ export type Database = {
           valor: number
           metodo: 'pix' | 'cartao' | 'infinitepay' | 'mercadopago_pix' | 'mercadopago_cartao' | null
           status: 'pendente' | 'aprovado' | 'falhou'
-          pagbank_order: Json | null
+          gateway_raw: Json | null
           cupom_id: string | null
           valor_desconto: number
           created_at: string
@@ -805,7 +805,7 @@ export type Database = {
           valor: number
           metodo?: 'pix' | 'cartao' | 'infinitepay' | 'mercadopago_pix' | 'mercadopago_cartao' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
-          pagbank_order?: Json | null
+          gateway_raw?: Json | null
           cupom_id?: string | null
           valor_desconto?: number
           created_at?: string
@@ -815,7 +815,7 @@ export type Database = {
           valor?: number
           metodo?: 'pix' | 'cartao' | 'infinitepay' | 'mercadopago_pix' | 'mercadopago_cartao' | null
           status?: 'pendente' | 'aprovado' | 'falhou'
-          pagbank_order?: Json | null
+          gateway_raw?: Json | null
           cupom_id?: string | null
           valor_desconto?: number
         }
@@ -923,6 +923,15 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      aplicar_cupom: {
+        Args: {
+          p_codigo: string
+          p_valor_original: number
+          p_plano_tipo: number
+          p_usuario_id: string
+        }
+        Returns: Record<string, unknown>[]
+      }
       get_user_plan: {
         Args: { p_user_id: string }
         Returns: string

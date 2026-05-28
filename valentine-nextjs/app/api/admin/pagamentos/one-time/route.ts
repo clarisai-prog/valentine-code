@@ -19,7 +19,7 @@ export const GET = withApi('admin.pagamentos.one-time.list', async (req, { log }
 
   let query = db
     .from('pagamentos_presentes')
-    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, pagbank_order, created_at', { count: 'exact' })
+    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, gateway_raw, created_at', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 

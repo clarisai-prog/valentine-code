@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { supabaseServer } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
 
 export const GET = withApi('user.export', async (_req, { log }) => {
   const user = await requireUser()
-  const db = supabaseAdmin()
+  const db = await supabaseServer()
 
   // Busca presentes do usuário primeiro (para sub-selects)
   const { data: presenteRows } = await db
@@ -66,7 +66,7 @@ export const GET = withApi('user.export', async (_req, { log }) => {
     mensagens_finais: mensagens.data ?? [],
     pagamentos_presentes: (pagamentos.data ?? []).map((p) => ({
       ...p,
-      pagbank_order: undefined,
+      gateway_raw: undefined,
     })),
   }
 

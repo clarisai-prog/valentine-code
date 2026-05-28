@@ -1,6 +1,6 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { supabaseAdmin } from '@/lib/supabase/admin'
+import { supabaseServer } from '@/lib/supabase/server'
 import { enforceRateLimit } from '@/lib/infra/rateLimit'
 
 export const runtime = 'nodejs'
@@ -37,7 +37,7 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
   const user = await requireUser()
   enforceRateLimit(`dashboard:${user.id}`, 120, 5 * 60 * 1000)
 
-  const db = supabaseAdmin()
+  const db = await supabaseServer()
 
   const presentes = await db
     .from('presentes')

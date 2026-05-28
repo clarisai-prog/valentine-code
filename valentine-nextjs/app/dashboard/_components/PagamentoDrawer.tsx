@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Copy, Check, Timer, CreditCard, Tag } from 'lucide-react'
+import { Copy, Check, Timer, CreditCard, Tag } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { PLANO_PRECOS } from '@/lib/presente/presenteConfig'
 
@@ -14,19 +14,6 @@ interface Props {
   onPaid?: () => void
 }
 
-interface PixData {
-  qr_code: string
-  qr_code_text: string
-  transacao_id: string
-  expiresAt?: string
-}
-
-interface ConfirmacaoData {
-  link_hash: string
-  codigo_protecao: string
-  transacao_id: string
-}
-
 interface CupomValidado {
   valido: boolean
   cupom?: { codigo: string; tipo: string; valor: number; descricao: string | null }
@@ -36,16 +23,25 @@ interface CupomValidado {
   mensagem?: string
 }
 
+interface OrderData {
+  orderId: string
+  status: string
+  qrCode: string | null
+  qrCodeBase64: string | null
+  ticketUrl: string | null
+  total: number
+}
+
 export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid }: Props) {
   const [customerName, setCustomerName] = useState('')
-  const [taxId, setTaxId] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
   const [cupomCodigo, setCupomCodigo] = useState('')
   const [cupom, setCupom] = useState<CupomValidado | null>(null)
   const [validandoCupom, setValidandoCupom] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pixData, setPixData] = useState<PixData | null>(null)
-  const [confirmacao, setConfirmacao] = useState<ConfirmacaoData | null>(null)
+  const [orderData, setOrderData] = useState<OrderData | null>(null)
+  const [aprovado, setAprovado] = useState(false)
   const [copiado, setCopiado] = useState(false)
 
   const valorOriginal = PLANO_PRECOS[planoTipo || 2] ?? 0
@@ -83,8 +79,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       setError('Digite o nome completo')
       return
     }
-    if (!taxId || taxId.replace(/\D/g, '').length < 11) {
-      setError('Digite um CPF/CNPJ válido')
+    if (!customerEmail.trim() || !customerEmail.includes('@')) {
+      setError('Digite um e-mail válido')
       return
     }
     setLoading(true)
@@ -95,12 +91,12 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         planoTipo: planoTipo || 2,
         metodo: 'pix',
         customerName: customerName.trim(),
-        taxId: taxId.replace(/\D/g, ''),
+        customerEmail: customerEmail.trim(),
       }
       if (cupom?.valido && cupom.cupom) {
         body.cupomCodigo = cupom.cupom.codigo
       }
-      const res = await fetch('/api/pagbank/checkout', {
+      const res = await fetch('/api/mercadopago/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -108,15 +104,14 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Erro ao iniciar pagamento')
 
-      if (json.pixQrCodeUrl) {
-        setPixData({
-          qr_code: json.pixQrCodeUrl,
-          qr_code_text: json.pixCopyPaste,
-          transacao_id: json.orderId,
-          expiresAt: json.expiresAt,
-        })
-        pollPagamento(json.orderId)
-      }
+      setOrderData({
+        orderId: json.orderId,
+        status: json.status,
+        qrCode: json.qrCode ?? null,
+        qrCodeBase64: json.qrCodeBase64 ?? null,
+        ticketUrl: json.ticketUrl ?? null,
+        total: json.total ?? valorFinal,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
     } finally {
@@ -124,45 +119,36 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     }
   }
 
-  const buscarConfirmacao = useCallback(async (transacaoId: string): Promise<ConfirmacaoData | null> => {
-    try {
-      const res = await fetch(`/api/pagbank/order/${transacaoId}`)
-      const json = await res.json()
-      if (json.link_hash && json.codigo_protecao) {
-        return {
-          link_hash: json.link_hash,
-          codigo_protecao: json.codigo_protecao,
-          transacao_id: transacaoId,
-        }
-      }
-    } catch { /* ignore */ }
-    return null
-  }, [])
-
+  // Polling de status
   useEffect(() => {
-    if (!pixData) return
-    const cleanup = pollPagamento(pixData.transacao_id)
-    return cleanup
-  }, [pixData, buscarConfirmacao])
+    if (!orderData) return
+    const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
+    if (terminal.includes(orderData.status)) return
 
-  function pollPagamento(transacaoId: string) {
     let tentativas = 0
     const timer = setInterval(async () => {
       tentativas++
       if (tentativas > 60) { clearInterval(timer); return }
-      const conf = await buscarConfirmacao(transacaoId)
-      if (conf) {
-        clearInterval(timer)
-        setConfirmacao(conf)
-        onPaid?.()
-      }
+      try {
+        const res = await fetch(`/api/mercadopago/order/${orderData.orderId}`)
+        if (!res.ok) return
+        const json = await res.json()
+        if (json.paymentStatus && json.paymentStatus !== orderData.status) {
+          setOrderData((prev) => prev ? { ...prev, status: json.paymentStatus } : null)
+          if (['approved', 'processed', 'accredited'].includes(json.paymentStatus)) {
+            clearInterval(timer)
+            setAprovado(true)
+            onPaid?.()
+          }
+        }
+      } catch { /* ignora erros de rede no polling */ }
     }, 5000)
     return () => clearInterval(timer)
-  }
+  }, [orderData, onPaid])
 
   function copiarPix() {
-    if (!pixData) return
-    navigator.clipboard.writeText(pixData.qr_code_text)
+    if (!orderData?.qrCode) return
+    navigator.clipboard.writeText(orderData.qrCode)
     setCopiado(true)
     setTimeout(() => setCopiado(false), 2000)
   }
@@ -182,9 +168,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         <div className="sticky top-0 z-10 px-5 pt-5 pb-3 border-b flex items-center justify-between" style={{ backgroundColor: 'var(--wiz-card)', borderColor: 'var(--wiz-border)' }}>
           <div>
             <h3 className="font-display font-bold" style={{ color: 'var(--wiz-text)' }}>
-              {confirmacao ? 'Presente ativo!' : pixData ? 'Pagamento PIX' : 'Ativar presente'}
+              {aprovado ? 'Presente ativo!' : orderData ? 'Pagamento PIX' : 'Ativar presente'}
             </h3>
-            {!confirmacao && (
+            {!aprovado && (
               <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
                 Para {nomeDestinatario}
               </p>
@@ -196,7 +182,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         <div className="px-5 py-5">
           <AnimatePresence mode="wait">
             {/* ── Estado: Sucesso ── */}
-            {confirmacao && (
+            {aprovado && (
               <motion.div
                 key="success"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -215,10 +201,6 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                 <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
                   Seu presente para {nomeDestinatario} está ativo.
                 </p>
-                <div className="w-full rounded-xl p-3 text-left" style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}>
-                  <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Link</p>
-                  <p className="text-sm font-mono break-all" style={{ color: 'var(--wiz-text)' }}>{confirmacao.link_hash}</p>
-                </div>
                 <button
                   onClick={onClose}
                   className="w-full py-3 rounded-xl font-semibold text-sm text-white"
@@ -230,16 +212,34 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
             )}
 
             {/* ── Estado: PIX gerado ── */}
-            {pixData && !confirmacao && (
+            {orderData && !aprovado && (
               <motion.div
                 key="pix"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="flex flex-col items-center gap-4"
               >
-                <div className="bg-white rounded-2xl p-3">
-                  <img src={pixData.qr_code} alt="QR Code PIX" width={200} height={200} className="mx-auto" />
-                </div>
+                {orderData.qrCodeBase64 ? (
+                  <div className="bg-white rounded-2xl p-3">
+                    <img
+                      src={`data:image/png;base64,${orderData.qrCodeBase64}`}
+                      alt="QR Code PIX"
+                      width={200}
+                      height={200}
+                      className="mx-auto"
+                    />
+                  </div>
+                ) : orderData.ticketUrl ? (
+                  <a
+                    href={orderData.ticketUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm underline"
+                    style={{ color: 'var(--wiz-rose)' }}
+                  >
+                    Visualizar QR Code no Mercado Pago
+                  </a>
+                ) : null}
 
                 <button
                   onClick={copiarPix}
@@ -261,7 +261,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
             )}
 
             {/* ── Estado: Formulário ── */}
-            {!pixData && !confirmacao && (
+            {!orderData && !aprovado && (
               <motion.div
                 key="form"
                 initial={{ opacity: 0, x: 12 }}
@@ -353,12 +353,12 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>CPF/CNPJ (para o PagBank)</span>
+                  <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>E-mail</span>
                   <input
-                    type="text"
-                    placeholder="000.000.000-00"
-                    value={taxId}
-                    onChange={(e) => { setTaxId(e.target.value); setError(null) }}
+                    type="email"
+                    placeholder="seu@email.com"
+                    value={customerEmail}
+                    onChange={(e) => { setCustomerEmail(e.target.value); setError(null) }}
                     className="w-full rounded-xl px-4 py-3 text-sm border outline-none transition-all"
                     style={{
                       backgroundColor: 'var(--wiz-input-bg)',
