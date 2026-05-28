@@ -12,7 +12,7 @@ import PagamentoDrawer from './PagamentoDrawer'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
-  Timer, CreditCard,
+  Timer, CreditCard, History,
 } from 'lucide-react'
 
 interface PresenteCardData {
@@ -359,6 +359,14 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 Comprovante
               </a>
             )}
+            <button
+              onClick={() => setShowPagamento(true)}
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+              style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
+            >
+              <History size={12} />
+              Pagamento
+            </button>
           </div>
         </div>
 
@@ -531,6 +539,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           nomeDestinatario={data.nomeDestinatario}
           onClose={() => setShowPagamento(false)}
           onPaid={() => { onRefresh(); setShowPagamento(false); }}
+          initialAprovado={data.statusAtivo}
         />
       )}
 

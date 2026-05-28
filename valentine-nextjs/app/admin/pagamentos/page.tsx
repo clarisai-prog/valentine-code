@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
+import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,7 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
 
   const presenteIds = [...new Set((pagamentos ?? []).map((p) => p.presente_id))]
   const presentesRes = presenteIds.length > 0
-    ? await db.from('presentes').select('id, nome_criador, nome_destinatario, usuario_id').in('id', presenteIds)
+    ? await db.from('presentes').select('id, nome_criador, nome_destinatario, usuario_id, status_ativo').in('id', presenteIds)
     : { data: [] }
 
   const usuarioIds = [...new Set((presentesRes.data ?? []).map((p) => p.usuario_id))]
@@ -66,6 +67,9 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
           <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
             Webhooks
           </Link>
+          <Link href="/admin/pagamentos/solicitacoes" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+            Solicitações
+          </Link>
         </div>
         <a
           href="/api/admin/pagamentos/export"
@@ -103,6 +107,7 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
               <th className="text-left px-4 py-3">Valor</th>
               <th className="text-left px-4 py-3">Método</th>
               <th className="text-left px-4 py-3">Status</th>
+              <th className="text-left px-4 py-3">Ações</th>
               <th className="text-left px-4 py-3">Criado em</th>
             </tr>
           </thead>
@@ -127,6 +132,14 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
                     }`}>
                       {p.status}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <AdminPagamentoActions
+                      pagamentoId={p.id}
+                      status={p.status}
+                      presenteAtivo={presente?.status_ativo ?? false}
+                      transacaoId={p.transacao_id}
+                    />
                   </td>
                   <td className="px-4 py-3 text-white/30 text-xs">
                     {new Date(p.created_at).toLocaleDateString('pt-BR')}

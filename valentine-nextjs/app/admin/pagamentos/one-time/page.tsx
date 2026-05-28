@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
+import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,6 +12,9 @@ const STATUS_COLORS: Record<string, string> = {
   pendente: 'bg-yellow-500/20 text-yellow-300',
   aprovado: 'bg-green-500/20 text-green-300',
   falhou: 'bg-red-500/20 text-red-300',
+  cancelado: 'bg-gray-500/20 text-gray-300',
+  reembolsado: 'bg-purple-500/20 text-purple-300',
+  desativado: 'bg-orange-500/20 text-orange-300',
 }
 
 export default async function AdminPagamentosOneTime({ searchParams }: SearchProps) {
@@ -29,14 +33,14 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
 
   if (status) query = query.eq('status', status as 'pendente' | 'aprovado' | 'falhou')
   if (tipo) query = query.eq('tipo', tipo as 'plano' | 'addon_jogo')
-  if (metodo) query = query.eq('metodo', metodo as 'pix' | 'cartao')
+  if (metodo) query = query.eq('metodo', metodo as 'mercadopago_pix' | 'mercadopago_cartao')
 
   const { data: pagamentos, count } = await query
 
   const presenteIds = [...new Set((pagamentos ?? []).map((p) => p.presente_id))]
 
   const presentesRes = presenteIds.length > 0
-    ? await db.from('presentes').select('id, nome_criador, nome_destinatario, usuario_id').in('id', presenteIds)
+    ? await db.from('presentes').select('id, nome_criador, nome_destinatario, usuario_id, status_ativo').in('id', presenteIds)
     : { data: [] }
 
   const usuarioIds = [...new Set((presentesRes.data ?? []).map((p) => p.usuario_id))]
@@ -59,6 +63,14 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
     .filter((p) => p.status === 'falhou')
     .reduce((acc, p) => acc + (Number(p.valor) || 0), 0)
 
+  // Ações pendentes: pagamentos pendente há > 24h
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const { count: pendentesAntigos } = await db
+    .from('pagamentos_presentes')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pendente')
+    .lt('created_at', oneDayAgo)
+
   const total = count ?? 0
   const totalPages = Math.ceil(total / limit)
 
@@ -69,7 +81,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
           <h1 className="text-2xl font-bold text-white mb-1">Pagamentos One-time</h1>
           <p className="text-white/30 text-sm">{total} transações</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
           <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
             <p className="text-white/30 text-xs uppercase tracking-wider">Aprovado</p>
             <p className="text-xl font-bold text-green-400">
@@ -88,6 +100,12 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
               R$ {totalFalhou.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </p>
           </div>
+          {!!pendentesAntigos && (
+            <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl px-5 py-3 text-right">
+              <p className="text-orange-300/60 text-xs uppercase tracking-wider">Pendente &gt; 24h</p>
+              <p className="text-xl font-bold text-orange-300">{pendentesAntigos}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -99,6 +117,9 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
           <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">One-time</span>
           <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
             Webhooks
+          </Link>
+          <Link href="/admin/pagamentos/solicitacoes" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+            Solicitações
           </Link>
         </div>
         <a
@@ -135,8 +156,8 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
           className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
         >
           <option value="">Todos os métodos</option>
-          <option value="pix">PIX</option>
-          <option value="cartao">Cartão</option>
+          <option value="mercadopago_pix">PIX</option>
+          <option value="mercadopago_cartao">Cartão</option>
         </select>
         <button
           type="submit"
@@ -158,6 +179,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
               <th className="text-left px-4 py-3">Status</th>
               <th className="text-left px-4 py-3">Transação</th>
               <th className="text-left px-4 py-3">Criado em</th>
+              <th className="text-left px-4 py-3">Ações</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -185,6 +207,14 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
                   <td className="px-4 py-3 text-white/30 text-xs font-mono">{p.transacao_id ?? '—'}</td>
                   <td className="px-4 py-3 text-white/30 text-xs">
                     {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                  </td>
+                  <td className="px-4 py-3">
+                    <AdminPagamentoActions
+                      pagamentoId={p.id}
+                      status={p.status}
+                      presenteAtivo={presente?.status_ativo ?? false}
+                      transacaoId={p.transacao_id}
+                    />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link href={`/admin/pagamentos/transacao/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">
