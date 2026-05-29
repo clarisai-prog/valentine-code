@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -136,15 +137,41 @@ function ActionsDropdown({
   onEmail: (user: User) => void
 }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
 
+  // Estimativa da altura do menu (10 itens + 2 divisores) para decidir abrir p/ cima
+  const MENU_HEIGHT = 392
+
+  const place = useCallback(() => {
+    const el = btnRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const openUp = r.bottom + MENU_HEIGHT > window.innerHeight && r.top > MENU_HEIGHT
+    setPos({
+      top: openUp ? Math.max(8, r.top - MENU_HEIGHT) : r.bottom + 4,
+      right: window.innerWidth - r.right,
+    })
+  }, [])
+
+  const toggle = () => {
+    if (!open) place()
+    setOpen((o) => !o)
+  }
+
+  // Reposiciona/fecha em scroll e resize; fecha no Escape. O menu vai num portal
+  // para escapar do overflow da tabela (overflow-x-auto recorta também o eixo Y).
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    if (open) {
-      document.addEventListener('keydown', handleKey)
-      return () => document.removeEventListener('keydown', handleKey)
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const onScrollOrResize = () => setOpen(false)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScrollOrResize, true)
+    window.addEventListener('resize', onScrollOrResize)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScrollOrResize, true)
+      window.removeEventListener('resize', onScrollOrResize)
     }
   }, [open])
 
@@ -157,18 +184,25 @@ function ActionsDropdown({
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <>
       <button
-        onClick={() => setOpen(!open)}
+        ref={btnRef}
+        onClick={toggle}
         className="p-1.5 rounded-md hover:bg-[var(--glass-bg-low)] text-[var(--color-text-muted)] transition-colors"
         aria-label="Ações"
+        aria-haspopup="menu"
+        aria-expanded={open}
       >
         <ChevronDown size={16} />
       </button>
-      {open && (
+      {open && pos && createPortal(
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 w-56 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg z-20 py-1">
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div
+            role="menu"
+            className="fixed z-50 w-56 max-h-[calc(100vh-16px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg py-1"
+            style={{ top: pos.top, right: pos.right }}
+          >
             <Link href={`/admin/usuarios/${user.id}`} className={itemClass} onClick={() => setOpen(false)}>
               <Eye size={14} /> Ver perfil
             </Link>
@@ -208,9 +242,10 @@ function ActionsDropdown({
               <Trash2 size={14} /> Deletar
             </button>
           </div>
-        </>
+        </>,
+        document.body
       )}
-    </div>
+    </>
   )
 }
 
