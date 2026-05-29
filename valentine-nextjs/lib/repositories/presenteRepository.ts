@@ -22,7 +22,7 @@ export type PresenteWithRelations = PresenteRow & {
 // Plano → validade em meses
 const PLANO_MESES: Record<number, number> = { 1: 3, 2: 6, 3: 12 }
 
-export { PLANO_PRECOS, JOGO_PRECOS } from './presenteConfig'
+export { PLANO_PRECOS, JOGO_PRECOS } from '../presente/presenteConfig'
 
 export function calcularExpiracao(planoTipo: 1 | 2 | 3): Date {
   const meses = PLANO_MESES[planoTipo] ?? 3
