@@ -73,7 +73,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
   const userMap = new Map((usersRes.data ?? []).map((u) => [u.id, u.email]))
 
   // Resumo
-  const { data: allPagamentos } = await db.from('pagamentos_presentes').select('valor, status, transaction_amount, net_received_amount, payment_method_id, date_created, money_release_status, live_mode')
+  const { data: allPagamentos } = await db.from('pagamentos_presentes').select('valor, status, transaction_amount, net_received_amount, payment_method_id, created_at, money_release_status, live_mode')
   const totalAprovado = (allPagamentos ?? [])
     .filter((p) => p.status === 'aprovado')
     .reduce((acc, p) => acc + (Number(p.valor) || 0), 0)

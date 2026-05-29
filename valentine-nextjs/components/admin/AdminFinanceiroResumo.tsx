@@ -9,8 +9,7 @@ interface PaymentRecord {
   transaction_amount: number | null
   net_received_amount: number | null
   payment_method_id: string | null
-  date_created: string
-  date_approved: string | null
+  created_at: string
   money_release_status: string | null
   live_mode: boolean | null
 }
@@ -33,7 +32,7 @@ export default function AdminFinanceiroResumo({ payments }: AdminFinanceiroResum
     const days = PERIOD_DAYS[period] ?? 30
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 
-    const filtered = payments.filter((p) => new Date(p.date_created) >= cutoff)
+    const filtered = payments.filter((p) => new Date(p.created_at) >= cutoff)
 
     const approved = filtered.filter((p) => p.status === 'aprovado')
     const pixApproved = approved.filter((p) => p.payment_method_id === 'pix')

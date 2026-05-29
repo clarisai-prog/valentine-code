@@ -76,8 +76,8 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
   const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
   const { data: allPagamentos } = await db
     .from('pagamentos_presentes')
-    .select('status, transaction_amount, net_received_amount, payment_method_id, date_created, money_release_status, live_mode')
-    .gte('date_created', ninetyDaysAgo)
+    .select('status, transaction_amount, net_received_amount, payment_method_id, created_at, money_release_status, live_mode')
+    .gte('created_at', ninetyDaysAgo)
 
   const total = count ?? 0
   const totalPages = Math.ceil(total / limit)

@@ -1,6 +1,6 @@
 # Plano de Melhoria — Painel de Admin Espaço AmOri
 
-> **Status:** Fases 1–3 concluídas ✅ | Sidebar nested nav concluído ✅ | Fase 4 pendente ⏳ | Fase 5 (API MP) aprovada, aguardando impl.  
+> **Status:** Fases 1–3 concluídas ✅ | Sidebar nested nav concluído ✅ | Fase 4 pendente ⏳ | Fase 5 (API MP) concluída ✅ | Deploy em andamento 🚀  
 > **Data:** 2026-05-28  
 > **Skill ativa:** `design-engineer`  
 > **Dependências:** [[project_dashboard_navbar_fix]], [[project_brand_tokens]]
@@ -174,68 +174,68 @@ Um **admin profissional, coeso e romântico** que:
 **Fonte:** Documento de melhorias MP API (2026-05-29)
 
 #### 5.1 Schema de dados — colunas novas na tabela `pagamentos_presentes`
-- [ ] `mp_payment_id` — ID numérico do MP para rastreabilidade
-- [ ] `status_detail` — motivo granular (`accredited`, `pending_contingency`, `cc_rejected_*`, etc.)
-- [ ] `payment_method_id` — `pix`, `visa`, `mastercard`, `elo`, etc.
-- [ ] `payment_type_id` — `credit_card`, `debit_card`, `bank_transfer`
-- [ ] `transaction_amount` — valor total da transação
-- [ ] `net_received_amount` — valor líquido após taxas MP
-- [ ] `total_paid_amount` — valor pago pelo cliente (com acréscimo)
-- [ ] `installments` + `installment_amount` — parcelamento
-- [ ] `date_approved` — data de aprovação
-- [ ] `money_release_date` + `money_release_status` — liberação do dinheiro
-- [ ] `fee_details` (JSONB) — taxas MP, financiamento
-- [ ] `payer_email`, `payer_document`, `payer_name` — dados do comprador
-- [ ] `external_reference` — link com ID interno
-- [ ] `description` — descrição do produto
-- [ ] `qr_code` + `ticket_url` — PIX copia-cola e comprovante
-- [ ] `refunds` (JSONB) — histórico de reembolsos
-- [ ] `live_mode` (boolean) — produção vs. teste
-- [ ] `webhook_logs` (JSONB) — log de notificações recebidas
+- [x] `mp_payment_id` — ID numérico do MP para rastreabilidade
+- [x] `status_detail` — motivo granular (`accredited`, `pending_contingency`, `cc_rejected_*`, etc.)
+- [x] `payment_method_id` — `pix`, `visa`, `mastercard`, `elo`, etc.
+- [x] `payment_type_id` — `credit_card`, `debit_card`, `bank_transfer`
+- [x] `transaction_amount` — valor total da transação
+- [x] `net_received_amount` — valor líquido após taxas MP
+- [x] `total_paid_amount` — valor pago pelo cliente (com acréscimo)
+- [x] `installments` + `installment_amount` — parcelamento
+- [x] `date_approved` — data de aprovação
+- [x] `money_release_date` + `money_release_status` — liberação do dinheiro
+- [x] `fee_details` (JSONB) — taxas MP, financiamento
+- [x] `payer_email`, `payer_document`, `payer_name` — dados do comprador
+- [x] `external_reference` — link com ID interno
+- [x] `description` — descrição do produto
+- [x] `qr_code` + `ticket_url` — PIX copia-cola e comprovante
+- [x] `refunds` (JSONB) — histórico de reembolsos
+- [x] `live_mode` (boolean) — produção vs. teste
+- [x] `webhook_logs` (JSONB) — log de notificações recebidas
 
 #### 5.2 Dashboard Financeiro — `AdminFinanceiroResumo.tsx`
-- [ ] **Card Receita Líquida** — `net_received_amount` com badge de taxa MP (%)
-- [ ] **Card Taxa de Conversão** — aprovados / total transações
-- [ ] **Card PIX vs Cartão** — split visual com progress bar e valores
-- [ ] **Card A Liberar** — dinheiro com `money_release_status = pending`
-- [ ] Filtro de período: 7d / 30d / 90d / all
-- [ ] Integrar no dashboard principal (`/admin`) ou criar sub-view em `/admin/pagamentos`
+- [x] **Card Receita Líquida** — `net_received_amount` com badge de taxa MP (%)
+- [x] **Card Taxa de Conversão** — aprovados / total transações
+- [x] **Card PIX vs Cartão** — split visual com progress bar e valores
+- [x] **Card A Liberar** — dinheiro com `money_release_status = pending`
+- [x] Filtro de período: 7d / 30d / 90d / all
+- [x] Integrar no dashboard principal (`/admin`) ou criar sub-view em `/admin/pagamentos`
 
 #### 5.3 Status Granular + Badges
-- [ ] Expandir `AdminBadge` variants: `in_process`, `rejected`, `cancelled`, `refunded`
-- [ ] Mapear `status_detail` para labels em português
-- [ ] Badge **TESTE** quando `live_mode = false` (ambiente sandbox)
-- [ ] Ícone do método de pagamento (`QrCode` para PIX, `CreditCard` para cartões)
+- [x] Expandir `AdminBadge` variants: `in_process`, `rejected`, `cancelled`, `refunded`
+- [x] Mapear `status_detail` para labels em português
+- [x] Badge **TESTE** quando `live_mode = false` (ambiente sandbox)
+- [x] Ícone do método de pagamento (`QrCode` para PIX, `CreditCard` para cartões)
 
 #### 5.4 Modal de Detalhes Enriquecido
-- [ ] **Status Card** — cor por status + `status_detail` traduzido
-- [ ] **Grid Financeiro** — bruto, líquido, taxas, parcelamento, liberação
-- [ ] **Dados do Comprador** — nome, email, documento, método
-- [ ] **Dados do Presente** — descrição, código, link direto, status ativo/inativo
-- [ ] **PIX QR Code** — copia-cola + link do comprovante MP
-- [ ] **Histórico de Reembolsos** — listagem com valores e datas
-- [ ] **Timeline** — criado → aprovado → dinheiro liberado
-- [ ] **Ações rápidas no modal** — copiar JSON, sincronizar com MP
+- [x] **Status Card** — cor por status + `status_detail` traduzido
+- [x] **Grid Financeiro** — bruto, líquido, taxas, parcelamento, liberação
+- [x] **Dados do Comprador** — nome, email, documento, método
+- [x] **Dados do Presente** — descrição, código, link direto, status ativo/inativo
+- [x] **PIX QR Code** — copia-cola + link do comprovante MP
+- [x] **Histórico de Reembolsos** — listagem com valores e datas
+- [x] **Timeline** — criado → aprovado → dinheiro liberado
+- [x] **Ações rápidas no modal** — copiar JSON, sincronizar com MP
 
 #### 5.5 Ações Avançadas — `AdminPagamentoActions.tsx` v2
 - [ ] **Reenviar PIX** — envia `qr_code` por email (só quando `pending` + `pix`)
-- [ ] **Reembolso Total** — via API MP, atualiza status local
-- [ ] **Reembolso Parcial** — 50% ou valor customizado
-- [ ] **Desativar Presente** — sem reembolso (chargeback/fraude)
-- [ ] **Reativar Presente** — libera acesso novamente
-- [ ] **Sincronizar com MP** — consulta API em tempo real, atualiza banco
+- [x] **Reembolso Total** — via API MP, atualiza status local
+- [x] **Reembolso Parcial** — 50% ou valor customizado
+- [x] **Desativar Presente** — sem reembolso (chargeback/fraude)
+- [x] **Reativar Presente** — libera acesso novamente
+- [x] **Sincronizar com MP** — consulta API em tempo real, atualiza banco
 
 #### 5.6 API Route de Sincronização
-- [ ] `POST /api/admin/pagamentos/sync` — recebe `mpPaymentId`
-- [ ] Consulta `https://api.mercadopago.com/v1/payments/{id}` com `MP_ACCESS_TOKEN`
-- [ ] Atualiza todas as colunas novas no Supabase
-- [ ] Retorna `success` ou `error` com log
-- [ ] Protegido por auth admin
+- [x] `POST /api/admin/pagamentos/[id]/sync` — sincroniza pagamento por ID interno
+- [x] Consulta `https://api.mercadopago.com/v1/payments/{id}` com `MP_ACCESS_TOKEN`
+- [x] Atualiza todas as colunas novas no Supabase
+- [x] Retorna `success` ou `error` com log
+- [x] Protegido por auth admin
 
 #### 5.7 Tabela de Pagamentos v2
-- [ ] Colunas novas: método (com ícone), parcelas, valor líquido, liberação, ambiente
-- [ ] Filtro por `payment_method_id`, `live_mode`, `money_release_status`
-- [ ] Ordenação por `date_approved`, `money_release_date`
+- [x] Colunas novas: método (com ícone), parcelas, valor líquido, liberação, ambiente
+- [x] Filtro por `payment_method_id`, `live_mode`, `money_release_status`
+- [x] Ordenação por `created_at`, `money_release_date`
 
 ---
 

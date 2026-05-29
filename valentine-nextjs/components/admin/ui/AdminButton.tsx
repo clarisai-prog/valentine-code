@@ -24,6 +24,7 @@ interface AdminButtonProps {
   className?: string
   onClick?: () => void
   type?: 'button' | 'submit'
+  disabled?: boolean
 }
 
 export function AdminButton({
@@ -34,11 +35,13 @@ export function AdminButton({
   className,
   onClick,
   type = 'button',
+  disabled,
 }: AdminButtonProps) {
   const classes = cn(
     'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 active:scale-95',
     size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm',
     variantClasses[variant],
+    disabled && 'opacity-50 cursor-not-allowed',
     className
   )
 
@@ -51,7 +54,7 @@ export function AdminButton({
   }
 
   return (
-    <button type={type} onClick={onClick} className={classes}>
+    <button type={type} onClick={onClick} className={classes} disabled={disabled}>
       {children}
     </button>
   )

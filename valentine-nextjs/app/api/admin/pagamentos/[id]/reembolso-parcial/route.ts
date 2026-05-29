@@ -6,13 +6,17 @@ import { errors } from '@/lib/errors'
 import { executarReembolsoMp, atualizarPagamentoReembolsado } from '@/lib/pagamento/adminPagamentoActions'
 import { z } from 'zod'
 
+const paramsSchema = z.object({
+  id: z.string().uuid(),
+})
+
 const bodySchema = z.object({
   valor: z.number().positive().optional(),
 })
 
 export const POST = withApi('admin.pagamentos.reembolso_parcial', async (req, { params, log }) => {
   const admin = await requireAdmin()
-  const pagamentoId = params?.id as string
+  const { id: pagamentoId } = paramsSchema.parse(params)
 
   const body = bodySchema.parse(await req.json().catch(() => ({})))
 

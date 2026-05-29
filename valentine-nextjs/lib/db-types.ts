@@ -529,6 +529,24 @@ export type Database = {
           gateway_raw: Json | null
           cupom_id: string | null
           valor_desconto: number
+          mp_payment_id: number | null
+          status_detail: string | null
+          payment_method_id: string | null
+          payment_type_id: string | null
+          transaction_amount: number | null
+          net_received_amount: number | null
+          total_paid_amount: number | null
+          installments: number | null
+          installment_amount: number | null
+          date_approved: string | null
+          money_release_date: string | null
+          money_release_status: 'pending' | 'released' | 'blocked' | null
+          payer_email: string | null
+          payer_document: string | null
+          payer_name: string | null
+          qr_code: string | null
+          ticket_url: string | null
+          live_mode: boolean | null
           created_at: string
         }
         Insert: {
@@ -542,6 +560,24 @@ export type Database = {
           gateway_raw?: Json | null
           cupom_id?: string | null
           valor_desconto?: number
+          mp_payment_id?: number | null
+          status_detail?: string | null
+          payment_method_id?: string | null
+          payment_type_id?: string | null
+          transaction_amount?: number | null
+          net_received_amount?: number | null
+          total_paid_amount?: number | null
+          installments?: number | null
+          installment_amount?: number | null
+          date_approved?: string | null
+          money_release_date?: string | null
+          money_release_status?: 'pending' | 'released' | 'blocked' | null
+          payer_email?: string | null
+          payer_document?: string | null
+          payer_name?: string | null
+          qr_code?: string | null
+          ticket_url?: string | null
+          live_mode?: boolean | null
           created_at?: string
         }
         Update: {
@@ -552,6 +588,24 @@ export type Database = {
           gateway_raw?: Json | null
           cupom_id?: string | null
           valor_desconto?: number
+          mp_payment_id?: number | null
+          status_detail?: string | null
+          payment_method_id?: string | null
+          payment_type_id?: string | null
+          transaction_amount?: number | null
+          net_received_amount?: number | null
+          total_paid_amount?: number | null
+          installments?: number | null
+          installment_amount?: number | null
+          date_approved?: string | null
+          money_release_date?: string | null
+          money_release_status?: 'pending' | 'released' | 'blocked' | null
+          payer_email?: string | null
+          payer_document?: string | null
+          payer_name?: string | null
+          qr_code?: string | null
+          ticket_url?: string | null
+          live_mode?: boolean | null
         }
         Relationships: []
       }

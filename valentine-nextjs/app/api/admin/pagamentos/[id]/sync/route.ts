@@ -5,10 +5,15 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { getPayment } from '@/lib/pagamento/mercadoPagoClient'
 import { env } from '@/lib/env'
+import { z } from 'zod'
+
+const paramsSchema = z.object({
+  id: z.string().uuid(),
+})
 
 export const POST = withApi('admin.pagamentos.sync', async (req, { params, log }) => {
   const admin = await requireAdmin()
-  const pagamentoId = params?.id as string
+  const { id: pagamentoId } = paramsSchema.parse(params)
 
   const db = supabaseAdmin()
 
@@ -68,7 +73,7 @@ export const POST = withApi('admin.pagamentos.sync', async (req, { params, log }
 
   const { error: updateError } = await db
     .from('pagamentos_presentes')
-    .update(updates)
+    .update(updates as any)
     .eq('id', pagamentoId)
 
   if (updateError) throw updateError

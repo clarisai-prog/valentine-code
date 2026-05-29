@@ -3,10 +3,15 @@ import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
+import { z } from 'zod'
+
+const paramsSchema = z.object({
+  id: z.string().uuid(),
+})
 
 export const POST = withApi('admin.pagamentos.reativar', async (req, { params, log }) => {
   const admin = await requireAdmin()
-  const pagamentoId = params?.id as string
+  const { id: pagamentoId } = paramsSchema.parse(params)
 
   const db = supabaseAdmin()
 
