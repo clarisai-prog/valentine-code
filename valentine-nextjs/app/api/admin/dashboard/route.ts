@@ -31,6 +31,13 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
       .order('created_at', { ascending: true }),
   ])
 
+  if (usersRes.error) throw usersRes.error
+  if (presentesRes.error) throw presentesRes.error
+  if (activePresentesRes.error) throw activePresentesRes.error
+  if (inactivePresentesRes.error) throw inactivePresentesRes.error
+  if (propostasRes.error) throw propostasRes.error
+  if (recentRes.error) throw recentRes.error
+
   // últimos 10 presentes para tabela rápida
   const { data: latestPresentes } = await db
     .from('presentes')

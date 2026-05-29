@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendE6AvisoExpiracao } from '@/lib/email/email'
-import { PLANO_PRECOS } from '@/lib/presente/presenteRepository'
+import { PLANO_PRECOS } from '@/lib/repositories/presenteRepository'
 import { logger } from '@/lib/logger'
 import { requireCronAuth } from '@/lib/cronAuth'
 

@@ -33,6 +33,13 @@ export const DELETE = withApi('admin.users.delete', async (req, { params, log })
   const { error } = await db.from('profiles').delete().eq('id', id)
   if (error) throw error
 
+  // Também remove de auth.users (service role key necessário)
+  try {
+    await db.auth.admin.deleteUser(id)
+  } catch {
+    // Pode já ter sido removido; não falha a requisição
+  }
+
   await logAdminAction(admin.id, 'user_delete', 'profiles', id, { email: profile.email })
   log.info('admin.users.delete', { userId: id, adminId: admin.id, email: profile.email })
 

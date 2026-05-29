@@ -1,6 +1,6 @@
 'use client'
 
-import type { PresenteContext, TemplateCallbacks } from './context'
+import type { PresenteContext, TemplateCallbacks } from '../../../../../lib/presente/context'
 import TelaAbertura from './TelaAbertura'
 import TelaCarta from './TelaCarta'
 import TelaGaleria from './TelaGaleria'

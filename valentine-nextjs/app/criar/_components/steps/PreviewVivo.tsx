@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UNIVERSOS } from '@/lib/universos'
+import { UNIVERSOS } from '@/lib/universos/universos-dados'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
 
 interface Props {

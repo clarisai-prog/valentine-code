@@ -1,4 +1,4 @@
-import type { MomentoTipo } from '../presente/wizardData'
+import type { MomentoTipo } from '../presente/wizardtypes'
 
 type StepId =
   | 'inicio' | 'momento' | 'destino' | 'universo' | 'historia'

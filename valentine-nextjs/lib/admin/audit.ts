@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import type { Json } from '@/lib/db-types'
 
 export async function logAdminAction(
   adminId: string,
@@ -13,6 +14,6 @@ export async function logAdminAction(
     action,
     target_table: targetTable,
     target_id: targetId,
-    details: details ?? {},
+    details: (details ?? {}) as Json,
   })
 }

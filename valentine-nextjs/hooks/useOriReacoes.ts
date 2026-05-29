@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { getOriReacao } from '@/lib/ori/oriReacoes'
-import type { MomentoTipo } from '@/lib/presente/wizardData'
+import type { MomentoTipo } from '@/lib/presente/wizardtypes'
 
 type StepId =
   | 'inicio' | 'destino' | 'universo' | 'historia'

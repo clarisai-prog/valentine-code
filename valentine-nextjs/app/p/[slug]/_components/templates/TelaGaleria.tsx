@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import type { PresenteContext } from './context'
+import type { PresenteContext } from '../../../../../lib/presente/context'
 
 interface Props {
   ctx: PresenteContext

@@ -1,6 +1,6 @@
 'use client'
 
-import type { PresenteContext, TemplateCallbacks } from './templates/context'
+import type { PresenteContext, TemplateCallbacks } from '../../../../lib/presente/context'
 import MvpExperience from './templates/MvpExperience'
 
 interface Props {

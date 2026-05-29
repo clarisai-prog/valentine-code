@@ -1,6 +1,6 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { getPresenteByHash } from '@/lib/presente/presenteRepository'
+import { getPresenteByHash } from '@/lib/repositories/presenteRepository'
 import { AcceptanceSchema } from '@/lib/validations'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'

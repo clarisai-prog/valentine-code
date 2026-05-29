@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import type { PresenteContext } from './context'
+import type { PresenteContext } from '../../../../../lib/presente/context'
 import { getContadorTexto } from '@/lib/presente/contador'
 
 interface Props {

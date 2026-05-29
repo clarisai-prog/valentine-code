@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { PresenteContext } from './templates/context'
+import type { PresenteContext } from '../../../../lib/presente/context'
 import TemplateRouter from './templateRouter'
-import { UNIVERSOS } from '@/lib/universos'
+import { UNIVERSOS } from '@/lib/universos/universos-dados'
 
 interface Props {
   linkHash: string

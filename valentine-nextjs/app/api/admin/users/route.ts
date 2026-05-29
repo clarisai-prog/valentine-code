@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { errors } from '@/lib/errors'
 import { z } from 'zod'
 
 const searchSchema = z.object({
@@ -27,6 +28,14 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
   const db = supabaseAdmin()
   const offset = (params.page - 1) * params.limit
 
+  // Validar datas
+  if (params.dateFrom && isNaN(Date.parse(params.dateFrom))) {
+    throw errors.badRequest('dateFrom inválida')
+  }
+  if (params.dateTo && isNaN(Date.parse(params.dateTo))) {
+    throw errors.badRequest('dateTo inválida')
+  }
+
   // Base query
   let query = db
     .from('profiles')
@@ -42,8 +51,9 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
     query = query.or(`email.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%,telefone.ilike.%${safeQ}%`)
   }
 
-  // Ordenação
-  query = query.order(params.sortBy, { ascending: params.sortOrder === 'asc' })
+  // Ordenação — Supabase não ordena por coluna computada (revenue)
+  const dbSortBy = params.sortBy === 'revenue' ? 'created_at' : params.sortBy
+  query = query.order(dbSortBy, { ascending: params.sortOrder === 'asc' })
   query = query.range(offset, offset + params.limit - 1)
 
   const { data: profiles, count, error } = await query
@@ -99,6 +109,13 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
     revenue: revenueMap.get(u.id) ?? 0,
     plan: userPlanMap.get(u.id) ?? 'none',
   }))
+
+  // Reordenar por revenue quando solicitado (coluna computada)
+  if (params.sortBy === 'revenue') {
+    enriched.sort((a, b) =>
+      params.sortOrder === 'asc' ? a.revenue - b.revenue : b.revenue - a.revenue
+    )
+  }
 
   // Filtros pós-query (que dependem dos dados enriquecidos)
   if (params.status === 'active') {

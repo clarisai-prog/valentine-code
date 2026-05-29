@@ -9,7 +9,7 @@ import UserChatBubble from '@/app/criar/_components/UserChatBubble'
 import OriTypingIndicator from '@/app/criar/_components/OriTypingIndicator'
 import { useConversationFlow } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData, type UniversoId } from '@/app/criar/_hooks/useWizard'
-import { UNIVERSOS, UNIVERSO_IDS } from '@/lib/universos'
+import { UNIVERSOS, UNIVERSO_IDS } from '@/lib/universos/universos-dados'
 
 interface Props {
   data: WizardData

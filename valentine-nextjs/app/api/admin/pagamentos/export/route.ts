@@ -1,6 +1,7 @@
 import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { errors } from '@/lib/errors'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -30,6 +31,13 @@ export const GET = withApi('admin.pagamentos.export', async (req, { log }) => {
   const since = searchParams.get('since')
   const until = searchParams.get('until')
 
+  if (since && isNaN(Date.parse(since))) {
+    throw errors.badRequest('since inválido')
+  }
+  if (until && isNaN(Date.parse(until))) {
+    throw errors.badRequest('until inválido')
+  }
+
   // Pagamentos one-time (Mercado Pago)
   let pagQuery = db
     .from('pagamentos_presentes')
@@ -39,7 +47,8 @@ export const GET = withApi('admin.pagamentos.export', async (req, { log }) => {
   if (since) pagQuery = pagQuery.gte('created_at', since)
   if (until) pagQuery = pagQuery.lte('created_at', until)
 
-  const { data: pagamentos } = await pagQuery
+  const { data: pagamentos, error: pagError } = await pagQuery
+  if (pagError) throw pagError
 
   const presenteIds = [...new Set((pagamentos ?? []).map((p) => p.presente_id))]
   const presentesRes = presenteIds.length > 0

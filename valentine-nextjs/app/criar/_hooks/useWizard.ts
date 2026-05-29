@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, type WizardData } from '@/lib/presente/wizardData'
+import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, type WizardData } from '@/lib/presente/wizardtypes'
 
-export type { WizardData, UniversoId, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData, PlaylistConfig, MarcoLinha } from '@/lib/presente/wizardData'
-export { DEFAULT_WIZARD } from '@/lib/presente/wizardData'
+export type { WizardData, UniversoId, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData, PlaylistConfig, MarcoLinha } from '@/lib/presente/wizardtypes'
+export { DEFAULT_WIZARD } from '@/lib/presente/wizardtypes'
 
 export const TOTAL_STEPS = 6 // steps 0–6 (7 telas; checkout em /checkout separado)
 

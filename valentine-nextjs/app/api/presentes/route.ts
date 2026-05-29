@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
-import { createPresente, getPresentesByUsuario } from '@/lib/presente/presenteRepository'
+import { createPresente, getPresentesByUsuario } from '@/lib/repositories/presenteRepository'
 import { presenteCreateSchema } from '@/lib/validations'
 
 export const POST = withApi('presentes:create', async (req: NextRequest) => {

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { getPresenteById } from '@/lib/presente/presenteRepository'
+import { getPresenteById } from '@/lib/repositories/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { PLANO_LIMITE_FOTOS } from '@/lib/presente/presenteConfig'

@@ -1,8 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import type { PresenteContext } from './context'
-import { UNIVERSOS } from '@/lib/universos'
+import type { PresenteContext } from '../../../../../lib/presente/context'
+import { UNIVERSOS } from '@/lib/universos/universos-dados'
 
 interface Props {
   ctx: PresenteContext

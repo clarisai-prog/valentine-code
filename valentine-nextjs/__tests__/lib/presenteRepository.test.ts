@@ -3,7 +3,7 @@ import {
   gerarCodigoProtecao,
   gerarLinkHash,
   calcularExpiracao,
-} from '@/lib/presente/presenteRepository'
+} from '@/lib/repositories/presenteRepository'
 
 describe('presenteRepository helpers', () => {
   it('gera código de proteção com 8 caracteres alfanuméricos (base32-safe)', () => {

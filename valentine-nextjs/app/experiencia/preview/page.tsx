@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { mockExperiencia } from '@/lib/presente/mock'
 import ExperienciaPreviewClient from './ExperienciaPreviewClient'
 import type { ExperienciaData } from '@/lib/presente/types'
-import type { PresenteContext } from '@/app/p/[slug]/_components/templates/context'
+import type { PresenteContext } from '@/lib/presente/context'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { calcularSigno, type InfoSigno } from '@/lib/universos/astrologia'
+import { calcularSigno, type InfoSigno } from '@/lib/astrologia/calcularSigno'
 
 export function useAstrologia(nascDiaMes: string): InfoSigno | null {
   return useMemo(() => {
