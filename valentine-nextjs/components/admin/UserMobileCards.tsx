@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
 import UserAvatar from './ui/UserAvatar'

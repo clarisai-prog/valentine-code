@@ -121,7 +121,14 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
           <AdminButton href={`/admin/pagamentos?q=${id}`} variant="secondary" size="sm">
             <CreditCard size={12} className="mr-1" /> Pagamentos
           </AdminButton>
-          <UserDetalheActions userId={id} email={profile.email} isBanned={!!metadata.is_banned} />
+          <UserDetalheActions
+            userId={id}
+            email={profile.email}
+            isBanned={!!metadata.is_banned}
+            fullName={profile.full_name}
+            telefone={profile.telefone}
+            role={profile.role}
+          />
         </div>
       </div>
 

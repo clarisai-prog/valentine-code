@@ -10,13 +10,14 @@ import {
   AdminTableRow,
   AdminTableCell,
   AdminTableHeaderCell,
-  AdminTableEmpty,
 } from './ui/AdminTable'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
 import AdminConfirmModal from './AdminConfirmModal'
 import UserMobileCards from './UserMobileCards'
 import UserEmptyState from './UserEmptyState'
+import UserEditModal from './UserEditModal'
+import UserEmailModal from './UserEmailModal'
 import UserAvatar from './ui/UserAvatar'
 import {
   Mail,
@@ -32,6 +33,10 @@ import {
   Unlock,
   Trash2,
   BadgeCheck,
+  Pencil,
+  KeyRound,
+  Send,
+  UserCog,
 } from 'lucide-react'
 
 interface User {
@@ -70,7 +75,7 @@ interface Props {
 }
 
 interface ConfirmAction {
-  type: 'block' | 'unblock' | 'delete'
+  type: 'block' | 'unblock' | 'delete' | 'reset' | 'impersonate'
   userId: string
   email: string
 }
@@ -120,15 +125,15 @@ function LastLogin({ lastSignInAt }: { lastSignInAt: string | null }) {
 }
 
 function ActionsDropdown({
-  userId,
-  email,
-  isBanned,
-  onAction,
+  user,
+  onConfirm,
+  onEdit,
+  onEmail,
 }: {
-  userId: string
-  email: string
-  isBanned?: boolean
-  onAction: (action: ConfirmAction | null) => void
+  user: User
+  onConfirm: (action: ConfirmAction) => void
+  onEdit: (user: User) => void
+  onEmail: (user: User) => void
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -143,9 +148,12 @@ function ActionsDropdown({
     }
   }, [open])
 
-  const handle = (type: ConfirmAction['type']) => {
+  const itemClass =
+    'w-full flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors'
+
+  const confirm = (type: ConfirmAction['type']) => {
     setOpen(false)
-    onAction({ type, userId, email })
+    onConfirm({ type, userId: user.id, email: user.email })
   }
 
   return (
@@ -160,38 +168,41 @@ function ActionsDropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 w-52 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg z-20 py-1">
-            <Link
-              href={`/admin/usuarios/${userId}`}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
-              onClick={() => setOpen(false)}
-            >
+          <div className="absolute right-0 top-full mt-1 w-56 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg z-20 py-1">
+            <Link href={`/admin/usuarios/${user.id}`} className={itemClass} onClick={() => setOpen(false)}>
               <Eye size={14} /> Ver perfil
             </Link>
-            <Link
-              href={`/admin/projetos?q=${userId}`}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
-              onClick={() => setOpen(false)}
-            >
+            <button type="button" onClick={() => { setOpen(false); onEdit(user) }} className={itemClass}>
+              <Pencil size={14} /> Editar
+            </button>
+            <Link href={`/admin/projetos?q=${user.id}`} className={itemClass} onClick={() => setOpen(false)}>
               <Gift size={14} /> Ver presentes
             </Link>
-            <Link
-              href={`/admin/pagamentos?q=${userId}`}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
-              onClick={() => setOpen(false)}
-            >
+            <Link href={`/admin/pagamentos?q=${user.id}`} className={itemClass} onClick={() => setOpen(false)}>
               <CreditCard size={14} /> Ver pagamentos
             </Link>
             <hr className="my-1 border-[var(--ori-border)]" />
+            <button type="button" onClick={() => { setOpen(false); onEmail(user) }} className={itemClass}>
+              <Send size={14} /> Enviar e-mail
+            </button>
+            <button type="button" onClick={() => confirm('reset')} className={itemClass}>
+              <KeyRound size={14} /> Resetar senha
+            </button>
+            <button type="button" onClick={() => confirm('impersonate')} className={itemClass}>
+              <UserCog size={14} /> Impersonar
+            </button>
+            <hr className="my-1 border-[var(--ori-border)]" />
             <button
-              onClick={() => handle(isBanned ? 'unblock' : 'block')}
-              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
+              type="button"
+              onClick={() => confirm(user.is_banned ? 'unblock' : 'block')}
+              className={itemClass}
             >
-              {isBanned ? <Unlock size={14} /> : <Lock size={14} />}
-              {isBanned ? 'Desbloquear' : 'Bloquear'}
+              {user.is_banned ? <Unlock size={14} /> : <Lock size={14} />}
+              {user.is_banned ? 'Desbloquear' : 'Bloquear'}
             </button>
             <button
-              onClick={() => handle('delete')}
+              type="button"
+              onClick={() => confirm('delete')}
               className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#C94A4A] hover:bg-[rgba(201,74,74,0.08)] transition-colors"
             >
               <Trash2 size={14} /> Deletar
@@ -250,6 +261,8 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
     [query, sortBy, sortOrder],
   )
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
+  const [editUser, setEditUser] = useState<User | null>(null)
+  const [emailUser, setEmailUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -259,16 +272,28 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
     setError(null)
 
     try {
-      const url = confirm.type === 'delete'
-        ? `/api/admin/users/${confirm.userId}`
-        : `/api/admin/users/${confirm.userId}/${confirm.type}`
-      const method = confirm.type === 'delete' ? 'DELETE' : 'POST'
+      const id = confirm.userId
+      const routes: Record<ConfirmAction['type'], { url: string; method: string }> = {
+        block: { url: `/api/admin/users/${id}/block`, method: 'POST' },
+        unblock: { url: `/api/admin/users/${id}/unblock`, method: 'POST' },
+        delete: { url: `/api/admin/users/${id}`, method: 'DELETE' },
+        reset: { url: `/api/admin/users/${id}/reset-password`, method: 'POST' },
+        impersonate: { url: `/api/admin/users/${id}/impersonate`, method: 'POST' },
+      }
+      const { url, method } = routes[confirm.type]
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Erro')
+
+      // Impersonate (Opção A): redireciona com o token gerado. A troca de sessão
+      // REAL (navegar como o usuário) é follow-up — ver nota em impersonate/route.ts.
+      if (confirm.type === 'impersonate' && json.token) {
+        window.location.href = `/dashboard?impersonate_token=${json.token}`
+        return
+      }
 
       setConfirm(null)
       router.refresh()
@@ -298,6 +323,18 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
           description: `ATENÇÃO: O usuário ${confirm.email} será permanentemente removido, junto com seus presentes e pagamentos.`,
           confirmLabel: 'Deletar permanentemente',
           variant: 'danger' as const,
+        },
+        reset: {
+          title: 'Resetar senha',
+          description: `Será enviado um e-mail de redefinição de senha para ${confirm.email}.`,
+          confirmLabel: 'Enviar e-mail',
+          variant: 'info' as const,
+        },
+        impersonate: {
+          title: 'Impersonar usuário',
+          description: `Você gerará um acesso temporário como ${confirm.email}. A ação fica registrada no audit trail.`,
+          confirmLabel: 'Entrar como usuário',
+          variant: 'warning' as const,
         },
       }[confirm.type]
     : null
@@ -393,10 +430,10 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
                     <ArrowRight size={14} />
                   </AdminButton>
                   <ActionsDropdown
-                    userId={u.id}
-                    email={u.email}
-                    isBanned={u.is_banned}
-                    onAction={setConfirm}
+                    user={u}
+                    onConfirm={setConfirm}
+                    onEdit={setEditUser}
+                    onEmail={setEmailUser}
                   />
                 </div>
               </AdminTableCell>
@@ -418,6 +455,17 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
           error={error}
         />
       )}
+
+      <UserEditModal
+        user={editUser}
+        onClose={() => setEditUser(null)}
+        onSaved={() => router.refresh()}
+      />
+      <UserEmailModal
+        target={emailUser}
+        onClose={() => setEmailUser(null)}
+        onSent={() => {}}
+      />
     </>
   )
 }
