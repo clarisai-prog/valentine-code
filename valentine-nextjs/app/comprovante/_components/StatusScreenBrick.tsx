@@ -17,11 +17,27 @@ export default function StatusScreenBrick({ paymentId, publicKey }: Props) {
 
   if (!publicKey || !paymentId) return null
 
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://app.espacoamori.com'
+
   return (
     <div className="w-full">
       <StatusScreen
         initialization={{
           paymentId,
+        }}
+        customization={{
+          visual: {
+            showExternalReference: true,
+            texts: {
+              ctaReturnLabel: 'Voltar ao Espaço AmOri',
+              ctaGeneralErrorLabel: 'Tentar novamente',
+              ctaCardErrorLabel: 'Revisar dados do cartão',
+            },
+          },
+          backUrls: {
+            return: `${baseUrl}/dashboard`,
+            error: `${baseUrl}/checkout`,
+          },
         }}
         locale="pt-BR"
         onReady={() => {

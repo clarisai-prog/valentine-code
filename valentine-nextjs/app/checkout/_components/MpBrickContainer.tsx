@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback, type ComponentProps } from 'react'
-import { CardPayment } from '@mercadopago/sdk-react'
+import { CardPayment, useCardPaymentBrick } from '@mercadopago/sdk-react'
 
 type CardPaymentOnSubmit = NonNullable<ComponentProps<typeof CardPayment>['onSubmit']>
 type CardPaymentFormData = Parameters<CardPaymentOnSubmit>[0]
@@ -14,6 +14,9 @@ interface CardData {
   payerEmail?: string
   payerIdentificationType?: string
   payerIdentificationNumber?: string
+  bin?: string
+  lastFourDigits?: string
+  cardholderName?: string
 }
 
 export interface MpBrickApi {
@@ -34,11 +37,23 @@ export default function MpBrickContainer({ apiRef }: Props) {
   const [payerEmail, setPayerEmail] = useState('')
   const onSubmitRef = useRef<((data: CardData) => Promise<void>) | null>(null)
   const onErrorRef = useRef<((err: Error) => void) | null>(null)
+  const { update } = useCardPaymentBrick()
 
   // Expõe API para o pai via ref
   useEffect(() => {
     const api: MpBrickApi = {
-      setAmount: (a) => setAmount(a),
+      setAmount: (a) => {
+        setAmount(a)
+        // Se o brick já estiver inicializado, atualiza sem remount
+        // Se ainda não estiver, o state inicializa na primeira render
+        if (a > 0) {
+          try {
+            update({ amount: a })
+          } catch {
+            // Se update falhar (brick não pronto), o state já cobre na próxima render
+          }
+        }
+      },
       setVisible: (v) => setVisible(v),
       setPayerEmail: (e) => setPayerEmail(e),
       setOnSubmit: (fn) => { onSubmitRef.current = fn },
@@ -52,9 +67,9 @@ export default function MpBrickContainer({ apiRef }: Props) {
         (apiRef as React.MutableRefObject<MpBrickApi | null>).current = null
       }
     }
-  }, [apiRef])
+  }, [apiRef, update])
 
-  const handleSubmit = useCallback(async (formData: CardPaymentFormData) => {
+  const handleSubmit = useCallback(async (formData: CardPaymentFormData, additionalData?: unknown) => {
     const data = formData as unknown as Record<string, unknown>
     const token = data?.token
     if (!token) {
@@ -63,6 +78,7 @@ export default function MpBrickContainer({ apiRef }: Props) {
     }
     const payer = data.payer as Record<string, unknown> | undefined
     const identification = payer?.identification as Record<string, unknown> | undefined
+    const extra = (additionalData as Record<string, string> | undefined) || {}
     await onSubmitRef.current?.({
       token: token as string,
       brand: data.payment_method_id as string | undefined,
@@ -71,12 +87,20 @@ export default function MpBrickContainer({ apiRef }: Props) {
       payerEmail: payer?.email as string | undefined,
       payerIdentificationType: identification?.type as string | undefined,
       payerIdentificationNumber: identification?.number as string | undefined,
+      bin: extra.bin,
+      lastFourDigits: extra.lastFourDigits,
+      cardholderName: extra.cardholderName,
     })
   }, [])
 
   const handleError = useCallback((err: unknown) => {
     const message = err instanceof Error ? err.message : (err as { message?: string })?.message ?? 'Erro no formulário de cartão'
     onErrorRef.current?.(new Error(message))
+  }, [])
+
+  const handleBinChange = useCallback((bin: string) => {
+    // Útil para antifraude: logar BIN em tempo real ou validar bandeira
+    console.log('[CardPayment] BIN:', bin)
   }, [])
 
   return (
@@ -130,10 +154,10 @@ export default function MpBrickContainer({ apiRef }: Props) {
         <div>
           {amount > 0 && (
             <CardPayment
-              key={amount}
               initialization={{ amount, payer: { email: payerEmail || 'comprador@espacoamori.com' } }}
               customization={{
                 visual: {
+                  hideFormTitle: true,
                   style: {
                     theme: 'flat',
                     customVariables: {
@@ -188,6 +212,9 @@ export default function MpBrickContainer({ apiRef }: Props) {
                 paymentMethods: {
                   maxInstallments: 12,
                   minInstallments: 1,
+                  types: {
+                    excluded: ['prepaid_card'],
+                  },
                 },
               }}
               onReady={() => {
@@ -195,6 +222,7 @@ export default function MpBrickContainer({ apiRef }: Props) {
               }}
               onSubmit={handleSubmit}
               onError={handleError}
+              onBinChange={handleBinChange}
             />
           )}
         </div>

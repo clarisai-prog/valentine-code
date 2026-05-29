@@ -31,6 +31,9 @@ const CheckoutBodySchema = z.object({
     type: z.string(),
     number: z.string(),
   }).optional(),
+  cardBin: z.string().optional(),
+  cardLastFour: z.string().optional(),
+  cardholderName: z.string().optional(),
 })
 
 export const POST = withApi('mercadopago.checkout.create', async (req, { log }) => {

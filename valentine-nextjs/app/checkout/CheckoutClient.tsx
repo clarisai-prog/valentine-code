@@ -194,6 +194,9 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
     payerEmail?: string
     payerIdentificationType?: string
     payerIdentificationNumber?: string
+    bin?: string
+    lastFourDigits?: string
+    cardholderName?: string
   }) {
     if (!customerEmail.trim()) {
       setError('E-mail é obrigatório')
@@ -225,6 +228,9 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           ...(cardData?.payerIdentificationType && cardData?.payerIdentificationNumber
             ? { payerIdentification: { type: cardData.payerIdentificationType, number: cardData.payerIdentificationNumber } }
             : {}),
+          ...(cardData?.bin ? { cardBin: cardData.bin } : {}),
+          ...(cardData?.lastFourDigits ? { cardLastFour: cardData.lastFourDigits } : {}),
+          ...(cardData?.cardholderName ? { cardholderName: cardData.cardholderName } : {}),
         }),
       })
       const json = await res.json()
