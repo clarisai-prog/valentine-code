@@ -120,16 +120,18 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
           <p className="text-[var(--color-text-muted)] text-sm flex items-center gap-2 flex-wrap">
             <span className="capitalize">{universo}</span>
             <span>·</span>
-            <span className="font-mono text-xs">{presente.link_hash}</span>
-            <AdminButton
-              href={`/p/${presente.link_hash}`}
-              variant="ghost"
-              size="sm"
-              className="inline-flex"
-            >
-              <ExternalLink size={12} className="mr-1" />
-              Ver presente
-            </AdminButton>
+            <span className="font-mono text-xs">{presente.link_hash ?? 'sem link'}</span>
+            {presente.link_hash && (
+              <AdminButton
+                href={`/p/${presente.link_hash}`}
+                variant="ghost"
+                size="sm"
+                className="inline-flex"
+              >
+                <ExternalLink size={12} className="mr-1" />
+                Ver presente
+              </AdminButton>
+            )}
           </p>
         </div>
         <AdminProjectActions

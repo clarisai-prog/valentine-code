@@ -45,10 +45,12 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const db = supabaseAdmin()
 
   // ── Query base ───────────────────────────────────────────────
+  const dbSortBy = sortBy === 'revenue' ? 'created_at' : sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name'
+
   let query = db
     .from('profiles')
     .select('id, email, full_name, telefone, role, metadata, nasc_dia_mes, created_at, updated_at', { count: 'exact' })
-    .order(sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name', { ascending: sortOrder === 'asc' })
+    .order(dbSortBy, { ascending: sortOrder === 'asc' })
     .range(offset, offset + limit - 1)
 
   if (role) query = query.eq('role', role as 'user' | 'admin')
@@ -129,6 +131,13 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   if (plan && plan !== 'none') {
     enrichedUsers = enrichedUsers.filter((u) => u.plan === plan)
+  }
+
+  // Reordenar por revenue em memória quando necessário
+  if (sortBy === 'revenue') {
+    enrichedUsers.sort((a, b) =>
+      sortOrder === 'asc' ? a.revenue - b.revenue : b.revenue - a.revenue
+    )
   }
 
   const total = count ?? 0
