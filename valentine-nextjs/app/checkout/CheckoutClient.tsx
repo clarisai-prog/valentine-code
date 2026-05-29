@@ -9,6 +9,7 @@ import { initMercadoPago } from '@mercadopago/sdk-react'
 import type { MpBrickApi } from './_components/MpBrickContainer'
 import CheckoutTrustFooter from '@/components/checkout/CheckoutTrustFooter'
 import { getRejectionMessage } from '@/lib/pagamento/mpRejectionMessages'
+import CheckoutStatusScreen from './_components/CheckoutStatusScreen'
 
 const MpBrickContainer = dynamic(() => import('./_components/MpBrickContainer'), {
   ssr: false,
@@ -51,6 +52,10 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   const [customerEmail, setCustomerEmail] = useState('')
   const [orderData, setOrderData] = useState<OrderData | null>(null)
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
+  const [threeDsInfo, setThreeDsInfo] = useState<{
+    externalResourceURL: string
+    creq: string
+  } | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [deviceSessionId, setDeviceSessionId] = useState<string | null>(null)
   const orderDataRef = useRef<OrderData | null>(null)
@@ -278,7 +283,12 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         brickApiRef.current?.setVisible(false)
       }
 
-      if (json.challengeUrl && json.status === 'action_required') {
+      if (json.threeDsInfo?.externalResourceURL && json.threeDsInfo?.creq) {
+        setThreeDsInfo({
+          externalResourceURL: json.threeDsInfo.externalResourceURL,
+          creq: json.threeDsInfo.creq,
+        })
+      } else if (json.challengeUrl && json.status === 'action_required') {
         setChallengeUrl(json.challengeUrl)
       }
       // Redirect ao aprovar é responsabilidade exclusiva do polling — evita double-push
@@ -582,8 +592,25 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
             </div>
           )}
 
-          {/* 3DS */}
-          {challengeUrl && (
+          {/* 3DS — Status Screen Brick nativo quando possível */}
+          {threeDsInfo && orderData?.paymentId && (
+            <div className="space-y-3">
+              <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+                Autenticação segura do banco
+              </p>
+              <CheckoutStatusScreen
+                paymentId={orderData.paymentId}
+                publicKey={process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY || ''}
+                threeDsInfo={threeDsInfo}
+              />
+              <p className="text-xs text-center" style={{ color: 'var(--wiz-muted)' }}>
+                Complete a verificação acima. Após concluir, seu pagamento será processado.
+              </p>
+            </div>
+          )}
+
+          {/* 3DS — Fallback iframe para challenge legado */}
+          {challengeUrl && !threeDsInfo && (
             <div className="space-y-3">
               <p className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
                 Autenticação segura do banco

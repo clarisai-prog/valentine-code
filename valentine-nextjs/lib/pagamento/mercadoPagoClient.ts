@@ -141,6 +141,10 @@ export async function createPayment(params: {
   transaction_details?: {
     external_resource_url?: string
   }
+  three_ds_info?: {
+    external_resource_url?: string
+    creq?: string
+  }
 }> {
   const tokenCheck = validateAccessToken(params.accessToken)
   if (!tokenCheck.valid) {
@@ -156,6 +160,7 @@ export async function createPayment(params: {
       ...(params.payerCpf ? { identification: { type: 'CPF', number: params.payerCpf } } : {}),
     },
     external_reference: params.externalReference,
+    three_d_secure_mode: 'optional',
     ...(params.description ? { description: params.description } : {}),
     ...(params.additionalInfo ? { additional_info: params.additionalInfo } : {}),
     ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),

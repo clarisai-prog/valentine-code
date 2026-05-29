@@ -184,7 +184,13 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     const qrCodeBase64 = pixData?.qr_code_base64 ?? null
     const ticketUrl = pixData?.ticket_url ?? null
 
-    // Extrair challenge URL para 3DS (cartão)
+    // Extrair dados 3DS (challenge do banco)
+    const threeDsInfo = mpPayment.three_ds_info
+      ? {
+          externalResourceURL: mpPayment.three_ds_info.external_resource_url,
+          creq: mpPayment.three_ds_info.creq,
+        }
+      : null
     const challengeUrl = mpPayment.transaction_details?.external_resource_url ?? null
 
     log.info('mercadopago.payment.created', { paymentId: mpPayment.id, status: mpPayment.status, presenteId: presente.id })
@@ -198,6 +204,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       qrCodeBase64,
       ticketUrl,
       challengeUrl,
+      threeDsInfo,
       total,
       desconto,
       metodo: body.metodo,
