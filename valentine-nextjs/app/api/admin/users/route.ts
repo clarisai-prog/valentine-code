@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getAuthMeta } from '@/lib/admin/authMeta'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { errors } from '@/lib/errors'
 import { z } from 'zod'
@@ -11,8 +12,8 @@ const searchSchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(25),
   q: z.string().max(200).optional(),
   role: z.enum(['user', 'admin']).optional(),
-  status: z.enum(['active', 'inactive']).optional(),
-  hasGift: z.enum(['yes', 'no']).optional(),
+  status: z.enum(['active', 'inactive', 'banned', 'email_pending']).optional(),
+  hasGift: z.enum(['yes', 'no', 'draft']).optional(),
   plan: z.enum(['essencial', 'universo', 'amor_eterno', 'none']).optional(),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),
@@ -65,6 +66,9 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
   // Enriquecer com dados agregados
   const userIds = (profiles ?? []).map((p) => p.id)
 
+  // Metadados de auth (último login + email confirmado) em paralelo
+  const authMetaPromise = getAuthMeta(userIds)
+
   const presentesRes = userIds.length > 0
     ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', userIds)
     : { data: [] }
@@ -104,13 +108,22 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
     }
   }
 
-  let enriched = (profiles ?? []).map((u) => ({
-    ...u,
-    presentes_count: presentesCountMap.get(u.id) ?? 0,
-    presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
-    revenue: revenueMap.get(u.id) ?? 0,
-    plan: userPlanMap.get(u.id) ?? 'none',
-  }))
+  const authMeta = await authMetaPromise
+
+  let enriched = (profiles ?? []).map((u) => {
+    const metadata = (u.metadata as Record<string, unknown> | null) ?? {}
+    const meta = authMeta.get(u.id)
+    return {
+      ...u,
+      presentes_count: presentesCountMap.get(u.id) ?? 0,
+      presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
+      revenue: revenueMap.get(u.id) ?? 0,
+      plan: userPlanMap.get(u.id) ?? 'none',
+      is_banned: !!metadata.is_banned,
+      email_confirmed: !!meta?.emailConfirmedAt,
+      last_sign_in_at: meta?.lastSignInAt ?? null,
+    }
+  })
 
   // Reordenar por revenue quando solicitado (coluna computada)
   if (params.sortBy === 'revenue') {
@@ -120,16 +133,25 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
   }
 
   // Filtros pós-query (que dependem dos dados enriquecidos)
+  const daysSince = (iso: string | null) =>
+    iso ? (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24) : Infinity
+
   if (params.status === 'active') {
-    enriched = enriched.filter((u) => u.updated_at && (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) <= 30)
+    enriched = enriched.filter((u) => !u.is_banned && daysSince(u.last_sign_in_at) <= 30)
   } else if (params.status === 'inactive') {
-    enriched = enriched.filter((u) => !u.updated_at || (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) > 30)
+    enriched = enriched.filter((u) => !u.is_banned && daysSince(u.last_sign_in_at) > 30)
+  } else if (params.status === 'banned') {
+    enriched = enriched.filter((u) => u.is_banned)
+  } else if (params.status === 'email_pending') {
+    enriched = enriched.filter((u) => !u.email_confirmed)
   }
 
   if (params.hasGift === 'yes') {
     enriched = enriched.filter((u) => u.presentes_count > 0)
   } else if (params.hasGift === 'no') {
     enriched = enriched.filter((u) => u.presentes_count === 0)
+  } else if (params.hasGift === 'draft') {
+    enriched = enriched.filter((u) => u.presentes_count > 0 && u.presentes_paid_count === 0)
   }
 
   if (params.plan && params.plan !== 'none') {

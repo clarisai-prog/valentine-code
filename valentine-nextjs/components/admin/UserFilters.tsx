@@ -44,6 +44,8 @@ export default function UserFilters({ q, role, status, hasGift, plan, dateFrom, 
         <option value="">Todos os status</option>
         <option value="active">Ativo (30 dias)</option>
         <option value="inactive">Inativo</option>
+        <option value="banned">Bloqueado</option>
+        <option value="email_pending">Email pendente</option>
       </select>
       <select
         name="hasGift"
@@ -53,6 +55,7 @@ export default function UserFilters({ q, role, status, hasGift, plan, dateFrom, 
         <option value="">Todos os presentes</option>
         <option value="yes">Com presente</option>
         <option value="no">Sem presente</option>
+        <option value="draft">Rascunho (não pago)</option>
       </select>
       <select
         name="plan"

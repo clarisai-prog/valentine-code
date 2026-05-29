@@ -31,6 +31,7 @@ import {
   Lock,
   Unlock,
   Trash2,
+  BadgeCheck,
 } from 'lucide-react'
 
 interface User {
@@ -48,6 +49,8 @@ interface User {
   revenue: number
   plan: string
   is_banned?: boolean
+  email_confirmed: boolean
+  last_sign_in_at: string | null
 }
 
 interface Props {
@@ -81,17 +84,26 @@ function RoleBadge({ role }: { role: string }) {
   return <AdminBadge variant={variants[role] ?? 'secondary'}>{role}</AdminBadge>
 }
 
-function StatusBadge({ updatedAt, isBanned }: { updatedAt: string | null; isBanned?: boolean }) {
+function StatusBadge({
+  lastSignInAt,
+  isBanned,
+  emailConfirmed,
+}: {
+  lastSignInAt: string | null
+  isBanned?: boolean
+  emailConfirmed?: boolean
+}) {
   if (isBanned) return <AdminBadge variant="failed">Bloqueado</AdminBadge>
-  if (!updatedAt) return <AdminBadge variant="inactive">Inativo</AdminBadge>
-  const daysSinceUpdate = (Date.now() - new Date(updatedAt).getTime()) / (1000 * 60 * 60 * 24)
-  if (daysSinceUpdate <= 30) return <AdminBadge variant="active">Ativo</AdminBadge>
+  if (emailConfirmed === false) return <AdminBadge variant="warning">Email pendente</AdminBadge>
+  if (!lastSignInAt) return <AdminBadge variant="inactive">Inativo</AdminBadge>
+  const daysSinceLogin = (Date.now() - new Date(lastSignInAt).getTime()) / (1000 * 60 * 60 * 24)
+  if (daysSinceLogin <= 30) return <AdminBadge variant="active">Ativo</AdminBadge>
   return <AdminBadge variant="inactive">Inativo</AdminBadge>
 }
 
-function LastLogin({ updatedAt }: { updatedAt: string | null }) {
-  if (!updatedAt) return <span className="text-[var(--color-text-muted)] text-xs">nunca</span>
-  const date = new Date(updatedAt)
+function LastLogin({ lastSignInAt }: { lastSignInAt: string | null }) {
+  if (!lastSignInAt) return <span className="text-[var(--color-text-muted)] text-xs">nunca</span>
+  const date = new Date(lastSignInAt)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffHours = diffMs / (1000 * 60 * 60)
@@ -320,6 +332,13 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
                     <div className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs">
                       <Mail size={11} />
                       <span className="truncate max-w-[180px]">{u.email}</span>
+                      {u.email_confirmed && (
+                        <BadgeCheck
+                          size={12}
+                          className="text-[#2A8B7A] shrink-0"
+                          aria-label="Email verificado"
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -340,6 +359,7 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
               <AdminTableCell>
                 <Link
                   href={`/admin/projetos?q=${u.id}`}
+                  title={`${u.presentes_count} criados / ${u.presentes_paid_count} pagos / ${u.presentes_count - u.presentes_paid_count} rascunhos`}
                   className="text-[var(--color-text-variant)] text-sm hover:text-[var(--ori-rose-primary)] transition-colors"
                 >
                   {u.presentes_count} <span className="text-[var(--color-text-muted)] text-xs">({u.presentes_paid_count} ativos)</span>
@@ -355,10 +375,14 @@ export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
                 )}
               </AdminTableCell>
               <AdminTableCell>
-                <StatusBadge updatedAt={u.updated_at} isBanned={u.is_banned} />
+                <StatusBadge
+                  lastSignInAt={u.last_sign_in_at}
+                  isBanned={u.is_banned}
+                  emailConfirmed={u.email_confirmed}
+                />
               </AdminTableCell>
               <AdminTableCell>
-                <LastLogin updatedAt={u.updated_at} />
+                <LastLogin lastSignInAt={u.last_sign_in_at} />
               </AdminTableCell>
               <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
                 {new Date(u.created_at).toLocaleDateString('pt-BR')}

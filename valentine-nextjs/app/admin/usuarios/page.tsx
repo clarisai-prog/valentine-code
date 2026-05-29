@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getAuthMeta } from '@/lib/admin/authMeta'
 import UserStatsCards from '@/components/admin/UserStatsCards'
 import UserTable from '@/components/admin/UserTable'
 import UserFilters from '@/components/admin/UserFilters'
@@ -47,18 +48,27 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const todayIso = today.toISOString()
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-  const sevenDaysAgoIso = sevenDaysAgo.toISOString()
+  const yesterday = new Date(today)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const yesterdayIso = yesterday.toISOString()
+  const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  const fourteenDaysAgoIso = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
 
   const [
     totalUsersRes,
     newTodayRes,
+    newYesterdayRes,
+    newThisWeekRes,
     active7dRes,
+    activePrev7dRes,
     revenueRes,
   ] = await Promise.all([
     db.from('profiles').select('*', { count: 'exact', head: true }),
     db.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', todayIso),
+    db.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', yesterdayIso).lt('created_at', todayIso),
+    db.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', sevenDaysAgoIso),
     db.from('profiles').select('*', { count: 'exact', head: true }).gte('updated_at', sevenDaysAgoIso),
+    db.from('profiles').select('*', { count: 'exact', head: true }).gte('updated_at', fourteenDaysAgoIso).lt('updated_at', sevenDaysAgoIso),
     db
       .from('pagamentos_presentes')
       .select('valor')
@@ -68,7 +78,10 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   const totalUsers = totalUsersRes.count ?? 0
   const newToday = newTodayRes.count ?? 0
+  const newYesterday = newYesterdayRes.count ?? 0
+  const newThisWeek = newThisWeekRes.count ?? 0
   const active7d = active7dRes.count ?? 0
+  const activePrev7d = activePrev7dRes.count ?? 0
   const totalRevenue = (revenueRes.data ?? []).reduce((s, p) => s + (Number(p.valor) || 0), 0)
 
   // Usuários pagantes: distinct usuario_id via presentes → pagamentos
@@ -94,6 +107,9 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     active7d,
     payingUsers,
     totalRevenue,
+    newThisWeek,
+    newTodayDelta: newToday - newYesterday,
+    active7dDelta: active7d - activePrev7d,
   }
 
   // ── Query base ───────────────────────────────────────────────
@@ -122,6 +138,9 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   // ── Enriquecer com dados agregados ───────────────────────────
   const userIds = (profiles ?? []).map((p) => p.id)
+
+  // Metadados de auth (último login + email confirmado) em paralelo com o resto
+  const authMetaPromise = getAuthMeta(userIds)
 
   const presentesRes = userIds.length > 0
     ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', userIds)
@@ -160,8 +179,11 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     }
   }
 
+  const authMeta = await authMetaPromise
+
   let enrichedUsers = (profiles ?? []).map((u) => {
     const metadata = (u.metadata as Record<string, unknown> | null) ?? {}
+    const meta = authMeta.get(u.id)
     return {
       ...u,
       presentes_count: presentesCountMap.get(u.id) ?? 0,
@@ -169,20 +191,31 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
       revenue: revenueMap.get(u.id) ?? 0,
       plan: userPlanMap.get(u.id) ?? 'none',
       is_banned: !!metadata.is_banned,
+      email_confirmed: !!meta?.emailConfirmedAt,
+      last_sign_in_at: meta?.lastSignInAt ?? null,
     }
   })
 
   // Filtros pós-query
+  const daysSince = (iso: string | null) =>
+    iso ? (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24) : Infinity
+
   if (status === 'active') {
-    enrichedUsers = enrichedUsers.filter((u) => u.updated_at && (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) <= 30)
+    enrichedUsers = enrichedUsers.filter((u) => !u.is_banned && daysSince(u.last_sign_in_at) <= 30)
   } else if (status === 'inactive') {
-    enrichedUsers = enrichedUsers.filter((u) => !u.updated_at || (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) > 30)
+    enrichedUsers = enrichedUsers.filter((u) => !u.is_banned && daysSince(u.last_sign_in_at) > 30)
+  } else if (status === 'banned') {
+    enrichedUsers = enrichedUsers.filter((u) => u.is_banned)
+  } else if (status === 'email_pending') {
+    enrichedUsers = enrichedUsers.filter((u) => !u.email_confirmed)
   }
 
   if (hasGift === 'yes') {
     enrichedUsers = enrichedUsers.filter((u) => u.presentes_count > 0)
   } else if (hasGift === 'no') {
     enrichedUsers = enrichedUsers.filter((u) => u.presentes_count === 0)
+  } else if (hasGift === 'draft') {
+    enrichedUsers = enrichedUsers.filter((u) => u.presentes_count > 0 && u.presentes_paid_count === 0)
   }
 
   if (plan && plan !== 'none') {

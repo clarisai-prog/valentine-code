@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
 import UserAvatar from './ui/UserAvatar'
-import { Mail, Phone, Gift, CreditCard, ArrowRight, Lock } from 'lucide-react'
+import { Mail, Gift, ArrowRight, Lock, BadgeCheck } from 'lucide-react'
 
 interface User {
   id: string
@@ -18,12 +18,24 @@ interface User {
   presentes_paid_count: number
   revenue: number
   is_banned?: boolean
+  email_confirmed: boolean
+  last_sign_in_at: string | null
 }
 
 interface Props {
   users: User[]
 }
 
+function statusBadge(u: User) {
+  if (u.is_banned) return <AdminBadge variant="failed">Bloqueado</AdminBadge>
+  if (!u.email_confirmed) return <AdminBadge variant="warning">Email pendente</AdminBadge>
+  const days = u.last_sign_in_at
+    ? (Date.now() - new Date(u.last_sign_in_at).getTime()) / (1000 * 60 * 60 * 24)
+    : Infinity
+  return days <= 30
+    ? <AdminBadge variant="active">Ativo</AdminBadge>
+    : <AdminBadge variant="inactive">Inativo</AdminBadge>
+}
 
 export default function UserMobileCards({ users }: Props) {
   if (users.length === 0) return null
@@ -46,6 +58,9 @@ export default function UserMobileCards({ users }: Props) {
             <div className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs mb-2">
               <Mail size={10} />
               <span className="truncate">{u.email}</span>
+              {u.email_confirmed && (
+                <BadgeCheck size={11} className="text-[#2A8B7A] shrink-0" aria-label="Email verificado" />
+              )}
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--color-text-variant)]">
               <span className="flex items-center gap-1">
@@ -60,6 +75,7 @@ export default function UserMobileCards({ users }: Props) {
               <AdminBadge variant={u.role === 'admin' ? 'admin' : 'user'}>
                 {u.role}
               </AdminBadge>
+              {statusBadge(u)}
             </div>
           </div>
           <AdminButton href={`/admin/usuarios/${u.id}`} variant="ghost" size="sm" className="shrink-0">
