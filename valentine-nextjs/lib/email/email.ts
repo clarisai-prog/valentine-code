@@ -81,6 +81,40 @@ function wrap(content: string): string {
 </html>`
 }
 
+// ─── Admin — Redefinição de senha (disparada pelo painel) ─────────────────────
+
+export async function sendPasswordReset(params: {
+  email: string
+  actionLink: string
+}): Promise<void> {
+  const html = wrap(`
+    <p>Recebemos um pedido para redefinir a senha da sua conta no Espaço AmOri.</p>
+    <p>Clique no botão abaixo para criar uma nova senha:</p>
+    <a href="${esc(params.actionLink)}" class="button">Redefinir senha →</a>
+    <p style="font-size:13px;color:#6b6b9a;">Se você não solicitou, pode ignorar este e-mail com segurança.</p>
+    <hr class="divider"/>
+    <p style="font-size:13px;color:#4a4a6a;">— Ori, o Guardião das Memórias</p>
+  `)
+  await send({ to: params.email, subject: 'Redefinição de senha — Espaço AmOri', html })
+}
+
+// ─── Admin — Mensagem direta do painel ────────────────────────────────────────
+
+export async function sendAdminCustomEmail(params: {
+  to: string
+  subject: string
+  message: string
+}): Promise<void> {
+  // Preserva quebras de linha do texto digitado pelo admin
+  const safeBody = esc(params.message).replace(/\n/g, '<br/>')
+  const html = wrap(`
+    <p>${safeBody}</p>
+    <hr class="divider"/>
+    <p style="font-size:13px;color:#4a4a6a;">— Equipe Espaço AmOri</p>
+  `)
+  await send({ to: params.to, subject: params.subject, html })
+}
+
 // ─── E1 — Confirmação de Pagamento ───────────────────────────────────────────
 
 export async function sendE1ConfirmacaoPagamento(params: {
