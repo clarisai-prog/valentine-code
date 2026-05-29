@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const runtime = 'nodejs'
 

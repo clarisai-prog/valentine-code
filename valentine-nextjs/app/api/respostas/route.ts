@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 
 const body = z.object({
   presente_id: z.string().uuid(),

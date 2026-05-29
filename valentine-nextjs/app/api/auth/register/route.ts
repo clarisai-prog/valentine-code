@@ -4,8 +4,8 @@ import { supabaseServer } from '@/lib/supabase/server'
 import { ensureUserProfile } from '@/lib/auth/authRepository'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
-import { verifyTurnstileToken } from '@/lib/infra/turnstile'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
+import { verifyTurnstileToken } from '@/lib/security/turnstile'
 
 export const runtime = 'nodejs'
 

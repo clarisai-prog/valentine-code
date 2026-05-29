@@ -2,7 +2,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { getCurrentUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const runtime = 'nodejs'
 

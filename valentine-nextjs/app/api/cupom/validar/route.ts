@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
 
 export const runtime = 'nodejs'

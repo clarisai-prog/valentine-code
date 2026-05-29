@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 
 export const runtime = 'nodejs'
 // Limita explicitamente o body — protege quota de armazenamento e tempo de função.

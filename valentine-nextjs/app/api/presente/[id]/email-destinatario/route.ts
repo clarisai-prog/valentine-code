@@ -3,9 +3,9 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE8LinkDestinatario } from '@/lib/infra/email'
+import { sendE8LinkDestinatario } from '@/lib/email/email'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 // ⚠️ ROTA ÓRFÃ — nenhum componente frontend consome este endpoint atualmente.
 // Funcionalidade de envio de link por e-mail ao destinatário. Pode ser reativada via UI futura.

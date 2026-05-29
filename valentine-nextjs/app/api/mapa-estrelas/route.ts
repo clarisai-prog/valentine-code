@@ -3,7 +3,7 @@ import { withApi } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { env } from '@/lib/env'
 import { getClientIp } from '@/lib/http'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const maxDuration = 30
 

@@ -5,7 +5,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { errors } from '@/lib/errors'
 import { env } from '@/lib/env'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 const Schema = z.object({
   presente_id: z.string().uuid(),

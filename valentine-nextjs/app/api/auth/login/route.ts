@@ -3,9 +3,9 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseServer } from '@/lib/supabase/server'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 
-import { verifyTurnstileToken } from '@/lib/infra/turnstile'
+import { verifyTurnstileToken } from '@/lib/security/turnstile'
 
 export const runtime = 'nodejs'
 

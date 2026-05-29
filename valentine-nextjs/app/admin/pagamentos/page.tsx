@@ -21,6 +21,8 @@ interface SearchProps {
   searchParams: Promise<{ status?: string; page?: string }>
 }
 
+import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
+
 export default async function AdminPagamentos({ searchParams }: SearchProps) {
   const { status = '', page: pageStr = '1' } = await searchParams
   const page = Math.max(1, Number(pageStr))
@@ -66,6 +68,7 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
   }
 
   return (
+    <AdminPageTransition>
     <div>
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
         <div>
@@ -193,5 +196,6 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
         </div>
       )}
     </div>
+    </AdminPageTransition>
   )
 }

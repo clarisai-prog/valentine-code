@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { cacheTags } from '@/lib/cacheTags'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'

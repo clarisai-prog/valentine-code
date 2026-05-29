@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { createPresente, getPresentesByUsuario } from '@/lib/presente/presenteRepository'
 import { presenteCreateSchema } from '@/lib/validations'
 

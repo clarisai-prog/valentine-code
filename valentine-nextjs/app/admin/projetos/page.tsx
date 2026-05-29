@@ -19,6 +19,8 @@ interface SearchProps {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>
 }
 
+import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
+
 export default async function AdminProjetos({ searchParams }: SearchProps) {
   const { q = '', status = '', page: pageStr = '1' } = await searchParams
   const page = Math.max(1, Number(pageStr))
@@ -67,6 +69,7 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
   }
 
   return (
+    <AdminPageTransition>
     <div>
       <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Projetos</h1>
       <p className="text-[var(--color-text-muted)] text-sm mb-6">{total} presentes</p>
@@ -166,5 +169,6 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
         </div>
       )}
     </div>
+    </AdminPageTransition>
   )
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendE9Aniversario } from '@/lib/infra/email'
+import { sendE9Aniversario } from '@/lib/email/email'
 import { logger } from '@/lib/logger'
 import { requireCronAuth } from '@/lib/cronAuth'
 

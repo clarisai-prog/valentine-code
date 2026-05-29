@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const GET = withApi('jogo.estado', async (req: NextRequest, { ip }) => {
   enforceRateLimit(`jogo:estado:${ip}`, 60, 60 * 1000)

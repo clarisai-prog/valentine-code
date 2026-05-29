@@ -4,7 +4,7 @@ import { getPresenteByHash } from '@/lib/presente/presenteRepository'
 import { AnalyticsEventSchema } from '@/lib/validations'
 import { readJson } from '@/lib/http'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { requireUser } from '@/lib/auth/auth'
 
 export const runtime = 'nodejs'

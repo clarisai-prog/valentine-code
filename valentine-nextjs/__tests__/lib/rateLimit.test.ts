@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { rateLimit, enforceRateLimit } from '@/lib/infra/rateLimit'
+import { rateLimit, enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 describe('rateLimit', () => {
   it('permite a primeira requisição dentro da janela', () => {

@@ -7,7 +7,7 @@ import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const runtime = 'nodejs'
 

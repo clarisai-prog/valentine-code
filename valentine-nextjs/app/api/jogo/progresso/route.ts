@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { errors } from '@/lib/errors'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { getClientIp } from '@/lib/http'
 
 export const runtime = 'nodejs'

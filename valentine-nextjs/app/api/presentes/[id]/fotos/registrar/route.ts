@@ -6,7 +6,7 @@ import { getPresenteById } from '@/lib/presente/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { PLANO_LIMITE_FOTOS } from '@/lib/presente/presenteConfig'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 
 export const runtime = 'nodejs'
 

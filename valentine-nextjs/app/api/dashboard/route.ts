@@ -1,7 +1,7 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseServer } from '@/lib/supabase/server'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

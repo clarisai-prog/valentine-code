@@ -5,7 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server'
 import { errors } from '@/lib/errors'
 import { readJson } from '@/lib/http'
 import { z } from 'zod'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 
 export const runtime = 'nodejs'
 

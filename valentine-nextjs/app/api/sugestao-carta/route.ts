@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { readJson } from '@/lib/http'
 import { SYSTEM_CARTA, buildCartaPrompt } from '@/lib/prompts/carta'
 

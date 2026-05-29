@@ -3,7 +3,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { getClientIp } from '@/lib/http'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 // ⚠️ ROTA ÓRFÃ — nenhum componente frontend consome este endpoint.
 // O teaser é buscado diretamente no Supabase pelo Server Component (app/p/[slug]/page.tsx).

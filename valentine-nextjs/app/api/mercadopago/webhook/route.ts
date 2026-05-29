@@ -2,7 +2,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { getClientIp } from '@/lib/http'
-import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
+import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { getOrder, getPayment, validateWebhookSignature, MercadoPagoError } from '@/lib/pagamento/mercadoPagoClient'
 import { env } from '@/lib/env'
 

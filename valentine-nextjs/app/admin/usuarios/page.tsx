@@ -19,6 +19,8 @@ interface SearchProps {
   searchParams: Promise<{ q?: string; page?: string }>
 }
 
+import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
+
 export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const { q = '', page: pageStr = '1' } = await searchParams
   const page = Math.max(1, Number(pageStr))
@@ -53,6 +55,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const totalPages = Math.ceil(total / limit)
 
   return (
+    <AdminPageTransition>
     <div>
       <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Usuários</h1>
       <p className="text-[var(--color-text-muted)] text-sm mb-6">{total} cadastros</p>
@@ -124,5 +127,6 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
         </div>
       )}
     </div>
+    </AdminPageTransition>
   )
 }

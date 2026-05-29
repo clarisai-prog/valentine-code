@@ -3,7 +3,7 @@ import { withApi } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { enforceRateLimit } from '@/lib/infra/rateLimit'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { z } from 'zod'
 
 const paramsSchema = z.object({
