@@ -97,13 +97,14 @@ export class MercadoPagoError extends Error {
   }
 }
 
-function mpHeaders(accessToken: string, idempotencyKey?: string) {
+function mpHeaders(accessToken: string, idempotencyKey?: string, deviceSessionId?: string) {
   const h: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
     Accept: 'application/json',
   }
   if (idempotencyKey) h['X-Idempotency-Key'] = idempotencyKey
+  if (deviceSessionId) h['X-meli-session-id'] = deviceSessionId
   return h
 }
 
@@ -123,6 +124,9 @@ export async function createPayment(params: {
   installments?: number
   notificationUrl?: string
   idempotencyKey?: string
+  deviceSessionId?: string
+  description?: string
+  additionalInfo?: Record<string, unknown>
 }): Promise<{
   id: string
   status: string
@@ -152,6 +156,8 @@ export async function createPayment(params: {
       ...(params.payerCpf ? { identification: { type: 'CPF', number: params.payerCpf } } : {}),
     },
     external_reference: params.externalReference,
+    ...(params.description ? { description: params.description } : {}),
+    ...(params.additionalInfo ? { additional_info: params.additionalInfo } : {}),
     ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),
     ...(params.cardToken ? { token: params.cardToken } : {}),
     ...(params.installments ? { installments: params.installments } : {}),
@@ -162,7 +168,7 @@ export async function createPayment(params: {
 
   const res = await fetch(`${BASE_URL}/v1/payments`, {
     method: 'POST',
-    headers: mpHeaders(params.accessToken, params.idempotencyKey),
+    headers: mpHeaders(params.accessToken, params.idempotencyKey, params.deviceSessionId),
     body: JSON.stringify(body),
     signal: controller.signal,
   })

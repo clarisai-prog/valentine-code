@@ -7,7 +7,7 @@ import { enforceRateLimitDistributed } from '@/lib/infra/rateLimitRedis'
 import { z } from 'zod'
 import { createPayment, createOrder, MercadoPagoError, validateAccessToken } from '@/lib/pagamento/mercadoPagoClient'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
-import { PLANO_PRECOS, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -34,6 +34,7 @@ const CheckoutBodySchema = z.object({
   cardBin: z.string().optional(),
   cardLastFour: z.string().optional(),
   cardholderName: z.string().optional(),
+  deviceSessionId: z.string().optional(),
 })
 
 export const POST = withApi('mercadopago.checkout.create', async (req, { log }) => {
@@ -66,7 +67,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   // Buscar presente e validar propriedade
   const { data: presente, error: presenteErr } = await db
     .from('presentes')
-    .select('id, usuario_id, plano_tipo, addon_jogo, addon_ceu_estelar, addon_momento_final, status_ativo')
+    .select('id, usuario_id, plano_tipo, nome_destinatario, addon_jogo, addon_ceu_estelar, addon_momento_final, status_ativo')
     .eq('id', body.presenteId)
     .single()
 
@@ -149,6 +150,22 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       ...(body.metodo === 'cartao' ? { installments: body.installments } : {}),
       notificationUrl,
       idempotencyKey,
+      deviceSessionId: body.deviceSessionId,
+      description: `Plano AmOri — ${PLANO_NOMES[planoTipo]} (Presente ${presente.id})`,
+      additionalInfo: {
+        items: [{
+          id: presente.id,
+          title: `Plano AmOri — ${PLANO_NOMES[planoTipo]}`,
+          description: `Presente digital para ${presente.nome_destinatario || 'destinatário'}`,
+          quantity: 1,
+          unit_price: total,
+        }],
+        payer: {
+          first_name: body.customerName?.split(' ')[0] || undefined,
+          last_name: body.customerName?.split(' ').slice(1).join(' ') || undefined,
+          phone: undefined,
+        },
+      },
     })
     log.info('checkout.step10_mp_payment_criado', { paymentId: mpPayment.id, status: mpPayment.status })
 

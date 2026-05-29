@@ -8,6 +8,7 @@ import { Copy, Check, Timer } from 'lucide-react'
 import { initMercadoPago } from '@mercadopago/sdk-react'
 import type { MpBrickApi } from './_components/MpBrickContainer'
 import CheckoutTrustFooter from '@/components/checkout/CheckoutTrustFooter'
+import { getRejectionMessage } from '@/lib/pagamento/mpRejectionMessages'
 
 const MpBrickContainer = dynamic(() => import('./_components/MpBrickContainer'), {
   ssr: false,
@@ -51,12 +52,38 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   const [orderData, setOrderData] = useState<OrderData | null>(null)
   const [challengeUrl, setChallengeUrl] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const [deviceSessionId, setDeviceSessionId] = useState<string | null>(null)
   const orderDataRef = useRef<OrderData | null>(null)
 
   useEffect(() => {
     if (!mpInitialized && process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY) {
       initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY, { locale: 'pt-BR' })
       mpInitialized = true
+    }
+  }, [])
+
+  // Script de segurança do Mercado Pago (Device ID)
+  useEffect(() => {
+    const existing = document.getElementById('mp-security-script')
+    if (existing) return
+
+    const script = document.createElement('script')
+    script.id = 'mp-security-script'
+    script.src = 'https://www.mercadopago.com/v2/security.js'
+    script.setAttribute('view', 'checkout')
+    script.async = true
+    document.body.appendChild(script)
+
+    const interval = setInterval(() => {
+      const id = (window as unknown as Record<string, string>).MP_DEVICE_SESSION_ID
+      if (id) {
+        setDeviceSessionId(id)
+        clearInterval(interval)
+      }
+    }, 500)
+
+    return () => {
+      clearInterval(interval)
     }
   }, [])
 
@@ -116,7 +143,6 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
 
   // Polling de status — usa orderDataRef para evitar closure stale e double-interval
   const startPolling = useCallback((paymentId: string) => {
-    const terminal = ['approved', 'processed', 'accredited', 'rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed']
     let tentativas = 0
     const EXPIRA_EM = metodo === 'pix' ? 360 : 120
     const timer = setInterval(async () => {
@@ -143,7 +169,8 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
             router.push('/dashboard')
           } else if (['rejected', 'cancelled', 'refunded', 'charged_back', 'expired', 'failed'].includes(newStatus)) {
             clearInterval(timer)
-            setError('Pagamento não aprovado. Tente novamente.')
+            const msg = getRejectionMessage(json.statusDetail)
+            setError(msg)
             setOrderData(null)
           }
         }
@@ -231,6 +258,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           ...(cardData?.bin ? { cardBin: cardData.bin } : {}),
           ...(cardData?.lastFourDigits ? { cardLastFour: cardData.lastFourDigits } : {}),
           ...(cardData?.cardholderName ? { cardholderName: cardData.cardholderName } : {}),
+          ...(deviceSessionId ? { deviceSessionId } : {}),
         }),
       })
       const json = await res.json()
