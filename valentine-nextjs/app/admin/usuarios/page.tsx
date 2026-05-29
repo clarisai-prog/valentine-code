@@ -23,8 +23,6 @@ interface SearchProps {
 }
 
 export default async function AdminUsuarios({ searchParams }: SearchProps) {
-  try {
-  console.log('[AdminUsuarios] Iniciando render')
   const {
     q = '',
     role = '',
@@ -43,14 +41,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const limit = Math.min(100, Math.max(1, Number(limitStr)))
   const offset = (page - 1) * limit
 
-  let db
-  try {
-    db = supabaseAdmin()
-    console.log('[AdminUsuarios] DB inicializado')
-  } catch (e) {
-    console.error('[AdminUsuarios] Falha ao inicializar DB:', e)
-    throw new Error('Falha na conexão com o banco de dados')
-  }
+  const db = supabaseAdmin()
 
   // ── Estatísticas globais via SQL agregado (não carrega todos os rows) ──
   const today = new Date()
@@ -104,7 +95,6 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     payingUsers,
     totalRevenue,
   }
-  console.log('[AdminUsuarios] Stats calculados:', globalStats)
 
   // ── Query base ───────────────────────────────────────────────
   const dbSortBy = sortBy === 'revenue' ? 'created_at' : sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name'
@@ -127,10 +117,8 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const { data: profiles, count, error } = await query
 
   if (error) {
-    console.error('[AdminUsuarios] Erro ao buscar usuários:', error)
     throw new Error(`Erro na query de usuários: ${error.message}`)
   }
-  console.log('[AdminUsuarios] Profiles carregados:', profiles?.length ?? 0)
 
   // ── Enriquecer com dados agregados ───────────────────────────
   const userIds = (profiles ?? []).map((p) => p.id)
@@ -172,7 +160,6 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     }
   }
 
-  console.log('[AdminUsuarios] Iniciando enriquecimento...')
   let enrichedUsers = (profiles ?? []).map((u) => {
     const metadata = (u.metadata as Record<string, unknown> | null) ?? {}
     return {
@@ -214,10 +201,11 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const safePage = Math.min(page, totalPages)
 
+  const tableQuery = { q, role, status, hasGift, plan, dateFrom, dateTo, limit: String(limit) }
+
   const buildHref = (newPage: number, overrides: Record<string, string> = {}) => {
     const params = new URLSearchParams({
-      q, role, status, hasGift, plan, dateFrom, dateTo,
-      limit: String(limit),
+      ...tableQuery,
       page: String(newPage),
       sortBy, sortOrder,
       ...overrides,
@@ -253,7 +241,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
         users={enrichedUsers}
         sortBy={sortBy}
         sortOrder={sortOrder as 'asc' | 'desc'}
-        buildHref={buildHref}
+        query={tableQuery}
       />
 
       {totalPages > 1 && (
@@ -283,17 +271,4 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
       )}
     </div>
   )
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    const stack = err instanceof Error ? err.stack : ''
-    console.error('[AdminUsuarios] CRITICAL ERROR:', msg)
-    console.error('[AdminUsuarios] STACK:', stack)
-    return (
-      <div className="p-8">
-        <h1 className="text-xl font-bold text-[var(--color-text)] mb-2">Erro ao carregar usuários</h1>
-        <p className="text-[var(--color-text-muted)] text-sm mb-4">{msg}</p>
-        <AdminButton href="/admin/usuarios" variant="secondary">Tentar novamente</AdminButton>
-      </div>
-    )
-  }
 }

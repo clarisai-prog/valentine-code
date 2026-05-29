@@ -54,7 +54,16 @@ interface Props {
   users: User[]
   sortBy: string
   sortOrder: 'asc' | 'desc'
-  buildHref: (page: number, overrides?: Record<string, string>) => string
+  query: {
+    q: string
+    role: string
+    status: string
+    hasGift: string
+    plan: string
+    dateFrom: string
+    dateTo: string
+    limit: string
+  }
 }
 
 interface ConfirmAction {
@@ -211,8 +220,23 @@ function SortHeader({
   )
 }
 
-export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props) {
+export default function UserTable({ users, sortBy, sortOrder, query }: Props) {
   const router = useRouter()
+
+  // href construído no client — props da fronteira server→client devem ser serializáveis
+  const buildHref = useCallback(
+    (page: number, overrides: Record<string, string> = {}) => {
+      const params = new URLSearchParams({
+        ...query,
+        page: String(page),
+        sortBy,
+        sortOrder,
+        ...overrides,
+      })
+      return `?${params.toString()}`
+    },
+    [query, sortBy, sortOrder],
+  )
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
