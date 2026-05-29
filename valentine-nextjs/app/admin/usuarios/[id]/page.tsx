@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getAuthMeta } from '@/lib/admin/authMeta'
 import {
   AdminTable,
   AdminTableHead,
@@ -20,28 +21,38 @@ import {
   Mail,
   Phone,
   Calendar,
-  Star,
   Layers,
   CreditCard,
   ExternalLink,
   User,
+  FileText,
+  Clock,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 interface Props { params: Promise<{ id: string }> }
 
+/** Mascara CPF/CNPJ preservando primeiros e últimos dígitos (LGPD). */
+function maskDocument(doc: string): string {
+  const d = doc.replace(/\D/g, '')
+  if (d.length === 11) return `${d.slice(0, 3)}.***.***-${d.slice(9)}`
+  if (d.length === 14) return `${d.slice(0, 2)}.***.***/****-${d.slice(12)}`
+  return '***'
+}
+
 export default async function AdminUsuarioDetalhe({ params }: Props) {
   const { id } = await params
   const db = supabaseAdmin()
 
-  const [profileRes, presentesRes] = await Promise.all([
+  const [profileRes, presentesRes, authMetaMap] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).single(),
     db
       .from('presentes')
       .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
       .eq('usuario_id', id)
       .order('created_at', { ascending: false }),
+    getAuthMeta([id]),
   ])
 
   if (!profileRes.data) notFound()
@@ -53,13 +64,25 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
   const pagamentosRes = presenteIds.length > 0
     ? await db
       .from('pagamentos_presentes')
-      .select('id, presente_id, valor, status, status_detail, payment_method_id, created_at')
+      .select('id, presente_id, valor, status, status_detail, payment_method_id, payer_document, created_at')
       .in('presente_id', presenteIds)
       .order('created_at', { ascending: false })
     : { data: [] }
 
   const metadata = (profile.metadata as Record<string, unknown> | null) ?? {}
   const adminNotes = (metadata.admin_notes as string) ?? ''
+
+  const authMeta = authMetaMap.get(id)
+  const emailConfirmed = !!authMeta?.emailConfirmedAt
+  const lastAccessLabel = authMeta?.lastSignInAt
+    ? new Date(authMeta.lastSignInAt).toLocaleString('pt-BR', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      })
+    : 'nunca'
+
+  const pagamentos = pagamentosRes.data ?? []
+  const cpfRaw = pagamentos.find((p) => p.payer_document)?.payer_document ?? null
+  const cpf = cpfRaw ? maskDocument(cpfRaw) : null
 
   // Cards de info
   const infoCards = [
@@ -87,10 +110,21 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
       icon: User,
       color: profile.role === 'admin' ? '#C94A4A' : '#8B7CB3',
     },
+    {
+      label: 'CPF (pagador)',
+      value: cpf ?? '—',
+      icon: FileText,
+      color: '#7A6BA8',
+    },
+    {
+      label: 'Último acesso',
+      value: lastAccessLabel,
+      icon: Clock,
+      color: '#B8860B',
+    },
   ]
 
   const presentes = presentesRes.data ?? []
-  const pagamentos = pagamentosRes.data ?? []
   const pagamentosAprovados = pagamentos.filter((p) => p.status === 'aprovado')
   const totalGasto = pagamentosAprovados.reduce((sum, p) => sum + Number(p.valor), 0)
 
@@ -112,7 +146,12 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
           <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">
             {profile.full_name ?? profile.email}
           </h1>
-          <p className="text-[var(--color-text-muted)] text-sm font-mono">ID: {profile.id}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[var(--color-text-muted)] text-sm font-mono">ID: {profile.id}</p>
+            <AdminBadge variant={emailConfirmed ? 'active' : 'warning'}>
+              {emailConfirmed ? 'Email verificado' : 'Email pendente'}
+            </AdminBadge>
+          </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <AdminButton href={`/admin/projetos?q=${id}`} variant="secondary" size="sm">
