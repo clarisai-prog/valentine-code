@@ -12,6 +12,8 @@ import {
 import { AdminBadge } from '@/components/admin/ui/AdminBadge'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
 import { AdminCard } from '@/components/admin/ui/AdminCard'
+import AdminFinanceiroResumo from '@/components/admin/AdminFinanceiroResumo'
+import { QrCode, CreditCard } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +28,13 @@ const statusBadge = (s: string): 'pending' | 'approved' | 'failed' | 'inactive' 
   return 'pending'
 }
 
+const releaseBadge = (s: string | null): 'released' | 'pending' | 'blocked' | 'inactive' => {
+  if (s === 'released') return 'released'
+  if (s === 'blocked') return 'blocked'
+  if (s === 'pending') return 'pending'
+  return 'inactive'
+}
+
 export default async function AdminPagamentosOneTime({ searchParams }: SearchProps) {
   const { status = '', tipo = '', metodo = '', page: pageStr = '1' } = await searchParams
   const page = Math.max(1, Number(pageStr))
@@ -36,13 +45,16 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
 
   let query = db
     .from('pagamentos_presentes')
-    .select('id, presente_id, tipo, transacao_id, valor, metodo, status, created_at', { count: 'exact' })
+    .select(
+      'id, presente_id, tipo, transacao_id, valor, metodo, status, payment_method_id, net_received_amount, installments, installment_amount, money_release_status, live_mode, mp_payment_id, created_at',
+      { count: 'exact' }
+    )
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
   if (status) query = query.eq('status', status as 'pendente' | 'aprovado' | 'falhou')
   if (tipo) query = query.eq('tipo', tipo as 'plano' | 'addon_jogo')
-  if (metodo) query = query.eq('metodo', metodo as 'mercadopago_pix' | 'mercadopago_cartao')
+  if (metodo) query = query.eq('payment_method_id', metodo)
 
   const { data: pagamentos, count } = await query
 
@@ -61,7 +73,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
   const userMap = new Map((usersRes.data ?? []).map((u) => [u.id, u.email]))
 
   // Resumo
-  const { data: allPagamentos } = await db.from('pagamentos_presentes').select('valor, status')
+  const { data: allPagamentos } = await db.from('pagamentos_presentes').select('valor, status, transaction_amount, net_received_amount, payment_method_id, date_created, money_release_status, live_mode')
   const totalAprovado = (allPagamentos ?? [])
     .filter((p) => p.status === 'aprovado')
     .reduce((acc, p) => acc + (Number(p.valor) || 0), 0)
@@ -116,6 +128,9 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
         </div>
       </div>
 
+      {/* Dashboard Financeiro */}
+      <AdminFinanceiroResumo payments={allPagamentos ?? []} />
+
       <div className="flex items-center justify-end mb-6">
         <AdminButton href="/api/admin/pagamentos/export" variant="secondary" size="sm">
           Exportar CSV
@@ -148,8 +163,11 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
           className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
         >
           <option value="">Todos os métodos</option>
-          <option value="mercadopago_pix">PIX</option>
-          <option value="mercadopago_cartao">Cartão</option>
+          <option value="pix">PIX</option>
+          <option value="visa">Visa</option>
+          <option value="mastercard">Mastercard</option>
+          <option value="elo">Elo</option>
+          <option value="amex">Amex</option>
         </select>
         <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
       </form>
@@ -162,14 +180,14 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
           <AdminTableHeaderCell>Valor</AdminTableHeaderCell>
           <AdminTableHeaderCell>Método</AdminTableHeaderCell>
           <AdminTableHeaderCell>Status</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Transação</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Liberação</AdminTableHeaderCell>
           <AdminTableHeaderCell>Ações</AdminTableHeaderCell>
           <AdminTableHeaderCell align="right" />
         </AdminTableHead>
         <AdminTableBody>
           {(pagamentos ?? []).map((p) => {
             const presente = presenteMap.get(p.presente_id)
+            const isPix = p.payment_method_id === 'pix'
             return (
               <AdminTableRow key={p.id}>
                 <AdminTableCell className="text-[var(--color-text)] text-xs">
@@ -179,18 +197,41 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
                   {presente ? userMap.get(presente.usuario_id) ?? '—' : '—'}
                 </AdminTableCell>
                 <AdminTableCell className="text-[var(--color-text-variant)] text-xs">{p.tipo}</AdminTableCell>
-                <AdminTableCell className="text-[var(--color-text)]">
-                  R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </AdminTableCell>
-                <AdminTableCell className="text-[var(--color-text-variant)] text-xs">{p.metodo ?? '—'}</AdminTableCell>
                 <AdminTableCell>
-                  <AdminBadge variant={statusBadge(p.status)}>{p.status}</AdminBadge>
+                  <div className="flex flex-col">
+                    <span className="text-[var(--color-text)]">
+                      R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                    {p.net_received_amount !== null && p.net_received_amount !== Number(p.valor) && (
+                      <span className="text-[10px] text-[var(--color-text-muted)]">
+                        líq. R$ {Number(p.net_received_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </span>
+                    )}
+                  </div>
                 </AdminTableCell>
-                <AdminTableCell className="text-[var(--color-text-muted)] text-xs font-mono">
-                  {p.transacao_id ?? '—'}
+                <AdminTableCell>
+                  <div className="flex items-center gap-1.5 text-[var(--color-text-variant)] text-xs">
+                    {isPix ? <QrCode size={13} /> : <CreditCard size={13} />}
+                    <span className="capitalize">{p.payment_method_id ?? p.metodo ?? '—'}</span>
+                    {p.installments && p.installments > 1 && (
+                      <span className="text-[10px] text-[var(--color-text-muted)]">
+                        {p.installments}x
+                      </span>
+                    )}
+                  </div>
                 </AdminTableCell>
-                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
-                  {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                <AdminTableCell>
+                  <div className="flex items-center gap-1.5">
+                    <AdminBadge variant={statusBadge(p.status)}>{p.status}</AdminBadge>
+                    {p.live_mode === false && (
+                      <AdminBadge variant="test">TESTE</AdminBadge>
+                    )}
+                  </div>
+                </AdminTableCell>
+                <AdminTableCell>
+                  <AdminBadge variant={releaseBadge(p.money_release_status)}>
+                    {p.money_release_status ?? '—'}
+                  </AdminBadge>
                 </AdminTableCell>
                 <AdminTableCell>
                   <AdminPagamentoActions

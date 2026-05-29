@@ -4,15 +4,16 @@ import { AdminTrendBadge } from './AdminTrendBadge'
 
 interface AdminCardProps {
   label: string
-  value: string | number
+  value: React.ReactNode
   sub?: string
   tooltip?: string
   icon?: LucideIcon
   className?: string
   trend?: { direction: 'up' | 'down'; value: string }
+  children?: React.ReactNode
 }
 
-export function AdminCard({ label, value, sub, tooltip, icon: Icon, className, trend }: AdminCardProps) {
+export function AdminCard({ label, value, sub, tooltip, icon: Icon, className, trend, children }: AdminCardProps) {
   return (
     <div
       className={cn(
@@ -40,6 +41,7 @@ export function AdminCard({ label, value, sub, tooltip, icon: Icon, className, t
           </div>
         )}
       </div>
+      {children}
     </div>
   )
 }

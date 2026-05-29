@@ -155,9 +155,51 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
 
   const novoStatus = statusMap[mpStatus] ?? 'pendente'
 
+  // ── Extrair dados enriquecidos do MP para persistência estruturada ──────
+  let mpData: Record<string, unknown> | null = null
+
+  if (topic === 'payment' || topic === 'payments') {
+    try {
+      const payment = await getPayment(env.MERCADO_PAGO_ACCESS_TOKEN, resourceId)
+      const td = payment.transaction_details as Record<string, unknown> | undefined
+      const po = payment.point_of_interaction as Record<string, unknown> | undefined
+      const tx = po?.transaction_data as Record<string, unknown> | undefined
+      const payer = payment.payer as Record<string, unknown> | undefined
+      const ident = payer?.identification as Record<string, unknown> | undefined
+      const feeDetails = payment.fee_details as Array<Record<string, unknown>> | undefined
+      const refunds = payment.refunds as Array<Record<string, unknown>> | undefined
+
+      mpData = {
+        mp_payment_id: payment.id,
+        status_detail: payment.status_detail,
+        payment_method_id: payment.payment_method_id,
+        payment_type_id: payment.payment_type_id,
+        transaction_amount: payment.transaction_amount,
+        net_received_amount: td?.net_received_amount,
+        total_paid_amount: td?.total_paid_amount,
+        installments: payment.installments,
+        installment_amount: td?.installment_amount,
+        date_approved: payment.date_approved,
+        money_release_date: payment.money_release_date,
+        money_release_status: payment.money_release_status,
+        payer_email: payer?.email,
+        payer_document: ident?.number,
+        payer_name: payer?.first_name
+          ? `${payer.first_name} ${payer.last_name ?? ''}`.trim()
+          : undefined,
+        qr_code: tx?.qr_code,
+        ticket_url: tx?.ticket_url,
+        live_mode: payment.live_mode,
+        fee_details: feeDetails,
+        refunds: refunds,
+      }
+    } catch (err) {
+      log.warn('mercadopago.webhook.enrichment_failed', { resourceId, err })
+      // Não falhar — processa com dados mínimos
+    }
+  }
+
   // ── Processamento atômico via RPC PostgreSQL ────────────────────────────
-  // Todas as 4 operações (deduplicação, update pagamento, liberação presente,
-  // registro cupom) rodam em uma única transação implícita PL/pgSQL.
   const db = supabaseAdmin()
   const { data: rpcResult, error: rpcError } = await db
     .rpc('processar_webhook_mp', {
@@ -165,6 +207,7 @@ export const POST = withApi('mercadopago.webhook', async (req, { log }) => {
       p_order_id: orderId,
       p_payment_id: paymentId,
       p_novo_status: novoStatus,
+      p_mp_data: mpData,
     })
     .select('*')
     .single()

@@ -11,6 +11,13 @@ export type BadgeVariant =
   | 'user'
   | 'primary'
   | 'secondary'
+  | 'in_process'
+  | 'rejected'
+  | 'cancelled'
+  | 'refunded'
+  | 'released'
+  | 'blocked'
+  | 'test'
 
 const variantMap: Record<BadgeVariant, string> = {
   active:
@@ -33,6 +40,20 @@ const variantMap: Record<BadgeVariant, string> = {
     'bg-[rgba(244,201,210,0.30)] text-[#B86B8A]',
   secondary:
     'bg-[rgba(209,199,188,0.30)] text-[#5A5A6E]',
+  in_process:
+    'bg-[rgba(91,155,213,0.15)] text-[#5B9BD5]',
+  rejected:
+    'bg-[rgba(201,74,74,0.15)] text-[#C94A4A]',
+  cancelled:
+    'bg-[rgba(150,150,150,0.15)] text-[#8A8A8A]',
+  refunded:
+    'bg-[rgba(122,107,168,0.15)] text-[#7A6BA8]',
+  released:
+    'bg-[rgba(105,234,203,0.15)] text-[#2A8B7A]',
+  blocked:
+    'bg-[rgba(255,107,107,0.15)] text-[#C94A4A]',
+  test:
+    'bg-[rgba(212,160,74,0.15)] text-[#D4A04A]',
 }
 
 interface AdminBadgeProps {
