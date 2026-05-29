@@ -1,15 +1,21 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { ArrowLeft } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 interface Props { params: Promise<{ id: string }> }
-
-const universoEmoji: Record<string, string> = {
-  romantico: '🌹', luxo: '💜', vintage: '📜', cosmos: '🌑', natureza: '🌿',
-  gamer: '🎮', pet: '🐾', futebol: '⚽', anime: '🎌', musica: '🎵',
-}
 
 export default async function AdminUsuarioDetalhe({ params }: Props) {
   const { id } = await params
@@ -26,75 +32,87 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
   if (!profileRes.data) notFound()
   const profile = profileRes.data
 
+  const infoCards = [
+    { label: 'Role', value: profile.role },
+    { label: 'Nome', value: profile.full_name ?? '—' },
+    { label: 'Presentes', value: String(presentesRes.data?.length ?? 0) },
+    { label: 'Cadastrado em', value: new Date(profile.created_at).toLocaleDateString('pt-BR') },
+  ]
+
   return (
     <div>
       <div className="flex items-center gap-3 mb-6">
-        <Link href="/admin/usuarios" className="text-white/30 hover:text-white text-sm transition-colors">
-          ← Usuários
+        <Link
+          href="/admin/usuarios"
+          className="flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)] text-sm transition-colors"
+        >
+          <ArrowLeft size={14} /> Usuários
         </Link>
       </div>
 
-      <h1 className="text-2xl font-bold text-white mb-1">{profile.email}</h1>
-      <p className="text-white/30 text-sm mb-8">ID: {profile.id}</p>
+      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">{profile.email}</h1>
+      <p className="text-[var(--color-text-muted)] text-sm mb-8">ID: {profile.id}</p>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: 'Role', value: profile.role },
-          { label: 'Nome', value: profile.full_name ?? '—' },
-          { label: 'Presentes', value: String(presentesRes.data?.length ?? 0) },
-          { label: 'Cadastrado em', value: new Date(profile.created_at).toLocaleDateString('pt-BR') },
-        ].map((s) => (
-          <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-4">
-            <p className="text-white/30 text-xs uppercase tracking-wider mb-1">{s.label}</p>
-            <p className="text-white font-medium">{s.value}</p>
+        {infoCards.map((s) => (
+          <div key={s.label} className="glass rounded-xl p-4">
+            <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">{s.label}</p>
+            <p className="text-[var(--color-text)] font-medium">{s.value}</p>
           </div>
         ))}
       </div>
 
       <section className="mb-8">
-        <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-3">
+        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">
           Presentes ({presentesRes.data?.length ?? 0})
         </h2>
-        <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-                <th className="text-left px-4 py-3">De → Para</th>
-                <th className="text-left px-4 py-3">Universo</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-left px-4 py-3">Criado em</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {(presentesRes.data ?? []).map((p) => {
-                const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-                const universo = (config.principal as string) ?? 'romantico'
-                return (
-                  <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                    <td className="px-4 py-3 text-white">{p.nome_criador} → {p.nome_destinatario}</td>
-                    <td className="px-4 py-3 text-white/50">{universoEmoji[universo] ?? '🎨'} {universo}</td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs
-                        ${p.status_ativo ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
-                        {p.status_ativo ? 'ativo' : 'inativo'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-white/30 text-xs">
-                      {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link href={`/admin/projetos/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">ver →</Link>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {(presentesRes.data ?? []).length === 0 && (
-            <p className="text-center text-white/20 py-6 text-sm">Nenhum presente.</p>
-          )}
-        </div>
+        <AdminTable>
+          <AdminTableHead>
+            <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
+            <AdminTableHeaderCell align="right" />
+          </AdminTableHead>
+          <AdminTableBody>
+            {(presentesRes.data ?? []).map((p) => {
+              const config = (p.config_universo as Record<string, unknown> | null) ?? {}
+              const universo = (config.principal as string) ?? 'romantico'
+              return (
+                <AdminTableRow key={p.id}>
+                  <AdminTableCell className="text-[var(--color-text)]">
+                    {p.nome_criador} → {p.nome_destinatario}
+                  </AdminTableCell>
+                  <AdminTableCell className="text-[var(--color-text-variant)] capitalize">
+                    {universo}
+                  </AdminTableCell>
+                  <AdminTableCell>
+                    <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>
+                      {p.status_ativo ? 'ativo' : 'inativo'}
+                    </AdminBadge>
+                  </AdminTableCell>
+                  <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                  </AdminTableCell>
+                  <AdminTableCell align="right">
+                    <Link
+                      href={`/admin/projetos/${p.id}`}
+                      className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+                    >
+                      ver →
+                    </Link>
+                  </AdminTableCell>
+                </AdminTableRow>
+              )
+            })}
+          </AdminTableBody>
+        </AdminTable>
+        {(presentesRes.data ?? []).length === 0 && (
+          <AdminTableEmpty
+            title="Nenhum presente"
+            description="Este usuário ainda não criou nenhum presente."
+          />
+        )}
       </section>
     </div>
   )

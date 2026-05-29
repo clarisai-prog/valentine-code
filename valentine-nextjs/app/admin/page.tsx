@@ -1,34 +1,43 @@
+import { Suspense } from 'react'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { AdminCard } from '@/components/admin/ui/AdminCard'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { CardSkeleton, TableSkeleton } from '@/components/admin/ui/AdminSkeleton'
+import { Users, Gift, Eye, CheckCircle2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
-interface Kpi {
-  label: string
-  value: number | string
-  sub?: string
-  tooltip?: string
-}
+/* ─── Loading UI ───────────────────────────────────────────────────────── */
 
-function StatCard({ label, value, sub, tooltip }: Kpi) {
+function DashboardSkeleton() {
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl p-5" title={tooltip}>
-      <p className="text-white/40 text-xs uppercase tracking-wider mb-1">{label}</p>
-      <p className="text-3xl font-bold text-white">{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</p>
-      {sub && <p className="text-white/30 text-xs mt-1">{sub}</p>}
+    <div>
+      <div className="h-8 w-48 bg-[var(--glass-bg-mid)] rounded mb-1 animate-pulse" />
+      <div className="h-4 w-32 bg-[var(--glass-bg-low)] rounded mb-8 animate-pulse" />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-10">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <CardSkeleton key={i} />
+        ))}
+      </div>
+      <div className="h-4 w-40 bg-[var(--glass-bg-low)] rounded mb-3 animate-pulse" />
+      <TableSkeleton rows={5} />
     </div>
   )
 }
 
-const universoEmoji: Record<string, string> = {
-  romantico: '🌹', luxo: '💜', vintage: '📜', cosmos: '🌑', natureza: '🌿',
-  gamer: '🎮', pet: '🐾', futebol: '⚽', anime: '🎌', musica: '🎵',
-}
+/* ─── Data fetch ───────────────────────────────────────────────────────── */
 
-export default async function AdminDashboard() {
+async function AdminDashboardData() {
   const db = supabaseAdmin()
-
-  const sevenDaysAgo = new Date()
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
 
   const [
     { count: totalUsers },
@@ -49,69 +58,81 @@ export default async function AdminDashboard() {
       .limit(10),
   ])
 
-  const kpis: Kpi[] = [
-    { label: 'Usuários', value: totalUsers ?? 0 },
-    { label: 'Presentes', value: totalPresentes ?? 0, sub: `${activePresentes ?? 0} ativos · ${inactivePresentes ?? 0} inativos` },
-    { label: 'Aberturas', value: '—', tooltip: 'Em desenvolvimento' },
-    { label: 'Propostas aceitas', value: totalAcceptances ?? 0 },
+  const kpis = [
+    { label: 'Usuários', value: totalUsers ?? 0, icon: Users },
+    { label: 'Presentes', value: totalPresentes ?? 0, sub: `${activePresentes ?? 0} ativos · ${inactivePresentes ?? 0} inativos`, icon: Gift },
+    { label: 'Aberturas', value: '—', tooltip: 'Em desenvolvimento', icon: Eye },
+    { label: 'Propostas aceitas', value: totalAcceptances ?? 0, icon: CheckCircle2 },
   ]
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-white mb-1">Dashboard</h1>
-      <p className="text-white/30 text-sm mb-8">Visão geral da plataforma</p>
+      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Dashboard</h1>
+      <p className="text-[var(--color-text-muted)] text-sm mb-8">
+        Visão geral da plataforma
+      </p>
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-10">
-        {kpis.map((k) => <StatCard key={k.label} {...k} />)}
+        {kpis.map((k) => (
+          <AdminCard key={k.label} {...k} />
+        ))}
       </div>
 
       <div>
-        <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-3">
+        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">
           Últimos presentes criados
         </h2>
-        <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-                <th className="text-left px-4 py-3">De → Para</th>
-                <th className="text-left px-4 py-3">Universo</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-left px-4 py-3">Criado em</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {(latestPresentes ?? []).map((p) => {
-                const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-                const universo = (config.principal as string) ?? 'romantico'
-                return (
-                  <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                    <td className="px-4 py-3 text-white">
-                      {p.nome_criador} → {p.nome_destinatario}
-                    </td>
-                    <td className="px-4 py-3 text-white/50">
-                      {universoEmoji[universo] ?? '🎨'} {universo}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium
-                        ${p.status_ativo ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
-                        {p.status_ativo ? 'ativo' : 'inativo'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-white/30 text-xs">
-                      {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-4 py-3 text-right" />
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {(latestPresentes ?? []).length === 0 && (
-            <p className="text-center text-white/20 py-6 text-sm">Nenhum presente.</p>
-          )}
-        </div>
+        <AdminTable>
+          <AdminTableHead>
+            <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
+            <AdminTableHeaderCell align="right" />
+          </AdminTableHead>
+          <AdminTableBody>
+            {(latestPresentes ?? []).map((p) => {
+              const config = (p.config_universo as Record<string, unknown> | null) ?? {}
+              const universo = (config.principal as string) ?? 'romantico'
+              return (
+                <AdminTableRow key={p.id}>
+                  <AdminTableCell className="text-[var(--color-text)] font-medium">
+                    {p.nome_criador} → {p.nome_destinatario}
+                  </AdminTableCell>
+                  <AdminTableCell className="text-[var(--color-text-variant)] capitalize">
+                    {universo}
+                  </AdminTableCell>
+                  <AdminTableCell>
+                    <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>
+                      {p.status_ativo ? 'ativo' : 'inativo'}
+                    </AdminBadge>
+                  </AdminTableCell>
+                  <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                  </AdminTableCell>
+                  <AdminTableCell align="right" />
+                </AdminTableRow>
+              )
+            })}
+          </AdminTableBody>
+        </AdminTable>
+        {(latestPresentes ?? []).length === 0 && (
+          <AdminTableEmpty
+            title="Nenhum presente ainda"
+            description="Os presentes criados aparecerão aqui."
+          />
+        )}
       </div>
     </div>
+  )
+}
+
+/* ─── Page ─────────────────────────────────────────────────────────────── */
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <AdminDashboardData />
+    </Suspense>
   )
 }

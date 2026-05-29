@@ -64,8 +64,8 @@ export default function AdminGatewayRawCard({ gatewayRaw }: Props) {
 
   if (!raw || Object.keys(raw).length === 0) {
     return (
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-sm">Sem dados do gateway disponíveis.</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-sm">Sem dados do gateway disponíveis.</p>
       </div>
     )
   }
@@ -76,10 +76,10 @@ export default function AdminGatewayRawCard({ gatewayRaw }: Props) {
   const statusLabel = STATUS_TRANSLATIONS[status] || status
   const statusColor =
     ['approved', 'authorized', 'processed', 'accredited'].includes(status)
-      ? 'text-green-400'
+      ? 'text-[#2A8B7A]'
       : ['rejected', 'cancelled', 'refunded', 'charged_back', 'failed', 'expired'].includes(status)
-        ? 'text-red-400'
-        : 'text-yellow-400'
+        ? 'text-[#C94A4A]'
+        : 'text-[#B8860B]'
 
   const paymentMethod = safeGet(raw, ['transactions', 'payments', '0', 'payment_method', 'id']) as string | undefined
   const paymentMethodLabel = PAYMENT_METHOD_LABELS[paymentMethod || ''] || paymentMethod || '—'
@@ -97,61 +97,61 @@ export default function AdminGatewayRawCard({ gatewayRaw }: Props) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Status */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Status no Gateway</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Status no Gateway</p>
         <p className={`text-lg font-semibold ${statusColor}`}>{statusLabel}</p>
         {statusDetail && (
-          <p className="text-white/40 text-xs mt-1">{statusDetail}</p>
+          <p className="text-[var(--color-text-muted)] text-xs mt-1">{statusDetail}</p>
         )}
       </div>
 
       {/* Valor */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Valor</p>
-        <p className="text-lg font-semibold text-white">{totalAmount}</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Valor</p>
+        <p className="text-lg font-semibold text-[var(--color-text)]">{totalAmount}</p>
       </div>
 
       {/* Método */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Método de pagamento</p>
-        <p className="text-lg font-semibold text-white">{paymentMethodLabel}</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Método de pagamento</p>
+        <p className="text-lg font-semibold text-[var(--color-text)]">{paymentMethodLabel}</p>
       </div>
 
       {/* IDs */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-1">IDs</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">IDs</p>
         <div className="space-y-1">
-          <p className="text-sm text-white/60">
-            <span className="text-white/30">Order:</span>{' '}
-            <span className="font-mono text-white/80">{orderId}</span>
+          <p className="text-sm text-[var(--color-text-variant)]">
+            <span className="text-[var(--color-text-muted)]">Order:</span>{' '}
+            <span className="font-mono text-[var(--color-text)]">{orderId}</span>
           </p>
-          <p className="text-sm text-white/60">
-            <span className="text-white/30">Payment:</span>{' '}
-            <span className="font-mono text-white/80">{paymentId}</span>
+          <p className="text-sm text-[var(--color-text-variant)]">
+            <span className="text-[var(--color-text-muted)]">Payment:</span>{' '}
+            <span className="font-mono text-[var(--color-text)]">{paymentId}</span>
           </p>
         </div>
       </div>
 
       {/* Datas */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Datas</p>
+      <div className="glass rounded-xl p-5">
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Datas</p>
         <div className="space-y-1">
-          <p className="text-sm text-white/60">
-            <span className="text-white/30">Criado:</span> {dateCreated}
+          <p className="text-sm text-[var(--color-text-variant)]">
+            <span className="text-[var(--color-text-muted)]">Criado:</span> {dateCreated}
           </p>
-          <p className="text-sm text-white/60">
-            <span className="text-white/30">Aprovado:</span> {dateApproved}
+          <p className="text-sm text-[var(--color-text-variant)]">
+            <span className="text-[var(--color-text-muted)]">Aprovado:</span> {dateApproved}
           </p>
         </div>
       </div>
 
       {/* Raw JSON collapsible */}
-      <div className="col-span-1 md:col-span-2 bg-white/5 border border-white/10 rounded-xl p-5">
+      <div className="col-span-1 md:col-span-2 glass rounded-xl p-5">
         <details>
-          <summary className="text-white/30 text-xs uppercase tracking-wider cursor-pointer select-none">
+          <summary className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider cursor-pointer select-none">
             Gateway Response (raw JSON)
           </summary>
-          <pre className="mt-3 text-xs text-white/50 font-mono whitespace-pre-wrap overflow-auto max-h-96">
+          <pre className="mt-3 text-xs text-[var(--color-text-variant)] font-mono whitespace-pre-wrap overflow-auto max-h-96">
             {JSON.stringify(raw, null, 2)}
           </pre>
         </details>

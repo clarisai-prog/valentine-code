@@ -3,6 +3,16 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminConfirmModal from './AdminConfirmModal'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from './ui/AdminTable'
+import { AdminBadge } from './ui/AdminBadge'
 
 interface Solicitacao {
   id: string
@@ -25,17 +35,6 @@ type ResolveState =
   | { type: 'confirming'; id: string; action: 'aprovar' | 'rejeitar' }
   | { type: 'loading'; id: string; action: 'aprovar' | 'rejeitar' }
   | { type: 'error'; id: string; action: 'aprovar' | 'rejeitar'; message: string }
-
-const TIPO_COLORS = {
-  cancelamento: 'bg-yellow-500/20 text-yellow-300',
-  reembolso: 'bg-red-500/20 text-red-300',
-}
-
-const STATUS_COLORS = {
-  pendente: 'bg-yellow-500/20 text-yellow-300',
-  aprovado: 'bg-green-500/20 text-green-300',
-  rejeitado: 'bg-gray-500/20 text-gray-300',
-}
 
 export default function AdminSolicitacoesList({ solicitacoes, filterStatus = 'todos' }: Props) {
   const router = useRouter()
@@ -95,64 +94,72 @@ export default function AdminSolicitacoesList({ solicitacoes, filterStatus = 'to
       }[current.action]
     : null
 
+  const tipoBadge = (tipo: string) => tipo === 'cancelamento' ? 'warning' : 'failed'
+  const statusBadge = (s: string) =>
+    s === 'pendente' ? 'pending' : s === 'aprovado' ? 'approved' : 'failed'
+
   return (
     <>
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">Usuário</th>
-              <th className="text-left px-4 py-3">Tipo</th>
-              <th className="text-left px-4 py-3">Motivo</th>
-              <th className="text-left px-4 py-3">Status</th>
-              <th className="text-left px-4 py-3">Data</th>
-              <th className="text-left px-4 py-3">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((s) => (
-              <tr key={s.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                <td className="px-4 py-3 text-white/70 text-xs">{s.usuario_email ?? s.usuario_id}</td>
-                <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs ${TIPO_COLORS[s.tipo]}`}>
-                    {s.tipo === 'cancelamento' ? 'Cancelamento' : 'Reembolso'}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-white/60 text-xs max-w-xs truncate">{s.motivo ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs ${STATUS_COLORS[s.status]}`}>
-                    {s.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-white/30 text-xs">
-                  {new Date(s.created_at).toLocaleString('pt-BR')}
-                </td>
-                <td className="px-4 py-3">
-                  {s.status === 'pendente' && (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => openConfirm(s.id, 'aprovar')}
-                        className="px-2.5 py-1 text-xs bg-green-500/10 border border-green-500/30 rounded-md text-green-300 hover:bg-green-500/20 transition-colors"
-                      >
-                        Aprovar
-                      </button>
-                      <button
-                        onClick={() => openConfirm(s.id, 'rejeitar')}
-                        className="px-2.5 py-1 text-xs bg-white/5 border border-white/10 rounded-md text-white/50 hover:text-red-300 hover:border-red-500/30 transition-colors"
-                      >
-                        Rejeitar
-                      </button>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhuma solicitação encontrada.</p>
-        )}
-      </div>
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>Usuário</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Tipo</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Motivo</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Data</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Ações</AdminTableHeaderCell>
+        </AdminTableHead>
+        <AdminTableBody>
+          {filtered.map((s) => (
+            <AdminTableRow key={s.id}>
+              <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                {s.usuario_email ?? s.usuario_id}
+              </AdminTableCell>
+              <AdminTableCell>
+                <AdminBadge variant={tipoBadge(s.tipo)}>
+                  {s.tipo === 'cancelamento' ? 'Cancelamento' : 'Reembolso'}
+                </AdminBadge>
+              </AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-variant)] text-xs max-w-xs truncate">
+                {s.motivo ?? '—'}
+              </AdminTableCell>
+              <AdminTableCell>
+                <AdminBadge variant={statusBadge(s.status)}>
+                  {s.status}
+                </AdminBadge>
+              </AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                {new Date(s.created_at).toLocaleString('pt-BR')}
+              </AdminTableCell>
+              <AdminTableCell>
+                {s.status === 'pendente' && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => openConfirm(s.id, 'aprovar')}
+                      className="px-2.5 py-1 text-xs bg-[rgba(105,234,203,0.15)] border border-[rgba(105,234,203,0.30)] rounded-md text-[#2A8B7A] hover:bg-[rgba(105,234,203,0.25)] transition-colors"
+                    >
+                      Aprovar
+                    </button>
+                    <button
+                      onClick={() => openConfirm(s.id, 'rejeitar')}
+                      className="px-2.5 py-1 text-xs bg-[var(--glass-bg-low)] border border-[var(--glass-border)] rounded-md text-[var(--color-text-muted)] hover:text-[#C94A4A] hover:border-[rgba(201,74,74,0.30)] transition-colors"
+                    >
+                      Rejeitar
+                    </button>
+                  </div>
+                )}
+              </AdminTableCell>
+            </AdminTableRow>
+          ))}
+        </AdminTableBody>
+      </AdminTable>
+
+      {filtered.length === 0 && (
+        <AdminTableEmpty
+          title="Nenhuma solicitação encontrada"
+          description="Não há solicitações de cancelamento ou reembolso no momento."
+        />
+      )}
 
       {confirmConfig && current && (
         <AdminConfirmModal

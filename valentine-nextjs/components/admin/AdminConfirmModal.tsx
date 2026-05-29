@@ -37,9 +37,12 @@ export default function AdminConfirmModal({
   }, [open])
 
   const variantStyles = {
-    danger: 'bg-red-500/20 text-red-300 border-red-500/40 hover:bg-red-500/30',
-    warning: 'bg-orange-500/20 text-orange-300 border-orange-500/40 hover:bg-orange-500/30',
-    info: 'bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30',
+    danger:
+      'bg-[rgba(201,74,74,0.15)] text-[#C94A4A] border-[rgba(201,74,74,0.30)] hover:bg-[rgba(201,74,74,0.25)]',
+    warning:
+      'bg-[rgba(212,160,74,0.15)] text-[#B8860B] border-[rgba(212,160,74,0.30)] hover:bg-[rgba(212,160,74,0.25)]',
+    info:
+      'bg-[rgba(122,107,168,0.15)] text-[#7A6BA8] border-[rgba(122,107,168,0.30)] hover:bg-[rgba(122,107,168,0.25)]',
   }
 
   return (
@@ -50,7 +53,7 @@ export default function AdminConfirmModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-title"
@@ -61,18 +64,18 @@ export default function AdminConfirmModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="bg-gray-900 border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl"
+            className="bg-[var(--color-surface)] border border-[var(--glass-border)] rounded-2xl p-6 max-w-sm w-full shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="confirm-title" className="text-lg font-bold text-white mb-2">
+            <h2 id="confirm-title" className="text-lg font-bold text-[var(--color-text)] mb-2">
               {title}
             </h2>
-            <p className="text-white/60 text-sm mb-6">{description}</p>
+            <p className="text-[var(--color-text-variant)] text-sm mb-6">{description}</p>
 
             {error && (
               <div
                 role="alert"
-                className="mb-4 rounded-xl px-4 py-2 text-sm bg-red-500/10 border border-red-500/20 text-red-300"
+                className="mb-4 rounded-xl px-4 py-2 text-sm bg-[rgba(201,74,74,0.10)] border border-[rgba(201,74,74,0.20)] text-[#C94A4A]"
               >
                 {error}
               </div>
@@ -82,7 +85,7 @@ export default function AdminConfirmModal({
               <button
                 onClick={onCancel}
                 disabled={loading}
-                className="px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
+                className="px-4 py-2 text-sm bg-[var(--glass-bg-low)] border border-[var(--glass-border)] rounded-lg text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-mid)] transition-colors disabled:opacity-40"
               >
                 {cancelLabel}
               </button>

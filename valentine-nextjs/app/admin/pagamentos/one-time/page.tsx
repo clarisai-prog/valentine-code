@@ -1,6 +1,18 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
 import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
+import { AdminCard } from '@/components/admin/ui/AdminCard'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,13 +20,11 @@ interface SearchProps {
   searchParams: Promise<{ status?: string; tipo?: string; metodo?: string; page?: string }>
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  pendente: 'bg-yellow-500/20 text-yellow-300',
-  aprovado: 'bg-green-500/20 text-green-300',
-  falhou: 'bg-red-500/20 text-red-300',
-  cancelado: 'bg-gray-500/20 text-gray-300',
-  reembolsado: 'bg-purple-500/20 text-purple-300',
-  desativado: 'bg-orange-500/20 text-orange-300',
+const statusBadge = (s: string): 'pending' | 'approved' | 'failed' | 'inactive' => {
+  if (s === 'aprovado') return 'approved'
+  if (s === 'falhou') return 'failed'
+  if (s === 'cancelado' || s === 'reembolsado' || s === 'desativado') return 'inactive'
+  return 'pending'
 }
 
 export default async function AdminPagamentosOneTime({ searchParams }: SearchProps) {
@@ -76,65 +86,71 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-col xl:flex-row items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Pagamentos One-time</h1>
-          <p className="text-white/30 text-sm">{total} transações</p>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Pagamentos One-time</h1>
+          <p className="text-[var(--color-text-muted)] text-sm">{total} transações</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-            <p className="text-white/30 text-xs uppercase tracking-wider">Aprovado</p>
-            <p className="text-xl font-bold text-green-400">
-              R$ {totalAprovado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-            <p className="text-white/30 text-xs uppercase tracking-wider">Pendente</p>
-            <p className="text-xl font-bold text-yellow-400">
-              R$ {totalPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-            <p className="text-white/30 text-xs uppercase tracking-wider">Falhou</p>
-            <p className="text-xl font-bold text-red-400">
-              R$ {totalFalhou.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
+          <AdminCard
+            label="Aprovado"
+            value={`R$ ${totalAprovado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+            className="min-w-[140px] border-l-2 border-l-[#2A8B7A]"
+          />
+          <AdminCard
+            label="Pendente"
+            value={`R$ ${totalPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+            className="min-w-[140px] border-l-2 border-l-[#B8860B]"
+          />
+          <AdminCard
+            label="Falhou"
+            value={`R$ ${totalFalhou.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+            className="min-w-[140px] border-l-2 border-l-[#C94A4A]"
+          />
           {!!pendentesAntigos && (
-            <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl px-5 py-3 text-right">
-              <p className="text-orange-300/60 text-xs uppercase tracking-wider">Pendente &gt; 24h</p>
-              <p className="text-xl font-bold text-orange-300">{pendentesAntigos}</p>
-            </div>
+            <AdminCard
+              label="Pendente > 24h"
+              value={String(pendentesAntigos)}
+              className="min-w-[140px] border-l-2 border-l-[#B8860B]"
+            />
           )}
         </div>
       </div>
 
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-white/5 border border-white/10 rounded-lg p-1">
-          <Link href="/admin/pagamentos" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
+          <Link
+            href="/admin/pagamentos"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Assinaturas
           </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">One-time</span>
-          <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
+            One-time
+          </span>
+          <Link
+            href="/admin/pagamentos/webhooks"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Webhooks
           </Link>
-          <Link href="/admin/pagamentos/solicitacoes" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <Link
+            href="/admin/pagamentos/solicitacoes"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Solicitações
           </Link>
         </div>
-        <a
-          href="/api/admin/pagamentos/export"
-          className="bg-white/10 border border-white/10 rounded-lg px-4 py-2 text-sm text-white hover:bg-white/15 transition-colors"
-        >
+        <AdminButton href="/api/admin/pagamentos/export" variant="secondary" size="sm">
           Exportar CSV
-        </a>
+        </AdminButton>
       </div>
 
-      <form className="flex gap-3 mb-6">
+      <form className="flex flex-wrap gap-3 mb-6">
         <select
           name="status"
           defaultValue={status}
-          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+          className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
         >
           <option value="">Todos os status</option>
           <option value="pendente">Pendente</option>
@@ -144,7 +160,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
         <select
           name="tipo"
           defaultValue={tipo}
-          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+          className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
         >
           <option value="">Todos os tipos</option>
           <option value="plano">Plano</option>
@@ -153,96 +169,101 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
         <select
           name="metodo"
           defaultValue={metodo}
-          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+          className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
         >
           <option value="">Todos os métodos</option>
           <option value="mercadopago_pix">PIX</option>
           <option value="mercadopago_cartao">Cartão</option>
         </select>
-        <button
-          type="submit"
-          className="bg-white/10 border border-white/10 rounded-lg px-4 py-2 text-sm text-white hover:bg-white/15 transition-colors"
-        >
-          Filtrar
-        </button>
+        <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
       </form>
 
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">Presente</th>
-              <th className="text-left px-4 py-3">Usuário</th>
-              <th className="text-left px-4 py-3">Tipo</th>
-              <th className="text-left px-4 py-3">Valor</th>
-              <th className="text-left px-4 py-3">Método</th>
-              <th className="text-left px-4 py-3">Status</th>
-              <th className="text-left px-4 py-3">Transação</th>
-              <th className="text-left px-4 py-3">Criado em</th>
-              <th className="text-left px-4 py-3">Ações</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {(pagamentos ?? []).map((p) => {
-              const presente = presenteMap.get(p.presente_id)
-              return (
-                <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-white text-xs">
-                    {presente ? `${presente.nome_criador} → ${presente.nome_destinatario}` : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-white/70 text-xs">
-                    {presente ? userMap.get(presente.usuario_id) ?? '—' : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-white/60 text-xs">{p.tipo}</td>
-                  <td className="px-4 py-3 text-white">
-                    R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-4 py-3 text-white/60 text-xs">{p.metodo ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${STATUS_COLORS[p.status] ?? 'bg-white/10 text-white/40'}`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs font-mono">{p.transacao_id ?? '—'}</td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <AdminPagamentoActions
-                      pagamentoId={p.id}
-                      status={p.status}
-                      presenteAtivo={presente?.status_ativo ?? false}
-                      transacaoId={p.transacao_id}
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link href={`/admin/pagamentos/transacao/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">
-                      ver →
-                    </Link>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        {(pagamentos ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhuma transação encontrada.</p>
-        )}
-      </div>
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>Presente</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Usuário</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Tipo</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Valor</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Método</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Transação</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Ações</AdminTableHeaderCell>
+          <AdminTableHeaderCell align="right" />
+        </AdminTableHead>
+        <AdminTableBody>
+          {(pagamentos ?? []).map((p) => {
+            const presente = presenteMap.get(p.presente_id)
+            return (
+              <AdminTableRow key={p.id}>
+                <AdminTableCell className="text-[var(--color-text)] text-xs">
+                  {presente ? `${presente.nome_criador} → ${presente.nome_destinatario}` : '—'}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {presente ? userMap.get(presente.usuario_id) ?? '—' : '—'}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-variant)] text-xs">{p.tipo}</AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text)]">
+                  R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-variant)] text-xs">{p.metodo ?? '—'}</AdminTableCell>
+                <AdminTableCell>
+                  <AdminBadge variant={statusBadge(p.status)}>{p.status}</AdminBadge>
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs font-mono">
+                  {p.transacao_id ?? '—'}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                </AdminTableCell>
+                <AdminTableCell>
+                  <AdminPagamentoActions
+                    pagamentoId={p.id}
+                    status={p.status}
+                    presenteAtivo={presente?.status_ativo ?? false}
+                    transacaoId={p.transacao_id}
+                  />
+                </AdminTableCell>
+                <AdminTableCell align="right">
+                  <AdminButton href={`/admin/pagamentos/transacao/${p.id}`} variant="ghost" size="sm">
+                    ver →
+                  </AdminButton>
+                </AdminTableCell>
+              </AdminTableRow>
+            )
+          })}
+        </AdminTableBody>
+      </AdminTable>
+
+      {(pagamentos ?? []).length === 0 && (
+        <AdminTableEmpty
+          title="Nenhuma transação encontrada"
+          description="Tente ajustar os filtros de busca."
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="flex gap-2 mt-4 justify-end">
           {page > 1 && (
-            <a href={`?status=${status}&tipo=${tipo}&metodo=${metodo}&page=${page - 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton
+              href={`?status=${status}&tipo=${tipo}&metodo=${metodo}&page=${page - 1}`}
+              variant="secondary"
+              size="sm"
+            >
               ← Anterior
-            </a>
+            </AdminButton>
           )}
-          <span className="px-3 py-1.5 text-xs text-white/30">{page} / {totalPages}</span>
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
+            {page} / {totalPages}
+          </span>
           {page < totalPages && (
-            <a href={`?status=${status}&tipo=${tipo}&metodo=${metodo}&page=${page + 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton
+              href={`?status=${status}&tipo=${tipo}&metodo=${metodo}&page=${page + 1}`}
+              variant="secondary"
+              size="sm"
+            >
               Próxima →
-            </a>
+            </AdminButton>
           )}
         </div>
       )}

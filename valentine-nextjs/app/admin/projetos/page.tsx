@@ -1,15 +1,22 @@
 import Link from 'next/link'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { AdminSearch } from '@/components/admin/AdminSearch'
 
 export const dynamic = 'force-dynamic'
 
 interface SearchProps {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>
-}
-
-const universoEmoji: Record<string, string> = {
-  romantico: '🌹', luxo: '💜', vintage: '📜', cosmos: '🌑', natureza: '🌿',
-  gamer: '🎮', pet: '🐾', futebol: '⚽', anime: '🎌', musica: '🎵',
 }
 
 export default async function AdminProjetos({ searchParams }: SearchProps) {
@@ -61,96 +68,100 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-white mb-1">Projetos</h1>
-      <p className="text-white/30 text-sm mb-6">{total} presentes</p>
+      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Projetos</h1>
+      <p className="text-[var(--color-text-muted)] text-sm mb-6">{total} presentes</p>
 
-      <form className="flex flex-wrap gap-3 mb-6">
-        <input
-          name="q"
-          defaultValue={q}
+      <div className="flex flex-wrap items-end gap-3 mb-6">
+        <AdminSearch
+          paramName="q"
           placeholder="Buscar por nome ou link_hash..."
-          className="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white placeholder-white/20 focus:outline-none focus:border-white/30 w-56"
         />
-        <select
-          name="status"
-          defaultValue={status}
-          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
-        >
-          <option value="">Todos os status</option>
-          <option value="published">Ativo</option>
-          <option value="draft">Inativo</option>
-        </select>
-        <button
-          type="submit"
-          className="bg-white/10 border border-white/10 rounded-lg px-4 py-2 text-sm text-white hover:bg-white/15 transition-colors"
-        >
-          Filtrar
-        </button>
-      </form>
-
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">De → Para</th>
-              <th className="text-left px-4 py-3">Universo</th>
-              <th className="text-left px-4 py-3">Status</th>
-              <th className="text-left px-4 py-3">Criador</th>
-              <th className="text-left px-4 py-3">Aceito</th>
-              <th className="text-left px-4 py-3">Data</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {(presentes ?? []).map((p) => {
-              const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-              const universo = (config.principal as string) ?? 'romantico'
-              return (
-                <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-white">{p.nome_criador} → {p.nome_destinatario}</td>
-                  <td className="px-4 py-3 text-white/50">{universoEmoji[universo] ?? '🎨'} {universo}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs
-                      ${p.status_ativo ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
-                      {p.status_ativo ? 'ativo' : 'inativo'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {p.usuario_id ? ownerMap.get(p.usuario_id) ?? '—' : 'anon'}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    {acceptedSet.has(p.id) ? '❤️' : <span className="text-white/15">—</span>}
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link href={`/admin/projetos/${p.id}`} className="text-xs text-white/30 hover:text-white transition-colors">
-                      ver →
-                    </Link>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        {(presentes ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhum presente encontrado.</p>
-        )}
+        <form className="flex gap-2">
+          <select
+            name="status"
+            defaultValue={status}
+            className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
+          >
+            <option value="">Todos os status</option>
+            <option value="published">Ativo</option>
+            <option value="draft">Inativo</option>
+          </select>
+          <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
+        </form>
       </div>
+
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Criador</AdminTableHeaderCell>
+          <AdminTableHeaderCell align="center">Aceito</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Data</AdminTableHeaderCell>
+          <AdminTableHeaderCell align="right" />
+        </AdminTableHead>
+        <AdminTableBody>
+          {(presentes ?? []).map((p) => {
+            const config = (p.config_universo as Record<string, unknown> | null) ?? {}
+            const universo = (config.principal as string) ?? 'romantico'
+            return (
+              <AdminTableRow key={p.id}>
+                <AdminTableCell className="text-[var(--color-text)]">
+                  {p.nome_criador} → {p.nome_destinatario}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-variant)] capitalize">
+                  {universo}
+                </AdminTableCell>
+                <AdminTableCell>
+                  <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>
+                    {p.status_ativo ? 'ativo' : 'inativo'}
+                  </AdminBadge>
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {p.usuario_id ? ownerMap.get(p.usuario_id) ?? '—' : 'anon'}
+                </AdminTableCell>
+                <AdminTableCell align="center">
+                  {acceptedSet.has(p.id) ? (
+                    <span className="text-[var(--ori-rose-primary)]">❤️</span>
+                  ) : (
+                    <span className="text-[var(--color-text-muted)]">—</span>
+                  )}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                </AdminTableCell>
+                <AdminTableCell align="right">
+                  <AdminButton href={`/admin/projetos/${p.id}`} variant="ghost" size="sm">
+                    ver →
+                  </AdminButton>
+                </AdminTableCell>
+              </AdminTableRow>
+            )
+          })}
+        </AdminTableBody>
+      </AdminTable>
+
+      {(presentes ?? []).length === 0 && (
+        <AdminTableEmpty
+          title="Nenhum presente encontrado"
+          description="Tente ajustar os filtros de busca."
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="flex gap-2 mt-4 justify-end">
           {page > 1 && (
-            <Link href={buildLink({ page: String(page - 1) })} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={buildLink({ page: String(page - 1) })} variant="secondary" size="sm">
               ← Anterior
-            </Link>
+            </AdminButton>
           )}
-          <span className="px-3 py-1.5 text-xs text-white/30">{page} / {totalPages}</span>
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
+            {page} / {totalPages}
+          </span>
           {page < totalPages && (
-            <Link href={buildLink({ page: String(page + 1) })} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={buildLink({ page: String(page + 1) })} variant="secondary" size="sm">
               Próxima →
-            </Link>
+            </AdminButton>
           )}
         </div>
       )}

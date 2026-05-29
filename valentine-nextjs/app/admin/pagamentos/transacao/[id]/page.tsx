@@ -3,11 +3,19 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
 import AdminGatewayRawCard from '@/components/admin/AdminGatewayRawCard'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { ArrowLeft } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 interface Props {
   params: Promise<{ id: string }>
+}
+
+const statusBadge = (s: string): 'pending' | 'approved' | 'failed' => {
+  if (s === 'aprovado') return 'approved'
+  if (s === 'falhou') return 'failed'
+  return 'pending'
 }
 
 export default async function AdminTransacaoDetail({ params }: Props) {
@@ -35,12 +43,15 @@ export default async function AdminTransacaoDetail({ params }: Props) {
   return (
     <div>
       <div className="mb-6">
-        <Link href="/admin/pagamentos" className="text-sm text-white/40 hover:text-white transition-colors">
-          ← Voltar para pagamentos
+        <Link
+          href="/admin/pagamentos"
+          className="flex items-center gap-1 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+        >
+          <ArrowLeft size={14} /> Voltar para pagamentos
         </Link>
       </div>
-      <h1 className="text-2xl font-bold text-white mb-1">Transação One-time</h1>
-      <p className="text-white/30 text-sm font-mono mb-6">{pagamento.id}</p>
+      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Transação One-time</h1>
+      <p className="text-[var(--color-text-muted)] text-sm font-mono mb-6">{pagamento.id}</p>
 
       {/* Ações */}
       <div className="mb-6">
@@ -53,64 +64,63 @@ export default async function AdminTransacaoDetail({ params }: Props) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-          <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Status</p>
-          <p className={`text-lg font-semibold ${
-            pagamento.status === 'aprovado' ? 'text-green-400' :
-            pagamento.status === 'falhou' ? 'text-red-400' : 'text-yellow-400'
-          }`}>
-            {pagamento.status}
+        <div className="glass rounded-xl p-5">
+          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Status</p>
+          <p className="text-lg font-semibold">
+            <AdminBadge variant={statusBadge(pagamento.status)}>
+              {pagamento.status}
+            </AdminBadge>
           </p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-          <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Valor</p>
-          <p className="text-lg font-semibold text-white">
+        <div className="glass rounded-xl p-5">
+          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Valor</p>
+          <p className="text-lg font-semibold text-[var(--color-text)]">
             R$ {Number(pagamento.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-          <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Método</p>
-          <p className="text-lg font-semibold text-white">{pagamento.metodo ?? '—'}</p>
+        <div className="glass rounded-xl p-5">
+          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Método</p>
+          <p className="text-lg font-semibold text-[var(--color-text)]">{pagamento.metodo ?? '—'}</p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-          <p className="text-white/30 text-xs uppercase tracking-wider mb-1">Tipo</p>
-          <p className="text-lg font-semibold text-white">{pagamento.tipo}</p>
+        <div className="glass rounded-xl p-5">
+          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Tipo</p>
+          <p className="text-lg font-semibold text-[var(--color-text)]">{pagamento.tipo}</p>
         </div>
       </div>
 
       {presente && (
-        <div className="bg-white/5 border border-white/10 rounded-xl p-5 mb-8">
-          <p className="text-white/30 text-xs uppercase tracking-wider mb-3">Presente</p>
+        <div className="glass rounded-xl p-5 mb-8">
+          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-3">Presente</p>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="text-white/40 text-xs">De → Para</p>
-              <p className="text-white">{presente.nome_criador} → {presente.nome_destinatario}</p>
+              <p className="text-[var(--color-text-muted)] text-xs">De → Para</p>
+              <p className="text-[var(--color-text)]">{presente.nome_criador} → {presente.nome_destinatario}</p>
             </div>
             <div>
-              <p className="text-white/40 text-xs">Usuário</p>
-              <p className="text-white">{user?.full_name ?? user?.email ?? presente.usuario_id}</p>
+              <p className="text-[var(--color-text-muted)] text-xs">Usuário</p>
+              <p className="text-[var(--color-text)]">{user?.full_name ?? user?.email ?? presente.usuario_id}</p>
             </div>
             <div>
-              <p className="text-white/40 text-xs">E-mail</p>
-              <p className="text-white">{user?.email ?? '—'}</p>
+              <p className="text-[var(--color-text-muted)] text-xs">E-mail</p>
+              <p className="text-[var(--color-text)]">{user?.email ?? '—'}</p>
             </div>
             <div>
-              <p className="text-white/40 text-xs">Status do presente</p>
-              <p className="text-white">{presente.status_ativo ? 'Ativo' : 'Inativo'}</p>
+              <p className="text-[var(--color-text-muted)] text-xs">Status do presente</p>
+              <p className="text-[var(--color-text)]">{presente.status_ativo ? 'Ativo' : 'Inativo'}</p>
             </div>
             <div>
-              <p className="text-white/40 text-xs">Plano tipo</p>
-              <p className="text-white">{presente.plano_tipo}</p>
+              <p className="text-[var(--color-text-muted)] text-xs">Plano tipo</p>
+              <p className="text-[var(--color-text)]">{presente.plano_tipo}</p>
             </div>
             <div>
-              <p className="text-white/40 text-xs">Link do presente</p>
-              <p className="text-white">
+              <p className="text-[var(--color-text-muted)] text-xs">Link do presente</p>
+              <p className="text-[var(--color-text)]">
                 {presente.link_hash ? (
                   <a
                     href={`/p/${presente.link_hash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline text-white/60 hover:text-white"
+                    className="underline text-[var(--ori-rose-primary)] hover:text-[var(--ori-rose-dark)]"
                   >
                     → Ver presente
                   </a>
@@ -122,7 +132,7 @@ export default async function AdminTransacaoDetail({ params }: Props) {
       )}
 
       <div className="mb-8">
-        <p className="text-white/30 text-xs uppercase tracking-wider mb-3">Gateway Response</p>
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-3">Gateway Response</p>
         <AdminGatewayRawCard gatewayRaw={pagamento.gateway_raw} />
       </div>
     </div>

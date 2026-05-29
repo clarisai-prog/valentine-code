@@ -1,5 +1,15 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +31,11 @@ export default async function AdminPagamentosWebhooks({ searchParams }: SearchPr
     .order('processed_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  const notifications = ((rawNotifications ?? []) as unknown) as Array<{ id: string; notification_id: string; processed_at: string }>
+  const notifications = ((rawNotifications ?? []) as unknown) as Array<{
+    id: string
+    notification_id: string
+    processed_at: string
+  }>
 
   const total = count ?? 0
   const totalPages = Math.ceil(total / limit)
@@ -30,61 +44,71 @@ export default async function AdminPagamentosWebhooks({ searchParams }: SearchPr
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Webhooks</h1>
-          <p className="text-white/30 text-sm">{total} notificações processadas</p>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Webhooks</h1>
+          <p className="text-[var(--color-text-muted)] text-sm">{total} notificações processadas</p>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-white/5 border border-white/10 rounded-lg p-1">
-          <Link href="/admin/pagamentos" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
+          <Link
+            href="/admin/pagamentos"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Assinaturas
           </Link>
-          <Link href="/admin/pagamentos/one-time" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <Link
+            href="/admin/pagamentos/one-time"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             One-time
           </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">Webhooks</span>
+          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
+            Webhooks
+          </span>
         </div>
       </div>
 
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">ID interno</th>
-              <th className="text-left px-4 py-3">Notification ID</th>
-              <th className="text-left px-4 py-3">Processado em</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(notifications ?? []).map((n) => (
-              <tr key={n.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                <td className="px-4 py-3 text-white/30 text-xs font-mono">{n.id}</td>
-                <td className="px-4 py-3 text-white/70 text-xs font-mono">{n.notification_id}</td>
-                <td className="px-4 py-3 text-white/60 text-xs">
-                  {new Date(n.processed_at).toLocaleString('pt-BR')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {(notifications ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhuma notificação processada ainda.</p>
-        )}
-      </div>
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>ID interno</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Notification ID</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Processado em</AdminTableHeaderCell>
+        </AdminTableHead>
+        <AdminTableBody>
+          {(notifications ?? []).map((n) => (
+            <AdminTableRow key={n.id}>
+              <AdminTableCell className="text-[var(--color-text-muted)] text-xs font-mono">{n.id}</AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-variant)] text-xs font-mono">{n.notification_id}</AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-variant)] text-xs">
+                {new Date(n.processed_at).toLocaleString('pt-BR')}
+              </AdminTableCell>
+            </AdminTableRow>
+          ))}
+        </AdminTableBody>
+      </AdminTable>
+
+      {(notifications ?? []).length === 0 && (
+        <AdminTableEmpty
+          title="Nenhuma notificação processada"
+          description="Os webhooks do Mercado Pago aparecerão aqui."
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="flex gap-2 mt-4 justify-end">
           {page > 1 && (
-            <a href={`?page=${page - 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?page=${page - 1}`} variant="secondary" size="sm">
               ← Anterior
-            </a>
+            </AdminButton>
           )}
-          <span className="px-3 py-1.5 text-xs text-white/30">{page} / {totalPages}</span>
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
+            {page} / {totalPages}
+          </span>
           {page < totalPages && (
-            <a href={`?page=${page + 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?page=${page + 1}`} variant="secondary" size="sm">
               Próxima →
-            </a>
+            </AdminButton>
           )}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
 import AdminSolicitacoesList from '@/components/admin/AdminSolicitacoesList'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,23 +63,38 @@ export default async function AdminSolicitacoes({ searchParams }: SearchProps) {
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Solicitações de Usuários</h1>
-          <p className="text-white/30 text-sm">Cancelamentos e reembolsos solicitados</p>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">
+            Solicitações de Usuários
+          </h1>
+          <p className="text-[var(--color-text-muted)] text-sm">
+            Cancelamentos e reembolsos solicitados
+          </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-white/5 border border-white/10 rounded-lg p-1">
-          <Link href="/admin/pagamentos" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
+          <Link
+            href="/admin/pagamentos"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Assinaturas
           </Link>
-          <Link href="/admin/pagamentos/one-time" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <Link
+            href="/admin/pagamentos/one-time"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             One-time
           </Link>
-          <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <Link
+            href="/admin/pagamentos/webhooks"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Webhooks
           </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">Solicitações</span>
+          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
+            Solicitações
+          </span>
         </div>
       </div>
 
@@ -86,22 +102,23 @@ export default async function AdminSolicitacoes({ searchParams }: SearchProps) {
         {tabs.map((t) => {
           const active = status === t.key
           return (
-            <a
+            <AdminButton
               key={t.key}
               href={`?status=${t.key}`}
-              className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                active
-                  ? 'bg-white/10 text-white'
-                  : 'bg-white/5 text-white/40 hover:text-white/80 hover:bg-white/10'
-              }`}
+              variant={active ? 'secondary' : 'ghost'}
+              size="sm"
             >
-              {t.label} <span className="text-white/30">({t.count})</span>
-            </a>
+              {t.label}{' '}
+              <span className="text-[var(--color-text-muted)]">({t.count})</span>
+            </AdminButton>
           )
         })}
       </div>
 
-      <AdminSolicitacoesList solicitacoes={data} filterStatus={status as 'pendente' | 'aprovado' | 'rejeitado' | 'todos'} />
+      <AdminSolicitacoesList
+        solicitacoes={data}
+        filterStatus={status as 'pendente' | 'aprovado' | 'rejeitado' | 'todos'}
+      />
     </div>
   )
 }

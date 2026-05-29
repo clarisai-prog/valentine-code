@@ -90,7 +90,7 @@ export default function AdminPagamentoActions({
         <button
           onClick={() => openConfirm('cancelar')}
           aria-label="Cancelar order no Mercado Pago"
-          className="px-2.5 py-1 text-xs bg-white/5 border border-white/10 rounded-md text-white/50 hover:text-red-300 hover:border-red-500/30 transition-colors"
+          className="px-2.5 py-1 text-xs bg-[var(--glass-bg-low)] border border-[var(--glass-border)] rounded-md text-[var(--color-text-muted)] hover:text-[#C94A4A] hover:border-[rgba(201,74,74,0.30)] transition-colors"
         >
           Cancelar
         </button>
@@ -101,7 +101,7 @@ export default function AdminPagamentoActions({
           <button
             onClick={() => openConfirm('reembolsar')}
             aria-label="Reembolsar pagamento"
-            className="px-2.5 py-1 text-xs bg-white/5 border border-white/10 rounded-md text-white/50 hover:text-red-300 hover:border-red-500/30 transition-colors"
+            className="px-2.5 py-1 text-xs bg-[var(--glass-bg-low)] border border-[var(--glass-border)] rounded-md text-[var(--color-text-muted)] hover:text-[#C94A4A] hover:border-[rgba(201,74,74,0.30)] transition-colors"
           >
             Reembolsar
           </button>
@@ -109,7 +109,7 @@ export default function AdminPagamentoActions({
             <button
               onClick={() => openConfirm('desativar')}
               aria-label="Desativar presente manualmente"
-              className="px-2.5 py-1 text-xs bg-white/5 border border-white/10 rounded-md text-white/50 hover:text-orange-300 hover:border-orange-500/30 transition-colors"
+              className="px-2.5 py-1 text-xs bg-[var(--glass-bg-low)] border border-[var(--glass-border)] rounded-md text-[var(--color-text-muted)] hover:text-[#B8860B] hover:border-[rgba(212,160,74,0.30)] transition-colors"
             >
               Desativar
             </button>

@@ -1,5 +1,17 @@
 import Link from 'next/link'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
+import { AdminSearch } from '@/components/admin/AdminSearch'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,74 +54,72 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-white mb-1">Usuários</h1>
-      <p className="text-white/30 text-sm mb-6">{total} cadastros</p>
+      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Usuários</h1>
+      <p className="text-[var(--color-text-muted)] text-sm mb-6">{total} cadastros</p>
 
-      <form className="mb-6">
-        <input
-          name="q"
-          defaultValue={q}
+      <div className="mb-6">
+        <AdminSearch
+          paramName="q"
           placeholder="Buscar por email ou nome..."
-          className="w-full max-w-sm bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white placeholder-white/20 focus:outline-none focus:border-white/30"
         />
-      </form>
-
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">Email</th>
-              <th className="text-left px-4 py-3">Nome</th>
-              <th className="text-left px-4 py-3">Role</th>
-              <th className="text-left px-4 py-3">Presentes</th>
-              <th className="text-left px-4 py-3">Cadastro</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {(profiles ?? []).map((u) => (
-              <tr key={u.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                <td className="px-4 py-3 text-white">{u.email}</td>
-                <td className="px-4 py-3 text-white/50">{u.full_name ?? '—'}</td>
-                <td className="px-4 py-3">
-                  {u.role === 'admin' ? (
-                    <span className="px-2 py-0.5 rounded-full text-xs bg-purple-500/20 text-purple-300">admin</span>
-                  ) : (
-                    <span className="text-white/20 text-xs">user</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-white/50">{countMap.get(u.id) ?? 0}</td>
-                <td className="px-4 py-3 text-white/30 text-xs">
-                  {new Date(u.created_at).toLocaleDateString('pt-BR')}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <Link href={`/admin/usuarios/${u.id}`} className="text-xs text-white/30 hover:text-white transition-colors">
-                    ver →
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {(profiles ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhum usuário encontrado.</p>
-        )}
       </div>
+
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>Email</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Nome</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Role</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Presentes</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Cadastro</AdminTableHeaderCell>
+          <AdminTableHeaderCell align="right" />
+        </AdminTableHead>
+        <AdminTableBody>
+          {(profiles ?? []).map((u) => (
+            <AdminTableRow key={u.id}>
+              <AdminTableCell className="text-[var(--color-text)]">{u.email}</AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-variant)]">{u.full_name ?? '—'}</AdminTableCell>
+              <AdminTableCell>
+                <AdminBadge variant={u.role === 'admin' ? 'admin' : 'user'}>
+                  {u.role === 'admin' ? 'admin' : 'user'}
+                </AdminBadge>
+              </AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-variant)]">
+                {countMap.get(u.id) ?? 0}
+              </AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                {new Date(u.created_at).toLocaleDateString('pt-BR')}
+              </AdminTableCell>
+              <AdminTableCell align="right">
+                <AdminButton href={`/admin/usuarios/${u.id}`} variant="ghost" size="sm">
+                  ver →
+                </AdminButton>
+              </AdminTableCell>
+            </AdminTableRow>
+          ))}
+        </AdminTableBody>
+      </AdminTable>
+
+      {(profiles ?? []).length === 0 && (
+        <AdminTableEmpty
+          title="Nenhum usuário encontrado"
+          description="Tente ajustar o termo de busca."
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="flex gap-2 mt-4 justify-end">
           {page > 1 && (
-            <Link href={`?q=${q}&page=${page - 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?q=${q}&page=${page - 1}`} variant="secondary" size="sm">
               ← Anterior
-            </Link>
+            </AdminButton>
           )}
-          <span className="px-3 py-1.5 text-xs text-white/30">
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
             {page} / {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={`?q=${q}&page=${page + 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?q=${q}&page=${page + 1}`} variant="secondary" size="sm">
               Próxima →
-            </Link>
+            </AdminButton>
           )}
         </div>
       )}

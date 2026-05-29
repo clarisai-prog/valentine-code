@@ -1,6 +1,19 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import Link from 'next/link'
+import { AdminCard } from '@/components/admin/ui/AdminCard'
+import { AdminBadge } from '@/components/admin/ui/AdminBadge'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
+import {
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTableRow,
+  AdminTableCell,
+  AdminTableHeaderCell,
+  AdminTableEmpty,
+} from '@/components/admin/ui/AdminTable'
 import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
+import { DollarSign, CreditCard } from 'lucide-react'
+import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,126 +59,136 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
   const total = count ?? 0
   const totalPages = Math.ceil(total / limit)
 
+  const statusBadge = (s: string): 'pending' | 'approved' | 'failed' => {
+    if (s === 'aprovado') return 'approved'
+    if (s === 'falhou') return 'failed'
+    return 'pending'
+  }
+
   return (
     <div>
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Pagamentos</h1>
-          <p className="text-white/30 text-sm">{total} pagamentos one-time</p>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Pagamentos</h1>
+          <p className="text-[var(--color-text-muted)] text-sm">{total} pagamentos one-time</p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-right">
-          <p className="text-white/30 text-xs uppercase tracking-wider">Receita total</p>
-          <p className="text-2xl font-bold text-white">
-            R$ {totalOneTime.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-          </p>
-        </div>
+        <AdminCard
+          label="Receita total"
+          value={`R$ ${totalOneTime.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+          icon={DollarSign}
+          className="sm:min-w-[200px]"
+        />
       </div>
 
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-white/5 border border-white/10 rounded-lg p-1">
-          <span className="px-3 py-1.5 rounded-md text-sm bg-white/10 text-white">One-time</span>
-          <Link href="/admin/pagamentos/webhooks" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
+          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
+            One-time
+          </span>
+          <Link
+            href="/admin/pagamentos/webhooks"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Webhooks
           </Link>
-          <Link href="/admin/pagamentos/solicitacoes" className="px-3 py-1.5 rounded-md text-sm text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors">
+          <Link
+            href="/admin/pagamentos/solicitacoes"
+            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
+          >
             Solicitações
           </Link>
         </div>
-        <a
-          href="/api/admin/pagamentos/export"
-          className="bg-white/10 border border-white/10 rounded-lg px-4 py-2 text-sm text-white hover:bg-white/15 transition-colors"
-        >
+        <AdminButton href="/api/admin/pagamentos/export" variant="secondary" size="sm">
           Exportar CSV
-        </a>
+        </AdminButton>
       </div>
 
-      <form className="flex gap-3 mb-6">
+      <form className="flex gap-2 mb-6">
         <select
           name="status"
           defaultValue={status}
-          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+          className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
         >
           <option value="">Todos os status</option>
           <option value="pendente">Pendente</option>
           <option value="aprovado">Aprovado</option>
           <option value="falhou">Falhou</option>
         </select>
-        <button
-          type="submit"
-          className="bg-white/10 border border-white/10 rounded-lg px-4 py-2 text-sm text-white hover:bg-white/15 transition-colors"
-        >
-          Filtrar
-        </button>
+        <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
       </form>
 
-      <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/30 text-xs uppercase tracking-wider">
-              <th className="text-left px-4 py-3">Usuário</th>
-              <th className="text-left px-4 py-3">Presente</th>
-              <th className="text-left px-4 py-3">Valor</th>
-              <th className="text-left px-4 py-3">Método</th>
-              <th className="text-left px-4 py-3">Status</th>
-              <th className="text-left px-4 py-3">Ações</th>
-              <th className="text-left px-4 py-3">Criado em</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(pagamentos ?? []).map((p) => {
-              const presente = presenteMap.get(p.presente_id)
-              return (
-                <tr key={p.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-white/70 text-xs">{userMap.get(presente?.usuario_id ?? '') ?? '—'}</td>
-                  <td className="px-4 py-3 text-white">
-                    {presente ? `${presente.nome_criador} → ${presente.nome_destinatario}` : p.presente_id}
-                  </td>
-                  <td className="px-4 py-3 text-white/60">
-                    R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-4 py-3 text-white/60">{p.metodo ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${
-                      p.status === 'aprovado' ? 'bg-green-500/20 text-green-300' :
-                      p.status === 'falhou' ? 'bg-red-500/20 text-red-300' :
-                      'bg-yellow-500/20 text-yellow-300'
-                    }`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <AdminPagamentoActions
-                      pagamentoId={p.id}
-                      status={p.status}
-                      presenteAtivo={presente?.status_ativo ?? false}
-                      transacaoId={p.transacao_id}
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-white/30 text-xs">
-                    {new Date(p.created_at).toLocaleDateString('pt-BR')}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        {(pagamentos ?? []).length === 0 && (
-          <p className="text-center text-white/20 py-8 text-sm">Nenhum pagamento encontrado.</p>
-        )}
-      </div>
+      <AdminTable>
+        <AdminTableHead>
+          <AdminTableHeaderCell>Usuário</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Presente</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Valor</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Método</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Ações</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
+        </AdminTableHead>
+        <AdminTableBody>
+          {(pagamentos ?? []).map((p) => {
+            const presente = presenteMap.get(p.presente_id)
+            return (
+              <AdminTableRow key={p.id}>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {userMap.get(presente?.usuario_id ?? '') ?? '—'}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text)]">
+                  {presente
+                    ? `${presente.nome_criador} → ${presente.nome_destinatario}`
+                    : p.presente_id}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-variant)]">
+                  R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-variant)]">
+                  {p.metodo ?? '—'}
+                </AdminTableCell>
+                <AdminTableCell>
+                  <AdminBadge variant={statusBadge(p.status)}>
+                    {p.status}
+                  </AdminBadge>
+                </AdminTableCell>
+                <AdminTableCell>
+                  <AdminPagamentoActions
+                    pagamentoId={p.id}
+                    status={p.status}
+                    presenteAtivo={presente?.status_ativo ?? false}
+                    transacaoId={p.transacao_id}
+                  />
+                </AdminTableCell>
+                <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                  {new Date(p.created_at).toLocaleDateString('pt-BR')}
+                </AdminTableCell>
+              </AdminTableRow>
+            )
+          })}
+        </AdminTableBody>
+      </AdminTable>
+
+      {(pagamentos ?? []).length === 0 && (
+        <AdminTableEmpty
+          title="Nenhum pagamento encontrado"
+          description="Tente ajustar os filtros de status."
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="flex gap-2 mt-4 justify-end">
           {page > 1 && (
-            <a href={`?status=${status}&page=${page - 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?status=${status}&page=${page - 1}`} variant="secondary" size="sm">
               ← Anterior
-            </a>
+            </AdminButton>
           )}
-          <span className="px-3 py-1.5 text-xs text-white/30">{page} / {totalPages}</span>
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
+            {page} / {totalPages}
+          </span>
           {page < totalPages && (
-            <a href={`?status=${status}&page=${page + 1}`} className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded-lg text-white/50 hover:text-white">
+            <AdminButton href={`?status=${status}&page=${page + 1}`} variant="secondary" size="sm">
               Próxima →
-            </a>
+            </AdminButton>
           )}
         </div>
       )}
