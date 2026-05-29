@@ -2,17 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import AdminProjectActions from '@/components/admin/AdminProjectActions'
-import {
-  AdminTable,
-  AdminTableHead,
-  AdminTableBody,
-  AdminTableRow,
-  AdminTableCell,
-  AdminTableHeaderCell,
-  AdminTableEmpty,
-} from '@/components/admin/ui/AdminTable'
 import { AdminBadge } from '@/components/admin/ui/AdminBadge'
-import { ArrowLeft } from 'lucide-react'
+import { AdminButton } from '@/components/admin/ui/AdminButton'
+import { ArrowLeft, ExternalLink, Calendar, User, Layers, Heart, HelpCircle } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,14 +42,66 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
     (propostasRes.data ? 1 : 0)
 
   const infoCards = [
-    { label: 'Status', value: presente.status_ativo ? 'ativo' : 'inativo' },
-    { label: 'Owner', value: owner?.email ?? 'anon' },
-    { label: 'Seções', value: String(sectionCount) },
-    { label: 'Criado em', value: new Date(presente.created_at).toLocaleDateString('pt-BR') },
+    {
+      label: 'Status',
+      value: presente.status_ativo ? 'Ativo' : 'Inativo',
+      icon: Layers,
+      color: presente.status_ativo ? '#2A8B7A' : '#C94A4A',
+    },
+    {
+      label: 'Criador',
+      value: owner?.email ?? 'Anônimo',
+      icon: User,
+      color: 'var(--ori-rose-primary)',
+    },
+    {
+      label: 'Seções',
+      value: `${sectionCount} configuradas`,
+      icon: Layers,
+      color: '#8B7CB3',
+    },
+    {
+      label: 'Criado em',
+      value: new Date(presente.created_at).toLocaleDateString('pt-BR'),
+      icon: Calendar,
+      color: '#B8860B',
+    },
   ]
+
+  const sections = [
+    ...(fotosRes.data ?? []).map((s) => ({ type: 'foto', label: `Foto: ${s.tipo}`, ordem: s.ordem })),
+    ...(playlistRes.data ?? []).map((s) => ({ type: 'playlist', label: 'Música', ordem: s.ordem })),
+    ...(linhaTempoRes.data ?? []).map((s) => ({ type: 'timeline', label: `Linha do tempo: ${s.titulo_evento}`, ordem: s.ordem })),
+    ...(conquistasRes.data ?? []).map((s) => ({ type: 'conquista', label: `Conquista: ${s.titulo_conquista}`, ordem: null })),
+    ...(propostasRes.data ? [{ type: 'proposta', label: `Proposta: ${propostasRes.data.pergunta}`, ordem: null }] : []),
+  ].sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999))
+
+  const sectionIcon = (type: string) => {
+    switch (type) {
+      case 'foto': return '📷'
+      case 'playlist': return '🎵'
+      case 'timeline': return '📅'
+      case 'conquista': return '🏆'
+      case 'proposta': return '💍'
+      default: return '📄'
+    }
+  }
+
+  const propostaColor = propostasRes.data?.resposta === 'sim'
+    ? 'border-[#2A8B7A] bg-[rgba(42,139,122,0.08)]'
+    : propostasRes.data?.resposta === 'nao'
+      ? 'border-[#C94A4A] bg-[rgba(201,74,74,0.08)]'
+      : 'border-[#B8860B] bg-[rgba(184,134,11,0.08)]'
+
+  const propostaLabel = propostasRes.data?.resposta === 'sim'
+    ? 'Aceita'
+    : propostasRes.data?.resposta === 'nao'
+      ? 'Recusada'
+      : 'Pendente'
 
   return (
     <div>
+      {/* Breadcrumb */}
       <div className="flex items-center gap-3 mb-6">
         <Link
           href="/admin/projetos"
@@ -67,15 +111,25 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
         </Link>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-8">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row items-start justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">
             {presente.nome_criador} → {presente.nome_destinatario}
           </h1>
-          <p className="text-[var(--color-text-muted)] text-sm">
+          <p className="text-[var(--color-text-muted)] text-sm flex items-center gap-2 flex-wrap">
             <span className="capitalize">{universo}</span>
-            {' · '}
-            link: <span className="font-mono">{presente.link_hash}</span>
+            <span>·</span>
+            <span className="font-mono text-xs">{presente.link_hash}</span>
+            <AdminButton
+              href={`/p/${presente.link_hash}`}
+              variant="ghost"
+              size="sm"
+              className="inline-flex"
+            >
+              <ExternalLink size={12} className="mr-1" />
+              Ver presente
+            </AdminButton>
           </p>
         </div>
         <AdminProjectActions
@@ -84,82 +138,97 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
         />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {infoCards.map((s) => (
-          <div key={s.label} className="glass rounded-xl p-4">
-            <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">{s.label}</p>
-            <p className="text-[var(--color-text)] font-medium text-sm">{s.value}</p>
-          </div>
-        ))}
+      {/* Info Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+        {infoCards.map((s) => {
+          const Icon = s.icon
+          return (
+            <div
+              key={s.label}
+              className="glass rounded-xl p-4 border-l-[3px]"
+              style={{ borderLeftColor: s.color }}
+            >
+              <div className="flex items-center gap-2 mb-1.5">
+                <Icon size={14} style={{ color: s.color }} />
+                <p className="text-[var(--color-text-muted)] text-[10px] uppercase tracking-wider">{s.label}</p>
+              </div>
+              <p className="text-[var(--color-text)] font-medium text-sm">{s.value}</p>
+            </div>
+          )
+        })}
       </div>
 
+      {/* Proposta */}
       {propostasRes.data && (
-        <div className="bg-[rgba(212,115,126,0.10)] border border-[rgba(212,115,126,0.20)] rounded-xl p-5 mb-8">
-          <p className="text-[var(--ori-rose-primary)] font-semibold mb-1">
-            Proposta{' '}
-            {propostasRes.data.resposta === 'sim'
-              ? '❤️ Aceita'
-              : propostasRes.data.resposta === 'nao'
-                ? '💔 Recusada'
-                : '⏳ Pendente'}
-          </p>
-          <p className="text-[var(--color-text-variant)] text-sm">
-            <code>{propostasRes.data.pergunta}</code>
+        <div className={`rounded-xl p-5 mb-8 border ${propostaColor}`}>
+          <div className="flex items-center gap-2 mb-2">
+            <Heart size={16} className="text-[var(--ori-rose-primary)]" />
+            <p className="text-[var(--color-text)] font-semibold text-sm">Proposta</p>
+            <AdminBadge variant={propostasRes.data.resposta === 'sim' ? 'approved' : propostasRes.data.resposta === 'nao' ? 'failed' : 'pending'}>
+              {propostaLabel}
+            </AdminBadge>
+          </div>
+          <p className="text-[var(--color-text-variant)] text-sm italic">
+            &ldquo;{propostasRes.data.pergunta}&rdquo;
           </p>
           {propostasRes.data.respondida_em && (
             <p className="text-[var(--color-text-muted)] text-xs mt-2">
-              {new Date(propostasRes.data.respondida_em).toLocaleString('pt-BR')}
+              Respondida em {new Date(propostasRes.data.respondida_em).toLocaleString('pt-BR')}
             </p>
           )}
         </div>
       )}
 
+      {/* Timeline de Seções */}
       <section className="mb-8">
-        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">
+        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-4">
           Seções ({sectionCount})
         </h2>
-        <div className="flex flex-col gap-2">
-          {(fotosRes.data ?? []).map((s) => (
-            <div key={s.id} className="glass rounded-lg px-4 py-3 flex items-center gap-3">
-              <span className="text-[var(--color-text-muted)] text-xs w-6 text-right">{s.ordem}</span>
-              <span className="text-[var(--color-text)] text-sm font-mono">foto: {s.tipo}</span>
+        {sections.length > 0 ? (
+          <div className="relative pl-4">
+            <div className="absolute left-[11px] top-2 bottom-2 w-px bg-[var(--ori-border)]" />
+            <div className="flex flex-col gap-3">
+              {sections.map((s, i) => (
+                <div key={i} className="flex items-start gap-3 relative">
+                  <div className="w-[22px] h-[22px] rounded-full bg-[var(--color-surface)] border border-[var(--ori-border)] flex items-center justify-center shrink-0 z-10 text-xs">
+                    {sectionIcon(s.type)}
+                  </div>
+                  <div className="glass rounded-lg px-4 py-2.5 flex-1">
+                    <p className="text-[var(--color-text)] text-sm">{s.label}</p>
+                    {s.ordem !== null && (
+                      <p className="text-[var(--color-text-muted)] text-[10px] mt-0.5">Ordem {s.ordem}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-          {(playlistRes.data ?? []).map((s) => (
-            <div key={s.id} className="glass rounded-lg px-4 py-3 flex items-center gap-3">
-              <span className="text-[var(--color-text-muted)] text-xs w-6 text-right">{s.ordem}</span>
-              <span className="text-[var(--color-text)] text-sm font-mono">playlist item</span>
-            </div>
-          ))}
-          {(linhaTempoRes.data ?? []).map((s) => (
-            <div key={s.id} className="glass rounded-lg px-4 py-3 flex items-center gap-3">
-              <span className="text-[var(--color-text-muted)] text-xs w-6 text-right">{s.ordem}</span>
-              <span className="text-[var(--color-text)] text-sm font-mono">linha_tempo: {s.titulo_evento}</span>
-            </div>
-          ))}
-          {(conquistasRes.data ?? []).map((s) => (
-            <div key={s.id} className="glass rounded-lg px-4 py-3 flex items-center gap-3">
-              <span className="text-[var(--color-text)] text-sm font-mono">conquista: {s.titulo_conquista}</span>
-            </div>
-          ))}
-          {propostasRes.data && (
-            <div className="glass rounded-lg px-4 py-3 flex items-center gap-3">
-              <span className="text-[var(--color-text)] text-sm font-mono">proposta: {propostasRes.data.pergunta}</span>
-            </div>
-          )}
-          {sectionCount === 0 && (
-            <p className="text-[var(--color-text-muted)] text-sm">Nenhuma seção configurada.</p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="glass rounded-xl p-6 text-center">
+            <HelpCircle size={24} className="text-[var(--color-text-muted)] mx-auto mb-2" />
+            <p className="text-[var(--color-text-muted)] text-sm">Nenhuma seção configurada ainda.</p>
+            <p className="text-[var(--color-text-variant)] text-xs mt-1">
+              O usuário ainda não adicionou fotos, músicas ou outros conteúdos.
+            </p>
+          </div>
+        )}
       </section>
 
+      {/* Marco zero */}
       {presente.marco_zero_data && (
-        <div className="glass rounded-xl p-4 mb-8">
-          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-wider mb-1">Marco zero</p>
-          <p className="text-[var(--color-text)]">{new Date(presente.marco_zero_data).toLocaleDateString('pt-BR')}</p>
+        <div className="glass rounded-xl p-4 mb-8 border-l-[3px] border-l-[#D18A9E]">
+          <div className="flex items-center gap-2 mb-1">
+            <Calendar size={14} className="text-[#D18A9E]" />
+            <p className="text-[var(--color-text-muted)] text-[10px] uppercase tracking-wider">Marco zero</p>
+          </div>
+          <p className="text-[var(--color-text)] font-medium">
+            {new Date(presente.marco_zero_data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
           {presente.metadados_casal && (
-            <p className="text-[var(--color-text-variant)] text-sm">
-              {(presente.metadados_casal as Record<string, string>)?.cidade_encontro ?? ''}
+            <p className="text-[var(--color-text-variant)] text-sm mt-1">
+              {(presente.metadados_casal as Record<string, string>)?.cidade_encontro
+                ? `Cidade do encontro: ${(presente.metadados_casal as Record<string, string>).cidade_encontro}`
+                : ''}
             </p>
           )}
         </div>

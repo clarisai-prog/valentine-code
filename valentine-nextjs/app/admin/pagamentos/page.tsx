@@ -95,13 +95,7 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
         {/* Dashboard Financeiro */}
         <AdminFinanceiroResumo payments={allPagamentos ?? []} />
 
-        <div className="flex items-center justify-end mb-6">
-          <AdminButton href="/api/admin/pagamentos/export" variant="secondary" size="sm">
-            Exportar CSV
-          </AdminButton>
-        </div>
-
-        <form className="flex flex-wrap gap-2 mb-6">
+        <form className="flex flex-wrap items-center gap-2 mb-6">
           <select
             name="status"
             defaultValue={status}
@@ -134,6 +128,10 @@ export default async function AdminPagamentos({ searchParams }: SearchProps) {
             <option value="teste">Teste</option>
           </select>
           <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
+          <div className="flex-1" />
+          <AdminButton href="/api/admin/pagamentos/export" variant="ghost" size="sm">
+            Exportar CSV
+          </AdminButton>
         </form>
 
         <AdminTable>

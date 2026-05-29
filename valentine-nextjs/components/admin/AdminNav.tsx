@@ -47,6 +47,39 @@ function isParentActive(parentHref: string, path: string): boolean {
   return path === parentHref || path.startsWith(parentHref + '/')
 }
 
+function AdminLogo() {
+  // Altere o src abaixo para o caminho da logo oficial da marca
+  // Exemplos: '/images/logo-admin.svg', '/logo-horizontal.png'
+  const LOGO_SRC = '' // ← preencha quando tiver a imagem
+
+  return (
+    <div className="flex items-center gap-2">
+      {LOGO_SRC ? (
+        <img
+          src={LOGO_SRC}
+          alt="Espaço AmOri"
+          className="h-6 w-auto object-contain"
+          onError={(e) => {
+            // Se a imagem falhar, mostra fallback
+            const target = e.currentTarget
+            target.style.display = 'none'
+          }}
+        />
+      ) : (
+        <span className="text-[var(--ori-rose-primary)] text-lg">🌸</span>
+      )}
+      <div>
+        <p className="text-[var(--color-text)] font-semibold text-sm leading-tight">
+          Espaço AmOri
+        </p>
+        <p className="text-[var(--color-text-muted)] text-[10px] uppercase tracking-widest leading-tight">
+          admin
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
   const [openParent, setOpenParent] = useState<string | null>(
     links.find((l) => l.children && isParentActive(l.href, path))?.href ?? null
@@ -147,21 +180,14 @@ export default function AdminNav() {
       {/* Desktop sidebar */}
       <nav className="hidden md:flex w-52 shrink-0 bg-[var(--color-surface-dim)] border-r border-[var(--ori-border)] flex-col p-3 gap-0.5 min-h-screen">
         <div className="px-3 py-4 mb-1">
-          <p className="text-[var(--color-text)] font-semibold text-sm flex items-center gap-1.5">
-            <span className="text-[var(--ori-rose-primary)]">🌸</span> Espaço AmOri
-          </p>
-          <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-widest mt-0.5">
-            admin
-          </p>
+          <AdminLogo />
         </div>
         <NavLinks path={path} />
       </nav>
 
       {/* Mobile header + drawer */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-[var(--color-surface-dim)]/90 backdrop-blur-md border-b border-[var(--ori-border)] px-4 py-3 flex items-center justify-between">
-        <p className="text-[var(--color-text)] font-semibold text-sm flex items-center gap-1.5">
-          <span className="text-[var(--ori-rose-primary)]">🌸</span> Espaço AmOri
-        </p>
+        <AdminLogo />
         <button
           onClick={() => setMobileOpen(true)}
           aria-label="Abrir menu"
@@ -192,9 +218,7 @@ export default function AdminNav() {
               className="fixed top-0 left-0 bottom-0 w-64 bg-[var(--color-surface-dim)] border-r border-[var(--ori-border)] flex flex-col p-3 gap-0.5 z-50 md:hidden"
             >
               <div className="flex items-center justify-between px-3 py-4 mb-1">
-                <p className="text-[var(--color-text)] font-semibold text-sm flex items-center gap-1.5">
-                  <span className="text-[var(--ori-rose-primary)]">🌸</span> Espaço AmOri
-                </p>
+                <AdminLogo />
                 <button
                   onClick={() => setMobileOpen(false)}
                   aria-label="Fechar menu"
