@@ -1,11 +1,8 @@
-import { Suspense } from 'react'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import UserStatsCards from '@/components/admin/UserStatsCards'
 import UserTable from '@/components/admin/UserTable'
 import UserFilters from '@/components/admin/UserFilters'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
-import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
-import { TableSkeleton } from '@/components/admin/ui/AdminSkeleton'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +24,7 @@ interface SearchProps {
 
 export default async function AdminUsuarios({ searchParams }: SearchProps) {
   try {
+  console.log('[AdminUsuarios] Iniciando render')
   const {
     q = '',
     role = '',
@@ -45,11 +43,21 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const limit = Math.min(100, Math.max(1, Number(limitStr)))
   const offset = (page - 1) * limit
 
-  const db = supabaseAdmin()
+  let db
+  try {
+    db = supabaseAdmin()
+    console.log('[AdminUsuarios] DB inicializado')
+  } catch (e) {
+    console.error('[AdminUsuarios] Falha ao inicializar DB:', e)
+    throw new Error('Falha na conexão com o banco de dados')
+  }
 
   // ── Estatísticas globais via SQL agregado (não carrega todos os rows) ──
-  const todayIso = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z'
-  const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const todayIso = today.toISOString()
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  const sevenDaysAgoIso = sevenDaysAgo.toISOString()
 
   const [
     totalUsersRes,
@@ -96,6 +104,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     payingUsers,
     totalRevenue,
   }
+  console.log('[AdminUsuarios] Stats calculados:', globalStats)
 
   // ── Query base ───────────────────────────────────────────────
   const dbSortBy = sortBy === 'revenue' ? 'created_at' : sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name'
@@ -118,8 +127,10 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const { data: profiles, count, error } = await query
 
   if (error) {
-    console.error('Erro ao buscar usuários:', error)
+    console.error('[AdminUsuarios] Erro ao buscar usuários:', error)
+    throw new Error(`Erro na query de usuários: ${error.message}`)
   }
+  console.log('[AdminUsuarios] Profiles carregados:', profiles?.length ?? 0)
 
   // ── Enriquecer com dados agregados ───────────────────────────
   const userIds = (profiles ?? []).map((p) => p.id)
@@ -161,6 +172,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     }
   }
 
+  console.log('[AdminUsuarios] Iniciando enriquecimento...')
   let enrichedUsers = (profiles ?? []).map((u) => {
     const metadata = (u.metadata as Record<string, unknown> | null) ?? {}
     return {
@@ -214,79 +226,74 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   }
 
   return (
-    <AdminPageTransition>
-      <div>
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Usuários</h1>
-            <p className="text-[var(--color-text-muted)] text-sm">{total} cadastros</p>
-          </div>
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Usuários</h1>
+          <p className="text-[var(--color-text-muted)] text-sm">{total} cadastros</p>
         </div>
-
-        <UserStatsCards stats={globalStats} />
-
-        <UserFilters
-          q={q}
-          role={role}
-          status={status}
-          hasGift={hasGift}
-          plan={plan}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          limit={String(limit)}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-        />
-
-        <Suspense fallback={<TableSkeleton rows={limit} />}>
-          <UserTable
-            users={enrichedUsers}
-            sortBy={sortBy}
-            sortOrder={sortOrder as 'asc' | 'desc'}
-            buildHref={buildHref}
-          />
-        </Suspense>
-
-        {totalPages > 1 && (
-          <div className="flex gap-2 mt-4 justify-end">
-            {safePage > 1 && (
-              <AdminButton
-                href={buildHref(safePage - 1)}
-                variant="secondary"
-                size="sm"
-              >
-                ← Anterior
-              </AdminButton>
-            )}
-            <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
-              {safePage} / {totalPages}
-            </span>
-            {safePage < totalPages && (
-              <AdminButton
-                href={buildHref(safePage + 1)}
-                variant="secondary"
-                size="sm"
-              >
-                Próxima →
-              </AdminButton>
-            )}
-          </div>
-        )}
       </div>
-    </AdminPageTransition>
+
+      <UserStatsCards stats={globalStats} />
+
+      <UserFilters
+        q={q}
+        role={role}
+        status={status}
+        hasGift={hasGift}
+        plan={plan}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        limit={String(limit)}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+      />
+
+      <UserTable
+        users={enrichedUsers}
+        sortBy={sortBy}
+        sortOrder={sortOrder as 'asc' | 'desc'}
+        buildHref={buildHref}
+      />
+
+      {totalPages > 1 && (
+        <div className="flex gap-2 mt-4 justify-end">
+          {safePage > 1 && (
+            <AdminButton
+              href={buildHref(safePage - 1)}
+              variant="secondary"
+              size="sm"
+            >
+              ← Anterior
+            </AdminButton>
+          )}
+          <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
+            {safePage} / {totalPages}
+          </span>
+          {safePage < totalPages && (
+            <AdminButton
+              href={buildHref(safePage + 1)}
+              variant="secondary"
+              size="sm"
+            >
+              Próxima →
+            </AdminButton>
+          )}
+        </div>
+      )}
+    </div>
   )
   } catch (err) {
-    console.error('[AdminUsuarios] Server error:', err)
+    const msg = err instanceof Error ? err.message : String(err)
+    const stack = err instanceof Error ? err.stack : ''
+    console.error('[AdminUsuarios] CRITICAL ERROR:', msg)
+    console.error('[AdminUsuarios] STACK:', stack)
     return (
-      <AdminPageTransition>
-        <div className="p-8">
-          <h1 className="text-xl font-bold text-[var(--color-text)] mb-2">Erro ao carregar usuários</h1>
-          <p className="text-[var(--color-text-muted)] text-sm mb-4">
-            {err instanceof Error ? err.message : 'Erro desconhecido no servidor'}
-          </p>
-          <AdminButton href="/admin/usuarios" variant="secondary">Tentar novamente</AdminButton>
-        </div>
-      </AdminPageTransition>
+      <div className="p-8">
+        <h1 className="text-xl font-bold text-[var(--color-text)] mb-2">Erro ao carregar usuários</h1>
+        <p className="text-[var(--color-text-muted)] text-sm mb-4">{msg}</p>
+        <AdminButton href="/admin/usuarios" variant="secondary">Tentar novamente</AdminButton>
+      </div>
     )
   }
 }
