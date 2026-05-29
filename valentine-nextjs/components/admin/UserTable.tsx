@@ -13,7 +13,7 @@ import {
 } from './ui/AdminTable'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
-import { Mail, Phone, Gift, CreditCard, ChevronDown, Eye, ArrowRight } from 'lucide-react'
+import { Mail, Phone, Gift, CreditCard, ChevronDown, Eye, ArrowRight, ArrowUp, ArrowDown } from 'lucide-react'
 
 interface User {
   id: string
@@ -28,10 +28,14 @@ interface User {
   presentes_count: number
   presentes_paid_count: number
   revenue: number
+  plan: string
 }
 
 interface Props {
   users: User[]
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
+  buildHref: (page: number, overrides?: Record<string, string>) => string
 }
 
 function Avatar({ name, email }: { name: string | null; email: string }) {
@@ -131,7 +135,32 @@ function ActionsDropdown({ userId }: { userId: string }) {
   )
 }
 
-export default function UserTable({ users }: Props) {
+function SortHeader({ label, field, sortBy, sortOrder, buildHref }: {
+  label: string
+  field: string
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
+  buildHref: (page: number, overrides?: Record<string, string>) => string
+}) {
+  const isActive = sortBy === field
+  const nextOrder = isActive && sortOrder === 'asc' ? 'desc' : 'asc'
+
+  return (
+    <AdminTableHeaderCell>
+      <Link
+        href={buildHref(1, { sortBy: field, sortOrder: nextOrder })}
+        className="flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+      >
+        {label}
+        {isActive && (
+          sortOrder === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
+        )}
+      </Link>
+    </AdminTableHeaderCell>
+  )
+}
+
+export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props) {
   if (users.length === 0) {
     return (
       <AdminTableEmpty
@@ -144,14 +173,14 @@ export default function UserTable({ users }: Props) {
   return (
     <AdminTable>
       <AdminTableHead>
-        <AdminTableHeaderCell>Usuário</AdminTableHeaderCell>
+        <SortHeader label="Usuário" field="full_name" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
         <AdminTableHeaderCell>Contato</AdminTableHeaderCell>
         <AdminTableHeaderCell>Role</AdminTableHeaderCell>
-        <AdminTableHeaderCell>Presentes</AdminTableHeaderCell>
-        <AdminTableHeaderCell>Receita</AdminTableHeaderCell>
+        <SortHeader label="Presentes" field="presentes_count" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+        <SortHeader label="Receita" field="revenue" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
         <AdminTableHeaderCell>Status</AdminTableHeaderCell>
-        <AdminTableHeaderCell>Último login</AdminTableHeaderCell>
-        <AdminTableHeaderCell>Cadastro</AdminTableHeaderCell>
+        <SortHeader label="Último login" field="updated_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+        <SortHeader label="Cadastro" field="created_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
         <AdminTableHeaderCell align="right" />
       </AdminTableHead>
       <AdminTableBody>

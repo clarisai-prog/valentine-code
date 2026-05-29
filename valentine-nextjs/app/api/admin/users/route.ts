@@ -9,7 +9,12 @@ const searchSchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(25),
   q: z.string().max(200).optional(),
   role: z.enum(['user', 'admin']).optional(),
-  sortBy: z.enum(['created_at', 'updated_at', 'email', 'full_name']).default('created_at'),
+  status: z.enum(['active', 'inactive']).optional(),
+  hasGift: z.enum(['yes', 'no']).optional(),
+  plan: z.enum(['essencial', 'universo', 'amor_eterno', 'none']).optional(),
+  dateFrom: z.string().optional(),
+  dateTo: z.string().optional(),
+  sortBy: z.enum(['created_at', 'updated_at', 'email', 'full_name', 'revenue']).default('created_at'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 })
 
@@ -26,15 +31,20 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
   let query = db
     .from('profiles')
     .select('id, email, full_name, telefone, role, metadata, nasc_dia_mes, created_at, updated_at', { count: 'exact' })
-    .order(params.sortBy, { ascending: params.sortOrder === 'asc' })
-    .range(offset, offset + params.limit - 1)
 
+  // Aplicar filtros
   if (params.role) query = query.eq('role', params.role)
+  if (params.dateFrom) query = query.gte('created_at', params.dateFrom)
+  if (params.dateTo) query = query.lte('created_at', params.dateTo)
 
   const safeQ = params.q?.replace(/[(),%*\\]/g, '').trim()
   if (safeQ) {
     query = query.or(`email.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%,telefone.ilike.%${safeQ}%`)
   }
+
+  // Ordenação
+  query = query.order(params.sortBy, { ascending: params.sortOrder === 'asc' })
+  query = query.range(offset, offset + params.limit - 1)
 
   const { data: profiles, count, error } = await query
 
@@ -44,18 +54,19 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
   const userIds = (profiles ?? []).map((p) => p.id)
 
   const presentesRes = userIds.length > 0
-    ? await db.from('presentes').select('id, usuario_id, status_ativo').in('usuario_id', userIds)
+    ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', userIds)
     : { data: [] }
 
   const presenteIds = (presentesRes.data ?? []).map((p) => p.id)
   const pagamentosRes = presenteIds.length > 0
-    ? await db.from('pagamentos_presentes').select('id, presente_id, valor, status').in('presente_id', presenteIds)
+    ? await db.from('pagamentos_presentes').select('id, presente_id, valor, status, tipo').in('presente_id', presenteIds)
     : { data: [] }
 
   // Contadores
   const presentesCountMap = new Map<string, number>()
   const presentesPaidCountMap = new Map<string, number>()
   const presenteIdToUserMap = new Map<string, string>()
+  const userPlanMap = new Map<string, string>()
 
   for (const p of presentesRes.data ?? []) {
     if (p.usuario_id) {
@@ -63,6 +74,12 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
       presenteIdToUserMap.set(p.id, p.usuario_id)
       if (p.status_ativo) {
         presentesPaidCountMap.set(p.usuario_id, (presentesPaidCountMap.get(p.usuario_id) ?? 0) + 1)
+      }
+      // Detectar plano do config_universo
+      const config = p.config_universo as Record<string, unknown> | null
+      const plano = config?.plano as string | undefined
+      if (plano && !userPlanMap.has(p.usuario_id)) {
+        userPlanMap.set(p.usuario_id, plano)
       }
     }
   }
@@ -75,12 +92,30 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
     }
   }
 
-  const enriched = (profiles ?? []).map((u) => ({
+  let enriched = (profiles ?? []).map((u) => ({
     ...u,
     presentes_count: presentesCountMap.get(u.id) ?? 0,
     presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
     revenue: revenueMap.get(u.id) ?? 0,
+    plan: userPlanMap.get(u.id) ?? 'none',
   }))
+
+  // Filtros pós-query (que dependem dos dados enriquecidos)
+  if (params.status === 'active') {
+    enriched = enriched.filter((u) => u.updated_at && (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) <= 30)
+  } else if (params.status === 'inactive') {
+    enriched = enriched.filter((u) => !u.updated_at || (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) > 30)
+  }
+
+  if (params.hasGift === 'yes') {
+    enriched = enriched.filter((u) => u.presentes_count > 0)
+  } else if (params.hasGift === 'no') {
+    enriched = enriched.filter((u) => u.presentes_count === 0)
+  }
+
+  if (params.plan && params.plan !== 'none') {
+    enriched = enriched.filter((u) => u.plan === params.plan)
+  }
 
   log.info('admin.users.list', { page: params.page, count: count ?? 0, q: params.q })
 

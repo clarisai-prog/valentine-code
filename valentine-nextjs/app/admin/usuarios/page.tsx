@@ -1,22 +1,41 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import UserStatsCards from '@/components/admin/UserStatsCards'
 import UserTable from '@/components/admin/UserTable'
+import UserFilters from '@/components/admin/UserFilters'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
-import { AdminSearch } from '@/components/admin/AdminSearch'
 import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
 
 export const dynamic = 'force-dynamic'
 
 interface SearchProps {
-  searchParams: Promise<{ q?: string; role?: string; page?: string; limit?: string }>
+  searchParams: Promise<{
+    q?: string
+    role?: string
+    status?: string
+    hasGift?: string
+    plan?: string
+    dateFrom?: string
+    dateTo?: string
+    page?: string
+    limit?: string
+    sortBy?: string
+    sortOrder?: string
+  }>
 }
 
 export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const {
     q = '',
     role = '',
+    status = '',
+    hasGift = '',
+    plan = '',
+    dateFrom = '',
+    dateTo = '',
     page: pageStr = '1',
     limit: limitStr = '25',
+    sortBy = 'created_at',
+    sortOrder = 'desc',
   } = await searchParams
 
   const page = Math.max(1, Number(pageStr))
@@ -29,10 +48,12 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   let query = db
     .from('profiles')
     .select('id, email, full_name, telefone, role, metadata, nasc_dia_mes, created_at, updated_at', { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .order(sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name', { ascending: sortOrder === 'asc' })
     .range(offset, offset + limit - 1)
 
   if (role) query = query.eq('role', role as 'user' | 'admin')
+  if (dateFrom) query = query.gte('created_at', dateFrom)
+  if (dateTo) query = query.lte('created_at', dateTo)
 
   const safeQ = q.replace(/[(),%*\\]/g, '').trim().slice(0, 100)
   if (safeQ) {
@@ -49,7 +70,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const userIds = (profiles ?? []).map((p) => p.id)
 
   const presentesRes = userIds.length > 0
-    ? await db.from('presentes').select('id, usuario_id, status_ativo').in('usuario_id', userIds)
+    ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', userIds)
     : { data: [] }
 
   const presenteIds = (presentesRes.data ?? []).map((p) => p.id)
@@ -60,6 +81,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
   const presentesCountMap = new Map<string, number>()
   const presentesPaidCountMap = new Map<string, number>()
   const presenteIdToUserMap = new Map<string, string>()
+  const userPlanMap = new Map<string, string>()
 
   for (const p of presentesRes.data ?? []) {
     if (p.usuario_id) {
@@ -67,6 +89,11 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
       presenteIdToUserMap.set(p.id, p.usuario_id)
       if (p.status_ativo) {
         presentesPaidCountMap.set(p.usuario_id, (presentesPaidCountMap.get(p.usuario_id) ?? 0) + 1)
+      }
+      const config = p.config_universo as Record<string, unknown> | null
+      const plano = config?.plano as string | undefined
+      if (plano && !userPlanMap.has(p.usuario_id)) {
+        userPlanMap.set(p.usuario_id, plano)
       }
     }
   }
@@ -79,15 +106,44 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     }
   }
 
-  const enrichedUsers = (profiles ?? []).map((u) => ({
+  let enrichedUsers = (profiles ?? []).map((u) => ({
     ...u,
     presentes_count: presentesCountMap.get(u.id) ?? 0,
     presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
     revenue: revenueMap.get(u.id) ?? 0,
+    plan: userPlanMap.get(u.id) ?? 'none',
   }))
+
+  // Filtros pós-query
+  if (status === 'active') {
+    enrichedUsers = enrichedUsers.filter((u) => u.updated_at && (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) <= 30)
+  } else if (status === 'inactive') {
+    enrichedUsers = enrichedUsers.filter((u) => !u.updated_at || (Date.now() - new Date(u.updated_at).getTime()) / (1000 * 60 * 60 * 24) > 30)
+  }
+
+  if (hasGift === 'yes') {
+    enrichedUsers = enrichedUsers.filter((u) => u.presentes_count > 0)
+  } else if (hasGift === 'no') {
+    enrichedUsers = enrichedUsers.filter((u) => u.presentes_count === 0)
+  }
+
+  if (plan && plan !== 'none') {
+    enrichedUsers = enrichedUsers.filter((u) => u.plan === plan)
+  }
 
   const total = count ?? 0
   const totalPages = Math.ceil(total / limit)
+
+  const buildHref = (newPage: number, overrides: Record<string, string> = {}) => {
+    const params = new URLSearchParams({
+      q, role, status, hasGift, plan, dateFrom, dateTo,
+      limit: String(limit),
+      page: String(newPage),
+      sortBy, sortOrder,
+      ...overrides,
+    })
+    return `?${params.toString()}`
+  }
 
   return (
     <AdminPageTransition>
@@ -99,48 +155,31 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
           </div>
         </div>
 
-        {/* Cards de resumo */}
         <UserStatsCards users={enrichedUsers} />
 
-        {/* Filtros + busca */}
-        <form className="flex flex-wrap items-center gap-2 mb-6">
-          <div className="flex-1 min-w-[200px]">
-            <AdminSearch paramName="q" placeholder="Buscar por nome, email ou telefone..." />
-          </div>
-          <select
-            name="role"
-            defaultValue={role}
-            className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
-          >
-            <option value="">Todos os roles</option>
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-          </select>
-          <select
-            name="limit"
-            defaultValue={String(limit)}
-            className="bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all"
-          >
-            <option value="10">10/página</option>
-            <option value="25">25/página</option>
-            <option value="50">50/página</option>
-          </select>
-          <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
-          <div className="flex-1" />
-          <AdminButton href="/api/admin/users/export" variant="ghost" size="sm">
-            Exportar CSV
-          </AdminButton>
-        </form>
+        <UserFilters
+          q={q}
+          role={role}
+          status={status}
+          hasGift={hasGift}
+          plan={plan}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          limit={String(limit)}
+        />
 
-        {/* Tabela */}
-        <UserTable users={enrichedUsers} />
+        <UserTable
+          users={enrichedUsers}
+          sortBy={sortBy}
+          sortOrder={sortOrder as 'asc' | 'desc'}
+          buildHref={buildHref}
+        />
 
-        {/* Paginação */}
         {totalPages > 1 && (
           <div className="flex gap-2 mt-4 justify-end">
             {page > 1 && (
               <AdminButton
-                href={`?q=${q}&role=${role}&limit=${limit}&page=${page - 1}`}
+                href={buildHref(page - 1)}
                 variant="secondary"
                 size="sm"
               >
@@ -152,7 +191,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
             </span>
             {page < totalPages && (
               <AdminButton
-                href={`?q=${q}&role=${role}&limit=${limit}&page=${page + 1}`}
+                href={buildHref(page + 1)}
                 variant="secondary"
                 size="sm"
               >
