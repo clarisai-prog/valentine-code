@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AdminTable,
   AdminTableHead,
@@ -13,7 +14,25 @@ import {
 } from './ui/AdminTable'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
-import { Mail, Phone, Gift, CreditCard, ChevronDown, Eye, ArrowRight, ArrowUp, ArrowDown } from 'lucide-react'
+import AdminConfirmModal from './AdminConfirmModal'
+import {
+  Mail,
+  Phone,
+  Gift,
+  CreditCard,
+  ChevronDown,
+  Eye,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  Lock,
+  Unlock,
+  Trash2,
+  LogIn,
+  Send,
+  Pencil,
+  RefreshCw,
+} from 'lucide-react'
 
 interface User {
   id: string
@@ -29,6 +48,7 @@ interface User {
   presentes_paid_count: number
   revenue: number
   plan: string
+  is_banned?: boolean
 }
 
 interface Props {
@@ -36,6 +56,12 @@ interface Props {
   sortBy: string
   sortOrder: 'asc' | 'desc'
   buildHref: (page: number, overrides?: Record<string, string>) => string
+}
+
+interface ConfirmAction {
+  type: 'block' | 'unblock' | 'delete'
+  userId: string
+  email: string
 }
 
 function Avatar({ name, email }: { name: string | null; email: string }) {
@@ -67,7 +93,8 @@ function RoleBadge({ role }: { role: string }) {
   return <AdminBadge variant={variants[role] ?? 'secondary'}>{role}</AdminBadge>
 }
 
-function StatusBadge({ updatedAt }: { updatedAt: string | null }) {
+function StatusBadge({ updatedAt, isBanned }: { updatedAt: string | null; isBanned?: boolean }) {
+  if (isBanned) return <AdminBadge variant="failed">Bloqueado</AdminBadge>
   if (!updatedAt) return <AdminBadge variant="inactive">Inativo</AdminBadge>
   const daysSinceUpdate = (Date.now() - new Date(updatedAt).getTime()) / (1000 * 60 * 60 * 24)
   if (daysSinceUpdate <= 30) return <AdminBadge variant="active">Ativo</AdminBadge>
@@ -92,21 +119,48 @@ function LastLogin({ updatedAt }: { updatedAt: string | null }) {
   return <span className="text-[var(--color-text-muted)] text-xs">{label}</span>
 }
 
-function ActionsDropdown({ userId }: { userId: string }) {
+function ActionsDropdown({
+  userId,
+  email,
+  isBanned,
+  onAction,
+}: {
+  userId: string
+  email: string
+  isBanned?: boolean
+  onAction: (action: ConfirmAction | null) => void
+}) {
   const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    if (open) {
+      document.addEventListener('keydown', handleKey)
+      return () => document.removeEventListener('keydown', handleKey)
+    }
+  }, [open])
+
+  const handle = (type: ConfirmAction['type']) => {
+    setOpen(false)
+    onAction({ type, userId, email })
+  }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
         className="p-1.5 rounded-md hover:bg-[var(--glass-bg-low)] text-[var(--color-text-muted)] transition-colors"
+        aria-label="Ações"
       >
         <ChevronDown size={16} />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 w-48 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg z-20 py-1">
+          <div className="absolute right-0 top-full mt-1 w-52 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg shadow-lg z-20 py-1">
             <Link
               href={`/admin/usuarios/${userId}`}
               className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
@@ -128,6 +182,20 @@ function ActionsDropdown({ userId }: { userId: string }) {
             >
               <CreditCard size={14} /> Ver pagamentos
             </Link>
+            <hr className="my-1 border-[var(--ori-border)]" />
+            <button
+              onClick={() => handle(isBanned ? 'unblock' : 'block')}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-colors"
+            >
+              {isBanned ? <Unlock size={14} /> : <Lock size={14} />}
+              {isBanned ? 'Desbloquear' : 'Bloquear'}
+            </button>
+            <button
+              onClick={() => handle('delete')}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#C94A4A] hover:bg-[rgba(201,74,74,0.08)] transition-colors"
+            >
+              <Trash2 size={14} /> Deletar
+            </button>
           </div>
         </>
       )}
@@ -135,7 +203,13 @@ function ActionsDropdown({ userId }: { userId: string }) {
   )
 }
 
-function SortHeader({ label, field, sortBy, sortOrder, buildHref }: {
+function SortHeader({
+  label,
+  field,
+  sortBy,
+  sortOrder,
+  buildHref,
+}: {
   label: string
   field: string
   sortBy: string
@@ -152,15 +226,63 @@ function SortHeader({ label, field, sortBy, sortOrder, buildHref }: {
         className="flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         {label}
-        {isActive && (
-          sortOrder === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-        )}
+        {isActive && (sortOrder === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
       </Link>
     </AdminTableHeaderCell>
   )
 }
 
 export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props) {
+  const router = useRouter()
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const execute = useCallback(async () => {
+    if (!confirm) return
+    setLoading(true)
+    setError(null)
+
+    try {
+      const res = await fetch(`/api/admin/users/${confirm.userId}/${confirm.type}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro')
+
+      setConfirm(null)
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro desconhecido')
+    } finally {
+      setLoading(false)
+    }
+  }, [confirm, router])
+
+  const confirmConfig = confirm
+    ? {
+        block: {
+          title: 'Bloquear usuário',
+          description: `O usuário ${confirm.email} será bloqueado e não poderá acessar a plataforma.`,
+          confirmLabel: 'Bloquear',
+          variant: 'warning' as const,
+        },
+        unblock: {
+          title: 'Desbloquear usuário',
+          description: `O usuário ${confirm.email} será desbloqueado e poderá acessar novamente.`,
+          confirmLabel: 'Desbloquear',
+          variant: 'info' as const,
+        },
+        delete: {
+          title: 'Deletar usuário',
+          description: `ATENÇÃO: O usuário ${confirm.email} será permanentemente removido, junto com seus presentes e pagamentos.`,
+          confirmLabel: 'Deletar permanentemente',
+          variant: 'danger' as const,
+        },
+      }[confirm.type]
+    : null
+
   if (users.length === 0) {
     return (
       <AdminTableEmpty
@@ -171,83 +293,104 @@ export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props
   }
 
   return (
-    <AdminTable>
-      <AdminTableHead>
-        <SortHeader label="Usuário" field="full_name" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
-        <AdminTableHeaderCell>Contato</AdminTableHeaderCell>
-        <AdminTableHeaderCell>Role</AdminTableHeaderCell>
-        <SortHeader label="Presentes" field="presentes_count" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
-        <SortHeader label="Receita" field="revenue" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
-        <AdminTableHeaderCell>Status</AdminTableHeaderCell>
-        <SortHeader label="Último login" field="updated_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
-        <SortHeader label="Cadastro" field="created_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
-        <AdminTableHeaderCell align="right" />
-      </AdminTableHead>
-      <AdminTableBody>
-        {users.map((u) => (
-          <AdminTableRow key={u.id} className="hover:bg-[rgba(212,115,126,0.04)] transition-colors">
-            <AdminTableCell>
-              <div className="flex items-center gap-2.5">
-                <Avatar name={u.full_name} email={u.email} />
-                <div>
-                  <p className="text-[var(--color-text)] text-sm font-medium">{u.full_name || '—'}</p>
-                  <div className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs">
-                    <Mail size={11} />
-                    <span className="truncate max-w-[180px]">{u.email}</span>
+    <>
+      <AdminTable>
+        <AdminTableHead>
+          <SortHeader label="Usuário" field="full_name" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+          <AdminTableHeaderCell>Contato</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Role</AdminTableHeaderCell>
+          <SortHeader label="Presentes" field="presentes_count" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+          <SortHeader label="Receita" field="revenue" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+          <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+          <SortHeader label="Último login" field="updated_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+          <SortHeader label="Cadastro" field="created_at" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
+          <AdminTableHeaderCell align="right" />
+        </AdminTableHead>
+        <AdminTableBody>
+          {users.map((u) => (
+            <AdminTableRow key={u.id} className="hover:bg-[rgba(212,115,126,0.04)] transition-colors">
+              <AdminTableCell>
+                <div className="flex items-center gap-2.5">
+                  <Avatar name={u.full_name} email={u.email} />
+                  <div>
+                    <p className="text-[var(--color-text)] text-sm font-medium">{u.full_name || '—'}</p>
+                    <div className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs">
+                      <Mail size={11} />
+                      <span className="truncate max-w-[180px]">{u.email}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </AdminTableCell>
-            <AdminTableCell>
-              {u.telefone ? (
-                <div className="flex items-center gap-1 text-[var(--color-text-variant)] text-xs">
-                  <Phone size={11} />
-                  <span>{u.telefone}</span>
+              </AdminTableCell>
+              <AdminTableCell>
+                {u.telefone ? (
+                  <div className="flex items-center gap-1 text-[var(--color-text-variant)] text-xs">
+                    <Phone size={11} />
+                    <span>{u.telefone}</span>
+                  </div>
+                ) : (
+                  <span className="text-[var(--color-text-muted)] text-xs">—</span>
+                )}
+              </AdminTableCell>
+              <AdminTableCell>
+                <RoleBadge role={u.role} />
+              </AdminTableCell>
+              <AdminTableCell>
+                <Link
+                  href={`/admin/projetos?q=${u.id}`}
+                  className="text-[var(--color-text-variant)] text-sm hover:text-[var(--ori-rose-primary)] transition-colors"
+                >
+                  {u.presentes_count} <span className="text-[var(--color-text-muted)] text-xs">({u.presentes_paid_count} ativos)</span>
+                </Link>
+              </AdminTableCell>
+              <AdminTableCell>
+                {u.revenue > 0 ? (
+                  <span className="text-[#2A8B7A] text-sm font-medium">
+                    R$ {u.revenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </span>
+                ) : (
+                  <span className="text-[var(--color-text-muted)] text-xs">R$ 0,00</span>
+                )}
+              </AdminTableCell>
+              <AdminTableCell>
+                <StatusBadge updatedAt={u.updated_at} isBanned={u.is_banned} />
+              </AdminTableCell>
+              <AdminTableCell>
+                <LastLogin updatedAt={u.updated_at} />
+              </AdminTableCell>
+              <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
+                {new Date(u.created_at).toLocaleDateString('pt-BR')}
+              </AdminTableCell>
+              <AdminTableCell align="right">
+                <div className="flex items-center gap-1">
+                  <AdminButton href={`/admin/usuarios/${u.id}`} variant="ghost" size="sm">
+                    <ArrowRight size={14} />
+                  </AdminButton>
+                  <ActionsDropdown
+                    userId={u.id}
+                    email={u.email}
+                    isBanned={u.is_banned}
+                    onAction={setConfirm}
+                  />
                 </div>
-              ) : (
-                <span className="text-[var(--color-text-muted)] text-xs">—</span>
-              )}
-            </AdminTableCell>
-            <AdminTableCell>
-              <RoleBadge role={u.role} />
-            </AdminTableCell>
-            <AdminTableCell>
-              <Link
-                href={`/admin/projetos?q=${u.id}`}
-                className="text-[var(--color-text-variant)] text-sm hover:text-[var(--ori-rose-primary)] transition-colors"
-              >
-                {u.presentes_count} <span className="text-[var(--color-text-muted)] text-xs">({u.presentes_paid_count} ativos)</span>
-              </Link>
-            </AdminTableCell>
-            <AdminTableCell>
-              {u.revenue > 0 ? (
-                <span className="text-[#2A8B7A] text-sm font-medium">
-                  R$ {u.revenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </span>
-              ) : (
-                <span className="text-[var(--color-text-muted)] text-xs">R$ 0,00</span>
-              )}
-            </AdminTableCell>
-            <AdminTableCell>
-              <StatusBadge updatedAt={u.updated_at} />
-            </AdminTableCell>
-            <AdminTableCell>
-              <LastLogin updatedAt={u.updated_at} />
-            </AdminTableCell>
-            <AdminTableCell className="text-[var(--color-text-muted)] text-xs">
-              {new Date(u.created_at).toLocaleDateString('pt-BR')}
-            </AdminTableCell>
-            <AdminTableCell align="right">
-              <div className="flex items-center gap-1">
-                <AdminButton href={`/admin/usuarios/${u.id}`} variant="ghost" size="sm">
-                  <ArrowRight size={14} />
-                </AdminButton>
-                <ActionsDropdown userId={u.id} />
-              </div>
-            </AdminTableCell>
-          </AdminTableRow>
-        ))}
-      </AdminTableBody>
-    </AdminTable>
+              </AdminTableCell>
+            </AdminTableRow>
+          ))}
+        </AdminTableBody>
+      </AdminTable>
+
+      {confirmConfig && confirm && (
+        <AdminConfirmModal
+          open={!!confirm}
+          title={confirmConfig.title}
+          description={confirmConfig.description}
+          confirmLabel={confirmConfig.confirmLabel}
+          variant={confirmConfig.variant}
+          onConfirm={execute}
+          onCancel={() => { setConfirm(null); setError(null) }}
+          loading={loading}
+          error={error}
+        />
+      )}
+    </>
   )
 }

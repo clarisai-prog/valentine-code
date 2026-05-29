@@ -108,13 +108,17 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     }
   }
 
-  let enrichedUsers = (profiles ?? []).map((u) => ({
-    ...u,
-    presentes_count: presentesCountMap.get(u.id) ?? 0,
-    presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
-    revenue: revenueMap.get(u.id) ?? 0,
-    plan: userPlanMap.get(u.id) ?? 'none',
-  }))
+  let enrichedUsers = (profiles ?? []).map((u) => {
+    const metadata = (u.metadata as Record<string, unknown> | null) ?? {}
+    return {
+      ...u,
+      presentes_count: presentesCountMap.get(u.id) ?? 0,
+      presentes_paid_count: presentesPaidCountMap.get(u.id) ?? 0,
+      revenue: revenueMap.get(u.id) ?? 0,
+      plan: userPlanMap.get(u.id) ?? 'none',
+      is_banned: !!metadata.is_banned,
+    }
+  })
 
   // Filtros pós-query
   if (status === 'active') {
