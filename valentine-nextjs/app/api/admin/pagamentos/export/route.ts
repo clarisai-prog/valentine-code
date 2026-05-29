@@ -80,7 +80,7 @@ export const GET = withApi('admin.pagamentos.export', async (req, { log }) => {
   const csv = toCSV(pagRows)
 
   log.info('admin.pagamentos.export', { rows: pagRows.length })
-  return new Response(csv, {
+  return new Response('﻿' + csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="pagamentos-one-time.csv"',

@@ -30,9 +30,43 @@ export default function AdminConfirmModal({
 }: Props) {
   const confirmRef = useRef<HTMLButtonElement>(null)
 
+  const previousFocus = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
     if (open) {
+      previousFocus.current = document.activeElement as HTMLElement
       confirmRef.current?.focus()
+
+      const modal = confirmRef.current?.closest('[role="dialog"]') as HTMLElement | null
+      if (!modal) return
+
+      const focusable = () =>
+        Array.from(
+          modal.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href]:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        )
+
+      const handleKey = (e: KeyboardEvent) => {
+        if (e.key !== 'Tab') return
+        const els = focusable()
+        if (els.length === 0) return
+        const first = els[0]
+        const last = els[els.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+
+      document.addEventListener('keydown', handleKey)
+      return () => {
+        document.removeEventListener('keydown', handleKey)
+        previousFocus.current?.focus()
+      }
     }
   }, [open])
 

@@ -1,12 +1,14 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export const GET = withApi('admin.dashboard', async (_req, { log }) => {
-  await requireAdmin()
+  const admin = await requireAdmin()
+  enforceRateLimit(`admin-dashboard-${admin.id}`, 30, 60_000)
   const db = supabaseAdmin()
 
   const sevenDaysAgo = new Date()

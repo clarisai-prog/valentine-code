@@ -17,6 +17,7 @@ import { AdminButton } from './ui/AdminButton'
 import AdminConfirmModal from './AdminConfirmModal'
 import UserMobileCards from './UserMobileCards'
 import UserEmptyState from './UserEmptyState'
+import UserAvatar from './ui/UserAvatar'
 import {
   Mail,
   Phone,
@@ -62,26 +63,6 @@ interface ConfirmAction {
   email: string
 }
 
-function Avatar({ name, email }: { name: string | null; email: string }) {
-  const initials = (name || email)
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-
-  const colors = ['#D18A9E', '#8B7CB3', '#2A8B7A', '#B8860B', '#C94A4A', '#5C8BD1']
-  const color = colors[email.charCodeAt(0) % colors.length]
-
-  return (
-    <div
-      className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-      style={{ backgroundColor: color }}
-    >
-      {initials}
-    </div>
-  )
-}
 
 function RoleBadge({ role }: { role: string }) {
   const variants: Record<string, 'admin' | 'user' | 'primary' | 'secondary'> = {
@@ -242,8 +223,12 @@ export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props
     setError(null)
 
     try {
-      const res = await fetch(`/api/admin/users/${confirm.userId}/${confirm.type}`, {
-        method: 'POST',
+      const url = confirm.type === 'delete'
+        ? `/api/admin/users/${confirm.userId}`
+        : `/api/admin/users/${confirm.userId}/${confirm.type}`
+      const method = confirm.type === 'delete' ? 'DELETE' : 'POST'
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
       })
       const json = await res.json()
@@ -305,7 +290,7 @@ export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props
             <AdminTableRow key={u.id} className="hover:bg-[rgba(212,115,126,0.04)] transition-colors">
               <AdminTableCell>
                 <div className="flex items-center gap-2.5">
-                  <Avatar name={u.full_name} email={u.email} />
+                  <UserAvatar name={u.full_name} email={u.email} />
                   <div>
                     <p className="text-[var(--color-text)] text-sm font-medium">{u.full_name || '—'}</p>
                     <div className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs">

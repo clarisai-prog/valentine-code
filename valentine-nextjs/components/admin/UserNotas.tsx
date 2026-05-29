@@ -13,21 +13,25 @@ export default function UserNotas({ userId, initialNotas }: Props) {
   const [notas, setNotas] = useState(initialNotas)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const salvar = async () => {
     setSaving(true)
+    setSaveError(null)
     try {
       const res = await fetch(`/api/admin/users/${userId}/notas`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notas }),
       })
-      if (res.ok) {
-        setSaved(true)
-        setTimeout(() => setSaved(false), 2000)
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json.error ?? 'Erro ao salvar')
       }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch (err) {
-      console.error(err)
+      setSaveError(err instanceof Error ? err.message : 'Erro ao salvar notas')
     } finally {
       setSaving(false)
     }
@@ -46,6 +50,11 @@ export default function UserNotas({ userId, initialNotas }: Props) {
         rows={4}
         className="w-full bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--ori-rose-primary)] transition-all resize-none"
       />
+      {saveError && (
+        <div role="alert" className="mt-2 rounded-lg px-3 py-1.5 text-xs bg-[rgba(201,74,74,0.10)] border border-[rgba(201,74,74,0.20)] text-[#C94A4A]">
+          {saveError}
+        </div>
+      )}
       <div className="flex items-center justify-between mt-2">
         <span className="text-[10px] text-[var(--color-text-muted)]">{saved ? 'Salvo!' : 'Alterações não salvas'}</span>
         <AdminButton onClick={salvar} variant="secondary" size="sm" disabled={saving}>

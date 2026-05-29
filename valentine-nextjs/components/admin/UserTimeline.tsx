@@ -83,7 +83,7 @@ export default function UserTimeline({ createdAt, updatedAt, presentes, pagament
         {events.map((e, i) => {
           const Icon = iconMap[e.type]
           return (
-            <div key={i} className="flex items-start gap-3 relative">
+            <div key={`${e.type}-${e.date}-${i}`} className="flex items-start gap-3 relative">
               <div
                 className="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 z-10"
                 style={{ backgroundColor: colorMap[e.type], color: 'white' }}

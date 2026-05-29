@@ -117,7 +117,11 @@ export const GET = withApi('admin.users.export', async (req) => {
     u.updated_at ?? '',
   ])
 
-  const csv = [headers, ...rows].map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n')
+  const csv = [headers, ...rows].map((r) => r.map((cell) => {
+    const s = String(cell).replace(/"/g, '""')
+    const needsPrefix = /^[=+\-@\t\r]/.test(s)
+    return `"${needsPrefix ? "'" + s : s}"`
+  }).join(',')).join('\n')
 
   return new NextResponse(csv, {
     headers: {

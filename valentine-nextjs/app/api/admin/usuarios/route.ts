@@ -1,19 +1,26 @@
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { errors } from '@/lib/errors'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+const querySchema = z.object({
+  q: z.string().max(200).optional(),
+  page: z.coerce.number().min(1).default(1),
+})
 
 export const GET = withApi('admin.usuarios.list', async (req, { log }) => {
   await requireAdmin()
   const db = supabaseAdmin()
 
   const { searchParams } = new URL(req.url)
-  const search = searchParams.get('q') ?? ''
-  const page = Math.max(1, Number(searchParams.get('page') ?? 1))
+  const params = querySchema.parse(Object.fromEntries(searchParams.entries()))
+
   const limit = 50
-  const offset = (page - 1) * limit
+  const offset = (params.page - 1) * limit
 
   let query = db
     .from('profiles')
@@ -21,14 +28,14 @@ export const GET = withApi('admin.usuarios.list', async (req, { log }) => {
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (search) {
-    query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`)
+  const safeQ = params.q?.replace(/[(),%*\\]/g, '').trim()
+  if (safeQ) {
+    query = query.or(`email.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%`)
   }
 
   const { data: profiles, count, error } = await query
   if (error) throw error
 
-  // Contar presentes por usuário
   const ids = (profiles ?? []).map((p) => p.id)
   const { data: presenteCounts } = ids.length > 0
     ? await db
@@ -48,5 +55,5 @@ export const GET = withApi('admin.usuarios.list', async (req, { log }) => {
   }))
 
   log.info('admin.usuarios.list', { count })
-  return jsonOk({ data: rows, total: count ?? 0, page, limit })
+  return jsonOk({ data: rows, total: count ?? 0, page: params.page, limit })
 })

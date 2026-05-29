@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { executarReembolsoMp, atualizarPagamentoReembolsado } from '@/lib/pagamento/adminPagamentoActions'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { z } from 'zod'
 
 const paramsSchema = z.object({
@@ -17,6 +18,8 @@ const bodySchema = z.object({
 export const POST = withApi('admin.pagamentos.reembolso_parcial', async (req, { params, log }) => {
   const admin = await requireAdmin()
   const { id: pagamentoId } = paramsSchema.parse(params)
+
+  enforceRateLimit(`admin-refund-${admin.id}`, 10, 60_000)
 
   const body = bodySchema.parse(await req.json().catch(() => ({})))
 
@@ -34,6 +37,13 @@ export const POST = withApi('admin.pagamentos.reembolso_parcial', async (req, { 
   }
 
   const refundAmount = body.valor ?? pagamento.valor
+
+  if (refundAmount > pagamento.valor) {
+    throw errors.badRequest('Valor do reembolso não pode exceder o valor do pagamento')
+  }
+  if (refundAmount > (pagamento.net_received_amount ?? 0)) {
+    throw errors.badRequest('Valor do reembolso não pode exceder o valor líquido recebido')
+  }
 
   const { gatewayResponse } = await executarReembolsoMp(
     pagamentoId,

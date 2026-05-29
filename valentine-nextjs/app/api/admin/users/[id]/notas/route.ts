@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { logAdminAction } from '@/lib/admin/audit'
+import { updateProfileMetadata } from '@/lib/admin/metadata'
 import { errors } from '@/lib/errors'
 import { z } from 'zod'
 
@@ -13,16 +15,11 @@ export const PATCH = withApi('admin.users.notas', async (req, { params, log }) =
   const { id } = paramsSchema.parse(params)
   const body = bodySchema.parse(await req.json())
 
-  const db = supabaseAdmin()
+  await updateProfileMetadata(id, { admin_notes: body.notas })
 
-  const { data: profile, error: fetchError } = await db.from('profiles').select('metadata').eq('id', id).single()
-  if (fetchError || !profile) throw errors.notFound('Usuário não encontrado')
-
-  const metadata = (profile.metadata as Record<string, unknown> | null) ?? {}
-  const updatedMetadata = { ...metadata, admin_notes: body.notas }
-
-  const { error } = await db.from('profiles').update({ metadata: updatedMetadata }).eq('id', id)
-  if (error) throw error
+  await logAdminAction((await requireAdmin()).id, 'user_notas', 'profiles', id, {
+    notas_length: body.notas.length,
+  })
 
   log.info('admin.users.notas', { userId: id })
 

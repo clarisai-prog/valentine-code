@@ -46,6 +46,45 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   const db = supabaseAdmin()
 
+  // ── Estatísticas globais (não paginadas) ─────────────────────
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+
+  const { data: allProfiles } = await db
+    .from('profiles')
+    .select('id, created_at, updated_at')
+
+  const allUserIds = (allProfiles ?? []).map((p) => p.id)
+  const { data: allPresentes } = allUserIds.length > 0
+    ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', allUserIds)
+    : { data: [] }
+
+  const allPresenteIds = (allPresentes ?? []).map((p) => p.id)
+  const { data: allPagamentos } = allPresenteIds.length > 0
+    ? await db.from('pagamentos_presentes').select('presente_id, valor, status').in('presente_id', allPresenteIds)
+    : { data: [] }
+
+  const allPresenteIdToUserMap = new Map<string, string>()
+  for (const p of allPresentes ?? []) {
+    if (p.usuario_id) allPresenteIdToUserMap.set(p.id, p.usuario_id)
+  }
+  const allRevenueMap = new Map<string, number>()
+  for (const p of allPagamentos ?? []) {
+    const userId = allPresenteIdToUserMap.get(p.presente_id)
+    if (userId && p.status === 'aprovado') {
+      allRevenueMap.set(userId, (allRevenueMap.get(userId) ?? 0) + (Number(p.valor) || 0))
+    }
+  }
+
+  const globalStats = {
+    totalUsers: allProfiles?.length ?? 0,
+    newToday: (allProfiles ?? []).filter((u) => new Date(u.created_at) >= today).length,
+    active7d: (allProfiles ?? []).filter((u) => u.updated_at && new Date(u.updated_at) >= sevenDaysAgo).length,
+    payingUsers: (allProfiles ?? []).filter((u) => (allRevenueMap.get(u.id) ?? 0) > 0).length,
+    totalRevenue: Array.from(allRevenueMap.values()).reduce((s, v) => s + v, 0),
+  }
+
   // ── Query base ───────────────────────────────────────────────
   const dbSortBy = sortBy === 'revenue' ? 'created_at' : sortBy as 'created_at' | 'updated_at' | 'email' | 'full_name'
 
@@ -146,8 +185,10 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
     )
   }
 
-  const total = count ?? 0
-  const totalPages = Math.ceil(total / limit)
+  const realTotal = enrichedUsers.length
+  const total = (status || hasGift || plan) ? realTotal : (count ?? 0)
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const safePage = Math.min(page, totalPages)
 
   const buildHref = (newPage: number, overrides: Record<string, string> = {}) => {
     const params = new URLSearchParams({
@@ -170,7 +211,7 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
           </div>
         </div>
 
-        <UserStatsCards users={enrichedUsers} />
+        <UserStatsCards stats={globalStats} />
 
         <UserFilters
           q={q}
@@ -181,6 +222,8 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
           dateFrom={dateFrom}
           dateTo={dateTo}
           limit={String(limit)}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
         />
 
         <Suspense fallback={<TableSkeleton rows={limit} />}>
@@ -194,9 +237,9 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
         {totalPages > 1 && (
           <div className="flex gap-2 mt-4 justify-end">
-            {page > 1 && (
+            {safePage > 1 && (
               <AdminButton
-                href={buildHref(page - 1)}
+                href={buildHref(safePage - 1)}
                 variant="secondary"
                 size="sm"
               >
@@ -204,11 +247,11 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
               </AdminButton>
             )}
             <span className="px-3 py-1.5 text-xs text-[var(--color-text-muted)]">
-              {page} / {totalPages}
+              {safePage} / {totalPages}
             </span>
-            {page < totalPages && (
+            {safePage < totalPages && (
               <AdminButton
-                href={buildHref(page + 1)}
+                href={buildHref(safePage + 1)}
                 variant="secondary"
                 size="sm"
               >

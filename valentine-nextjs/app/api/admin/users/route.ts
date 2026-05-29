@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { withApi } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { errors } from '@/lib/errors'
 import { z } from 'zod'
 
@@ -20,7 +21,8 @@ const searchSchema = z.object({
 })
 
 export const GET = withApi('admin.users.list', async (req, { log }) => {
-  await requireAdmin()
+  const admin = await requireAdmin()
+  enforceRateLimit(`admin-users-list-${admin.id}`, 60, 60_000)
 
   const { searchParams } = new URL(req.url)
   const params = searchSchema.parse(Object.fromEntries(searchParams.entries()))
@@ -134,12 +136,16 @@ export const GET = withApi('admin.users.list', async (req, { log }) => {
     enriched = enriched.filter((u) => u.plan === params.plan)
   }
 
-  log.info('admin.users.list', { page: params.page, count: count ?? 0, q: params.q })
+  const realTotal = enriched.length
+  const total = (params.status || params.hasGift || params.plan) ? realTotal : (count ?? 0)
+  const totalPages = Math.max(1, Math.ceil(total / params.limit))
+
+  log.info('admin.users.list', { page: params.page, count: total, q: params.q })
 
   return NextResponse.json({
     data: enriched,
-    total: count ?? 0,
-    page: params.page,
-    totalPages: Math.ceil((count ?? 0) / params.limit),
+    total,
+    page: Math.min(params.page, totalPages),
+    totalPages,
   })
 })

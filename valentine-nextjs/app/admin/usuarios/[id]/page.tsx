@@ -14,6 +14,7 @@ import { AdminBadge } from '@/components/admin/ui/AdminBadge'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
 import UserTimeline from '@/components/admin/UserTimeline'
 import UserNotas from '@/components/admin/UserNotas'
+import UserDetalheActions from '@/components/admin/UserDetalheActions'
 import {
   ArrowLeft,
   Mail,
@@ -44,6 +45,7 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
   ])
 
   if (!profileRes.data) notFound()
+  if (presentesRes.error) throw presentesRes.error
   const profile = profileRes.data
 
   // Buscar pagamentos via presentes do usuário
@@ -112,13 +114,14 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
           </h1>
           <p className="text-[var(--color-text-muted)] text-sm font-mono">ID: {profile.id}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <AdminButton href={`/admin/projetos?q=${id}`} variant="secondary" size="sm">
             <Layers size={12} className="mr-1" /> Presentes
           </AdminButton>
           <AdminButton href={`/admin/pagamentos?q=${id}`} variant="secondary" size="sm">
             <CreditCard size={12} className="mr-1" /> Pagamentos
           </AdminButton>
+          <UserDetalheActions userId={id} email={profile.email} isBanned={!!metadata.is_banned} />
         </div>
       </div>
 

@@ -18,12 +18,25 @@ export default function DashboardPage() {
   const { presentes, loading, refreshing, error, refresh } = usePresentes()
   const timerRef = useRef<number | null>(null)
   const [activeTab, setActiveTab] = useState<'projetos' | 'conta'>('projetos')
+  const [impersonate, setImpersonate] = useState<{ userId: string; email: string } | null>(null)
 
   useEffect(() => {
     if (!authLoading && !authenticated) {
       router.replace('/auth?next=/dashboard')
     }
   }, [authLoading, authenticated, router])
+
+  useEffect(() => {
+    if (!authenticated) return
+    fetch('/api/admin/impersonate/consume')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.active && data.userId && data.email) {
+          setImpersonate({ userId: data.userId, email: data.email })
+        }
+      })
+      .catch(() => {})
+  }, [authenticated])
 
   useEffect(() => {
     if (!authenticated) return
@@ -69,6 +82,22 @@ export default function DashboardPage() {
         <div className="h-14 md:hidden" />
 
         <div className="px-4 md:px-8 py-6 md:py-8 max-w-3xl mx-auto md:mx-0">
+
+          {impersonate && (
+            <div className="mb-6 rounded-xl px-4 py-3 text-sm border flex items-center justify-between"
+              style={{ backgroundColor: 'rgba(212,160,74,0.10)', borderColor: 'rgba(212,160,74,0.30)', color: '#B8860B' }}
+            >
+              <span>
+                🔍 Você está visualizando como <strong>{impersonate.email}</strong>
+              </span>
+              <button
+                onClick={() => setImpersonate(null)}
+                className="text-xs underline hover:no-underline"
+              >
+                Sair
+              </button>
+            </div>
+          )}
 
           {/* ── Tab: Projetos ──────────────────────────────────────────────── */}
           {activeTab === 'projetos' && (

@@ -11,11 +11,15 @@ interface Props {
   dateFrom: string
   dateTo: string
   limit: string
+  sortBy?: string
+  sortOrder?: string
 }
 
-export default function UserFilters({ q, role, status, hasGift, plan, dateFrom, dateTo, limit }: Props) {
+export default function UserFilters({ q, role, status, hasGift, plan, dateFrom, dateTo, limit, sortBy, sortOrder }: Props) {
   return (
     <form className="flex flex-wrap items-center gap-2 mb-6">
+      {sortBy && <input type="hidden" name="sortBy" value={sortBy} />}
+      {sortOrder && <input type="hidden" name="sortOrder" value={sortOrder} />}
       <input
         type="text"
         name="q"
@@ -84,6 +88,7 @@ export default function UserFilters({ q, role, status, hasGift, plan, dateFrom, 
         <option value="100">100/página</option>
       </select>
       <AdminButton type="submit" variant="secondary" size="sm">Filtrar</AdminButton>
+      <AdminButton href="/admin/usuarios" variant="ghost" size="sm">Limpar</AdminButton>
       <div className="flex-1" />
       <AdminButton href="/api/admin/users/export" variant="ghost" size="sm">Exportar CSV</AdminButton>
     </form>

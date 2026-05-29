@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
+import UserAvatar from './ui/UserAvatar'
 import { Mail, Phone, Gift, CreditCard, ArrowRight, Lock } from 'lucide-react'
 
 interface User {
@@ -23,24 +24,6 @@ interface Props {
   users: User[]
 }
 
-function Avatar({ name, email }: { name: string | null; email: string }) {
-  const initials = (name || email)
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-  const colors = ['#D18A9E', '#8B7CB3', '#2A8B7A', '#B8860B', '#C94A4A', '#5C8BD1']
-  const color = colors[email.charCodeAt(0) % colors.length]
-  return (
-    <div
-      className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
-      style={{ backgroundColor: color }}
-    >
-      {initials}
-    </div>
-  )
-}
 
 export default function UserMobileCards({ users }: Props) {
   if (users.length === 0) return null
@@ -52,7 +35,7 @@ export default function UserMobileCards({ users }: Props) {
           key={u.id}
           className="glass rounded-xl p-4 flex items-start gap-3"
         >
-          <Avatar name={u.full_name} email={u.email} />
+          <UserAvatar name={u.full_name} email={u.email} size="lg" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
               <p className="text-[var(--color-text)] font-medium text-sm truncate">
