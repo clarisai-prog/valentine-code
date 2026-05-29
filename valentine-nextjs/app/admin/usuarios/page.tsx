@@ -46,43 +46,54 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
 
   const db = supabaseAdmin()
 
-  // ── Estatísticas globais (não paginadas) ─────────────────────
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  // ── Estatísticas globais via SQL agregado (não carrega todos os rows) ──
+  const todayIso = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z'
+  const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
-  const { data: allProfiles } = await db
-    .from('profiles')
-    .select('id, created_at, updated_at')
+  const [
+    totalUsersRes,
+    newTodayRes,
+    active7dRes,
+    revenueRes,
+  ] = await Promise.all([
+    db.from('profiles').select('*', { count: 'exact', head: true }),
+    db.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', todayIso),
+    db.from('profiles').select('*', { count: 'exact', head: true }).gte('updated_at', sevenDaysAgoIso),
+    db
+      .from('pagamentos_presentes')
+      .select('valor')
+      .eq('status', 'aprovado')
+      .not('valor', 'is', null),
+  ])
 
-  const allUserIds = (allProfiles ?? []).map((p) => p.id)
-  const { data: allPresentes } = allUserIds.length > 0
-    ? await db.from('presentes').select('id, usuario_id, status_ativo, config_universo').in('usuario_id', allUserIds)
-    : { data: [] }
+  const totalUsers = totalUsersRes.count ?? 0
+  const newToday = newTodayRes.count ?? 0
+  const active7d = active7dRes.count ?? 0
+  const totalRevenue = (revenueRes.data ?? []).reduce((s, p) => s + (Number(p.valor) || 0), 0)
 
-  const allPresenteIds = (allPresentes ?? []).map((p) => p.id)
-  const { data: allPagamentos } = allPresenteIds.length > 0
-    ? await db.from('pagamentos_presentes').select('presente_id, valor, status').in('presente_id', allPresenteIds)
-    : { data: [] }
+  // Usuários pagantes: distinct usuario_id via presentes → pagamentos
+  const { data: payingRows } = await db
+    .from('pagamentos_presentes')
+    .select('presente_id')
+    .eq('status', 'aprovado')
+    .not('valor', 'is', null)
 
-  const allPresenteIdToUserMap = new Map<string, string>()
-  for (const p of allPresentes ?? []) {
-    if (p.usuario_id) allPresenteIdToUserMap.set(p.id, p.usuario_id)
-  }
-  const allRevenueMap = new Map<string, number>()
-  for (const p of allPagamentos ?? []) {
-    const userId = allPresenteIdToUserMap.get(p.presente_id)
-    if (userId && p.status === 'aprovado') {
-      allRevenueMap.set(userId, (allRevenueMap.get(userId) ?? 0) + (Number(p.valor) || 0))
-    }
+  const payingPresenteIds = [...new Set((payingRows ?? []).map((r) => r.presente_id))]
+  let payingUsers = 0
+  if (payingPresenteIds.length > 0) {
+    const { count: pCount } = await db
+      .from('presentes')
+      .select('usuario_id', { count: 'exact', head: true })
+      .in('id', payingPresenteIds)
+    payingUsers = pCount ?? 0
   }
 
   const globalStats = {
-    totalUsers: allProfiles?.length ?? 0,
-    newToday: (allProfiles ?? []).filter((u) => new Date(u.created_at) >= today).length,
-    active7d: (allProfiles ?? []).filter((u) => u.updated_at && new Date(u.updated_at) >= sevenDaysAgo).length,
-    payingUsers: (allProfiles ?? []).filter((u) => (allRevenueMap.get(u.id) ?? 0) > 0).length,
-    totalRevenue: Array.from(allRevenueMap.values()).reduce((s, v) => s + v, 0),
+    totalUsers,
+    newToday,
+    active7d,
+    payingUsers,
+    totalRevenue,
   }
 
   // ── Query base ───────────────────────────────────────────────
