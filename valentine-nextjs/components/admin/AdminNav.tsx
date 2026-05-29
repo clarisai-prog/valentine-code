@@ -12,17 +12,46 @@ import {
   Settings,
   Menu,
   X,
+  ChevronDown,
+  Receipt,
+  Bell,
+  HelpCircle,
 } from 'lucide-react'
 
-const links = [
+interface NavItem {
+  href: string
+  label: string
+  icon: React.ComponentType<{ size?: number; className?: string }>
+  exact?: boolean
+  children?: Array<{ href: string; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }>
+}
+
+const links: NavItem[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/admin/usuarios', label: 'Usuários', icon: Users },
   { href: '/admin/projetos', label: 'Projetos', icon: Heart },
-  { href: '/admin/pagamentos', label: 'Pagamentos', icon: CreditCard },
+  {
+    href: '/admin/pagamentos',
+    label: 'Pagamentos',
+    icon: CreditCard,
+    children: [
+      { href: '/admin/pagamentos', label: 'One-time', icon: Receipt },
+      { href: '/admin/pagamentos/webhooks', label: 'Webhooks', icon: Bell },
+      { href: '/admin/pagamentos/solicitacoes', label: 'Solicitações', icon: HelpCircle },
+    ],
+  },
   { href: '/admin/configuracoes', label: 'Config', icon: Settings },
 ]
 
+function isParentActive(parentHref: string, path: string): boolean {
+  return path === parentHref || path.startsWith(parentHref + '/')
+}
+
 function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+  const [openParent, setOpenParent] = useState<string | null>(
+    links.find((l) => l.children && isParentActive(l.href, path))?.href ?? null
+  )
+
   return (
     <>
       {links.map((l) => {
@@ -30,20 +59,79 @@ function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void 
         const active = l.exact
           ? path === l.href
           : path === l.href || path.startsWith(l.href + '/')
+        const hasChildren = !!l.children
+        const expanded = openParent === l.href
+
         return (
-          <Link
-            key={l.href}
-            href={l.href}
-            onClick={onNavigate}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
-              active
-                ? 'bg-[var(--glass-bg-mid)] text-[var(--color-text)] border-l-2 border-[var(--ori-rose-primary)]'
-                : 'text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)]'
-            }`}
-          >
-            <Icon size={16} className={active ? 'text-[var(--ori-rose-primary)]' : ''} />
-            <span>{l.label}</span>
-          </Link>
+          <div key={l.href}>
+            {hasChildren ? (
+              <>
+                <button
+                  onClick={() => setOpenParent(expanded ? null : l.href)}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
+                    active
+                      ? 'bg-[var(--glass-bg-mid)] text-[var(--color-text)] border-l-2 border-[var(--ori-rose-primary)]'
+                      : 'text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon size={16} className={active ? 'text-[var(--ori-rose-primary)]' : ''} />
+                    <span>{l.label}</span>
+                  </div>
+                  <ChevronDown
+                    size={14}
+                    className={`text-[var(--color-text-muted)] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                <AnimatePresence initial={false}>
+                  {expanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pl-8 pr-2 py-0.5 flex flex-col gap-0.5 mt-0.5">
+                        {l.children!.map((c) => {
+                          const ChildIcon = c.icon
+                          const childActive = path === c.href
+                          return (
+                            <Link
+                              key={c.href}
+                              href={c.href}
+                              onClick={onNavigate}
+                              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all duration-200 ${
+                                childActive
+                                  ? 'bg-[var(--glass-bg-low)] text-[var(--color-text)] font-medium'
+                                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)]'
+                              }`}
+                            >
+                              <ChildIcon size={13} className={childActive ? 'text-[var(--ori-rose-primary)]' : ''} />
+                              <span>{c.label}</span>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            ) : (
+              <Link
+                href={l.href}
+                onClick={onNavigate}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
+                  active
+                    ? 'bg-[var(--glass-bg-mid)] text-[var(--color-text)] border-l-2 border-[var(--ori-rose-primary)]'
+                    : 'text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)]'
+                }`}
+              >
+                <Icon size={16} className={active ? 'text-[var(--ori-rose-primary)]' : ''} />
+                <span>{l.label}</span>
+              </Link>
+            )}
+          </div>
         )
       })}
     </>

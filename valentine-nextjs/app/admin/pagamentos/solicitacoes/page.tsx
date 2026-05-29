@@ -1,5 +1,4 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import Link from 'next/link'
 import AdminSolicitacoesList from '@/components/admin/AdminSolicitacoesList'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
 
@@ -18,13 +17,6 @@ interface Solicitacao {
   motivo?: string
   status: 'pendente' | 'aprovado' | 'rejeitado'
   created_at: string
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  pendente: 'Pendentes',
-  aprovado: 'Aprovadas',
-  rejeitado: 'Rejeitadas',
-  todos: 'Todas',
 }
 
 export default async function AdminSolicitacoes({ searchParams }: SearchProps) {
@@ -69,32 +61,6 @@ export default async function AdminSolicitacoes({ searchParams }: SearchProps) {
           <p className="text-[var(--color-text-muted)] text-sm">
             Cancelamentos e reembolsos solicitados
           </p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
-          <Link
-            href="/admin/pagamentos"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Assinaturas
-          </Link>
-          <Link
-            href="/admin/pagamentos/one-time"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            One-time
-          </Link>
-          <Link
-            href="/admin/pagamentos/webhooks"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Webhooks
-          </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
-            Solicitações
-          </span>
         </div>
       </div>
 

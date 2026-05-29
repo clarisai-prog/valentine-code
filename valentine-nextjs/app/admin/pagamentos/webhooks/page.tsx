@@ -1,5 +1,4 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import Link from 'next/link'
 import {
   AdminTable,
   AdminTableHead,
@@ -46,26 +45,6 @@ export default async function AdminPagamentosWebhooks({ searchParams }: SearchPr
         <div>
           <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Webhooks</h1>
           <p className="text-[var(--color-text-muted)] text-sm">{total} notificações processadas</p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
-          <Link
-            href="/admin/pagamentos"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Assinaturas
-          </Link>
-          <Link
-            href="/admin/pagamentos/one-time"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            One-time
-          </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
-            Webhooks
-          </span>
         </div>
       </div>
 

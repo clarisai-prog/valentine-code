@@ -1,5 +1,4 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import Link from 'next/link'
 import AdminPagamentoActions from '@/components/admin/AdminPagamentoActions'
 import {
   AdminTable,
@@ -117,30 +116,7 @@ export default async function AdminPagamentosOneTime({ searchParams }: SearchPro
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div className="flex gap-1 bg-[var(--color-surface)] border border-[var(--ori-border)] rounded-lg p-1">
-          <Link
-            href="/admin/pagamentos"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Assinaturas
-          </Link>
-          <span className="px-3 py-1.5 rounded-md text-sm bg-[var(--glass-bg-mid)] text-[var(--color-text)] font-medium">
-            One-time
-          </span>
-          <Link
-            href="/admin/pagamentos/webhooks"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Webhooks
-          </Link>
-          <Link
-            href="/admin/pagamentos/solicitacoes"
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--color-text-variant)] hover:text-[var(--color-text)] hover:bg-[var(--glass-bg-low)] transition-all"
-          >
-            Solicitações
-          </Link>
-        </div>
+      <div className="flex items-center justify-end mb-6">
         <AdminButton href="/api/admin/pagamentos/export" variant="secondary" size="sm">
           Exportar CSV
         </AdminButton>

@@ -1,6 +1,6 @@
 # Plano de Melhoria — Painel de Admin Espaço AmOri
 
-> **Status:** Fases 1–2 concluídas ✅ | Fases 3–4 pendentes ⏳  
+> **Status:** Fases 1–3 concluídas ✅ | Sidebar nested nav concluído ✅ | Fase 4 pendente ⏳  
 > **Data:** 2026-05-28  
 > **Skill ativa:** `design-engineer`  
 > **Dependências:** [[project_dashboard_navbar_fix]], [[project_brand_tokens]]
@@ -121,24 +121,42 @@ Um **admin profissional, coeso e romântico** que:
   - `AdminPagamentoStatusBadge`, `AdminGatewayRawCard`
   - Zero `bg-white/5`, `text-white`, `border-white/10` remanescentes
 
-### FASE 3 — UX Avançada (animações, gráficos, mobile)
-**Duração:** 2-3 dias  
+### FASE 3 — UX Avançada (animações, gráficos, mobile) ✅
+**Duração:** ~1h (batch)  
 **Objetivo:** Elevar a experiência do admin
 
-- [ ] **Adicionar `framer-motion`** para transições de página
-  - Fade + slide suave entre rotas
-  - Stagger em listas
-- [ ] **Gráficos básicos** com `recharts` (estilo AmOri)
-  - Receita nos últimos 30 dias (linha rosa)
-  - Usuários novos por semana (barra creme)
-  - Conversão de propostas (donut rosa/cor creme)
-- [ ] **KPIs com tendência**
-  - Comparar com período anterior (7 dias vs 7 dias atrás)
-  - Seta ↑/↓ com percentual
-- [ ] **Mobile drawer** para navegação
-  - Sidebar colapsa em hamburger no mobile
-  - Overlay com backdrop blur
-- [ ] **Toast notifications** para ações (ex: "Pagamento reembolsado", "Usuário desativado")
+- [x] **Adicionar `framer-motion`** para transições de página
+  - `AdminPageTransition` — fade + slide suave entre rotas
+  - Aplicado em todas as páginas principais (dashboard, projetos, usuários, pagamentos)
+- [x] **Gráficos básicos** com `recharts` (estilo AmOri)
+  - `AdminRevenueChart` — AreaChart com gradiente rosa `#D18A9E`
+  - Eixos estilizados com tokens da marca, tooltip glass
+  - Dados dos últimos 30 dias (pagamentos aprovados)
+- [x] **KPIs com tendência**
+  - `AdminTrendBadge` — seta ↑/↓ com percentual
+  - Comparar últimos 7 dias vs 7 dias anteriores (usuários, presentes, propostas)
+  - Integrado no `AdminCard`
+- [x] **Mobile drawer** para navegação
+  - `AdminNav` com hamburger no mobile (`Menu` icon)
+  - Drawer com `framer-motion` spring (damping 25, stiffness 200)
+  - Overlay backdrop blur + auto-close ao navegar
+  - Layout adaptativo: `p-4 pt-16` no mobile, `p-8` no desktop
+- [x] **Toast notifications**
+  - `AdminToast` + `AdminToastContainer` — sistema global de notificações
+  - Variants: success (verde), error (vermelho), info (roxo)
+  - Auto-dismiss 4s, animação slide-in/slide-out
+  - Posicionado fixed top-right
+
+### Melhoria Sidebar — Sub-navegação Pagamentos ✅
+**Duração:** ~30min  
+**Objetivo:** Transferir tabs inline de pagamentos para o sidebar como menu aninhado
+
+- [x] **AdminNav com children** — `NavItem` com array `children` para itens aninhados
+- [x] **Expansão/Colapso** — `ChevronDown` com rotação animada, altura animada via `framer-motion`
+- [x] **Sub-links estilizados** — ícones Lucide (`Receipt`, `Bell`, `HelpCircle`), padding indentado (`pl-8`), fonte menor (`text-xs`)
+- [x] **Auto-expand** — menu abre automaticamente quando a rota atual está dentro de `/admin/pagamentos/*`
+- [x] **Remover tabs inline** — tabs removidas de `pagamentos/page.tsx`, `one-time/page.tsx`, `webhooks/page.tsx`, `solicitacoes/page.tsx`
+- [x] **Mobile** — drawer mantém comportamento de expandir/colapsar
 
 ### FASE 4 — Polimento (perf, a11y, qualidade)
 **Duração:** 1-2 dias  
