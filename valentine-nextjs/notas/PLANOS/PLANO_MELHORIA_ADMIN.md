@@ -1,6 +1,6 @@
 # Plano de Melhoria — Painel de Admin Espaço AmOri
 
-> **Status:** Fases 1–3 concluídas ✅ | Sidebar nested nav concluído ✅ | Fase 4 pendente ⏳  
+> **Status:** Fases 1–3 concluídas ✅ | Sidebar nested nav concluído ✅ | Fase 4 pendente ⏳ | Fase 5 (API MP) aprovada, aguardando impl.  
 > **Data:** 2026-05-28  
 > **Skill ativa:** `design-engineer`  
 > **Dependências:** [[project_dashboard_navbar_fix]], [[project_brand_tokens]]
@@ -168,6 +168,75 @@ Um **admin profissional, coeso e romântico** que:
 - [ ] **Error boundaries** para graceful degradation
 - [ ] **Typecheck + lint** passando
 
+### FASE 5 — Enriquecimento de Pagamentos (API Mercado Pago)
+**Duração:** 2-3 dias  
+**Objetivo:** Elevar o painel de pagamentos de "lista de status" para "controle financeiro completo"
+**Fonte:** Documento de melhorias MP API (2026-05-29)
+
+#### 5.1 Schema de dados — colunas novas na tabela `pagamentos_presentes`
+- [ ] `mp_payment_id` — ID numérico do MP para rastreabilidade
+- [ ] `status_detail` — motivo granular (`accredited`, `pending_contingency`, `cc_rejected_*`, etc.)
+- [ ] `payment_method_id` — `pix`, `visa`, `mastercard`, `elo`, etc.
+- [ ] `payment_type_id` — `credit_card`, `debit_card`, `bank_transfer`
+- [ ] `transaction_amount` — valor total da transação
+- [ ] `net_received_amount` — valor líquido após taxas MP
+- [ ] `total_paid_amount` — valor pago pelo cliente (com acréscimo)
+- [ ] `installments` + `installment_amount` — parcelamento
+- [ ] `date_approved` — data de aprovação
+- [ ] `money_release_date` + `money_release_status` — liberação do dinheiro
+- [ ] `fee_details` (JSONB) — taxas MP, financiamento
+- [ ] `payer_email`, `payer_document`, `payer_name` — dados do comprador
+- [ ] `external_reference` — link com ID interno
+- [ ] `description` — descrição do produto
+- [ ] `qr_code` + `ticket_url` — PIX copia-cola e comprovante
+- [ ] `refunds` (JSONB) — histórico de reembolsos
+- [ ] `live_mode` (boolean) — produção vs. teste
+- [ ] `webhook_logs` (JSONB) — log de notificações recebidas
+
+#### 5.2 Dashboard Financeiro — `AdminFinanceiroResumo.tsx`
+- [ ] **Card Receita Líquida** — `net_received_amount` com badge de taxa MP (%)
+- [ ] **Card Taxa de Conversão** — aprovados / total transações
+- [ ] **Card PIX vs Cartão** — split visual com progress bar e valores
+- [ ] **Card A Liberar** — dinheiro com `money_release_status = pending`
+- [ ] Filtro de período: 7d / 30d / 90d / all
+- [ ] Integrar no dashboard principal (`/admin`) ou criar sub-view em `/admin/pagamentos`
+
+#### 5.3 Status Granular + Badges
+- [ ] Expandir `AdminBadge` variants: `in_process`, `rejected`, `cancelled`, `refunded`
+- [ ] Mapear `status_detail` para labels em português
+- [ ] Badge **TESTE** quando `live_mode = false` (ambiente sandbox)
+- [ ] Ícone do método de pagamento (`QrCode` para PIX, `CreditCard` para cartões)
+
+#### 5.4 Modal de Detalhes Enriquecido
+- [ ] **Status Card** — cor por status + `status_detail` traduzido
+- [ ] **Grid Financeiro** — bruto, líquido, taxas, parcelamento, liberação
+- [ ] **Dados do Comprador** — nome, email, documento, método
+- [ ] **Dados do Presente** — descrição, código, link direto, status ativo/inativo
+- [ ] **PIX QR Code** — copia-cola + link do comprovante MP
+- [ ] **Histórico de Reembolsos** — listagem com valores e datas
+- [ ] **Timeline** — criado → aprovado → dinheiro liberado
+- [ ] **Ações rápidas no modal** — copiar JSON, sincronizar com MP
+
+#### 5.5 Ações Avançadas — `AdminPagamentoActions.tsx` v2
+- [ ] **Reenviar PIX** — envia `qr_code` por email (só quando `pending` + `pix`)
+- [ ] **Reembolso Total** — via API MP, atualiza status local
+- [ ] **Reembolso Parcial** — 50% ou valor customizado
+- [ ] **Desativar Presente** — sem reembolso (chargeback/fraude)
+- [ ] **Reativar Presente** — libera acesso novamente
+- [ ] **Sincronizar com MP** — consulta API em tempo real, atualiza banco
+
+#### 5.6 API Route de Sincronização
+- [ ] `POST /api/admin/pagamentos/sync` — recebe `mpPaymentId`
+- [ ] Consulta `https://api.mercadopago.com/v1/payments/{id}` com `MP_ACCESS_TOKEN`
+- [ ] Atualiza todas as colunas novas no Supabase
+- [ ] Retorna `success` ou `error` com log
+- [ ] Protegido por auth admin
+
+#### 5.7 Tabela de Pagamentos v2
+- [ ] Colunas novas: método (com ícone), parcelas, valor líquido, liberação, ambiente
+- [ ] Filtro por `payment_method_id`, `live_mode`, `money_release_status`
+- [ ] Ordenação por `date_approved`, `money_release_date`
+
 ---
 
 ## 4. Tokens da Marca (Fonte Única)
@@ -273,12 +342,14 @@ type BadgeVariant = 'active' | 'inactive' | 'pending' | 'approved' | 'failed' | 
 
 ## 6. Checklist Final
 
-- [ ] FASE 1 completa (tokens da marca + componentes)
-- [ ] FASE 2 completa (páginas refatoradas)
-- [ ] FASE 3 completa (UX avançada)
+- [x] FASE 1 completa (tokens da marca + componentes)
+- [x] FASE 2 completa (páginas refatoradas)
+- [x] FASE 3 completa (UX avançada)
+- [x] Sidebar nested nav completa (One-time, Webhooks, Solicitações)
 - [ ] FASE 4 completa (polimento)
-- [ ] **Zero classes hardcoded dark** (`bg-gray-950`, `white/10`, etc.)
-- [ ] **100% tokens `--ori-*`** aplicados
+- [ ] FASE 5 completa (enriquecimento pagamentos API MP)
+- [x] **Zero classes hardcoded dark** (`bg-gray-950`, `white/10`, etc.)
+- [x] **100% tokens `--ori-*`** aplicados
 - [ ] Mobile testado (iPhone SE, iPhone 14, iPad)
 - [ ] Desktop testado (1280px, 1440px, 1920px)
 - [ ] Lighthouse > 90 (Performance, A11y, Best Practices)
