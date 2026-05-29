@@ -26,6 +26,7 @@ interface SearchProps {
 }
 
 export default async function AdminUsuarios({ searchParams }: SearchProps) {
+  try {
   const {
     q = '',
     role = '',
@@ -274,4 +275,18 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
       </div>
     </AdminPageTransition>
   )
+  } catch (err) {
+    console.error('[AdminUsuarios] Server error:', err)
+    return (
+      <AdminPageTransition>
+        <div className="p-8">
+          <h1 className="text-xl font-bold text-[var(--color-text)] mb-2">Erro ao carregar usuários</h1>
+          <p className="text-[var(--color-text-muted)] text-sm mb-4">
+            {err instanceof Error ? err.message : 'Erro desconhecido no servidor'}
+          </p>
+          <AdminButton href="/admin/usuarios" variant="secondary">Tentar novamente</AdminButton>
+        </div>
+      </AdminPageTransition>
+    )
+  }
 }
