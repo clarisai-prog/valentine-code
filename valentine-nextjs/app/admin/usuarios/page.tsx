@@ -1,9 +1,11 @@
+import { Suspense } from 'react'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import UserStatsCards from '@/components/admin/UserStatsCards'
 import UserTable from '@/components/admin/UserTable'
 import UserFilters from '@/components/admin/UserFilters'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
 import { AdminPageTransition } from '@/components/admin/ui/AdminPageTransition'
+import { TableSkeleton } from '@/components/admin/ui/AdminSkeleton'
 
 export const dynamic = 'force-dynamic'
 
@@ -181,12 +183,14 @@ export default async function AdminUsuarios({ searchParams }: SearchProps) {
           limit={String(limit)}
         />
 
-        <UserTable
-          users={enrichedUsers}
-          sortBy={sortBy}
-          sortOrder={sortOrder as 'asc' | 'desc'}
-          buildHref={buildHref}
-        />
+        <Suspense fallback={<TableSkeleton rows={limit} />}>
+          <UserTable
+            users={enrichedUsers}
+            sortBy={sortBy}
+            sortOrder={sortOrder as 'asc' | 'desc'}
+            buildHref={buildHref}
+          />
+        </Suspense>
 
         {totalPages > 1 && (
           <div className="flex gap-2 mt-4 justify-end">

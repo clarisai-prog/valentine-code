@@ -15,6 +15,8 @@ import {
 import { AdminBadge } from './ui/AdminBadge'
 import { AdminButton } from './ui/AdminButton'
 import AdminConfirmModal from './AdminConfirmModal'
+import UserMobileCards from './UserMobileCards'
+import UserEmptyState from './UserEmptyState'
 import {
   Mail,
   Phone,
@@ -28,10 +30,6 @@ import {
   Lock,
   Unlock,
   Trash2,
-  LogIn,
-  Send,
-  Pencil,
-  RefreshCw,
 } from 'lucide-react'
 
 interface User {
@@ -284,17 +282,13 @@ export default function UserTable({ users, sortBy, sortOrder, buildHref }: Props
     : null
 
   if (users.length === 0) {
-    return (
-      <AdminTableEmpty
-        title="Nenhum usuário encontrado"
-        description="Tente ajustar os filtros de busca."
-      />
-    )
+    return <UserEmptyState hasFilters={true} />
   }
 
   return (
     <>
-      <AdminTable>
+      <UserMobileCards users={users} />
+      <AdminTable className="hidden md:block">
         <AdminTableHead>
           <SortHeader label="Usuário" field="full_name" sortBy={sortBy} sortOrder={sortOrder} buildHref={buildHref} />
           <AdminTableHeaderCell>Contato</AdminTableHeaderCell>
