@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { PresenteContext } from '@/lib/presente/context'
 import type { InspectionReport } from '@/lib/presente/inspection'
+import { ReviewEditor } from './ReviewEditor'
 import { PreenchidoCard } from './PreenchidoCard'
 import { ApproveButton } from './ApproveButton'
 
@@ -41,7 +42,11 @@ export function CreatorReview({ ctx, report, presenteId, jaAprovado, statusAtivo
           </p>
         </header>
 
-        <PreenchidoCard ctx={ctx} report={report} />
+        <ReviewEditor ctx={ctx} report={report} presenteId={presenteId} />
+
+        <div className="mt-4">
+          <PreenchidoCard ctx={ctx} />
+        </div>
 
         <div className="mt-8">
           <ApproveButton
