@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById, updatePresente } from '@/lib/repositories/presenteRepository'
+import { upsertPropostaSimNao } from '@/lib/presente/proposta'
 import { errors } from '@/lib/errors'
 import type { Json } from '@/lib/db-types'
 
@@ -65,6 +66,16 @@ export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) =
   const { addon_jornada, ...rest } = parsed
   const body = addon_jornada !== undefined ? { ...rest, addon_jogo: addon_jornada } : rest
   await updatePresente(id, body)
+
+  // Materializa a proposta (Momento Final) na tabela `propostas` — que é o que a
+  // experiência lê. Sem isto, a pergunta ficava só na coluna flat e sumia.
+  if (typeof parsed.momento_final_pergunta === 'string' && parsed.momento_final_pergunta.trim()) {
+    await upsertPropostaSimNao(id, {
+      pergunta: parsed.momento_final_pergunta.trim(),
+      labelSim: parsed.momento_final_label_sim,
+      labelNao: parsed.momento_final_label_nao,
+    })
+  }
 
   return jsonOk()
 })

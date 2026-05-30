@@ -36,6 +36,15 @@ export const presenteUnlockSchema = z.object({
   progresso_jogo: z.unknown().optional(),
   link_hash: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
+  // Colunas flat onde o WIZARD grava (page.tsx). normalize usa como fallback
+  // do jsonb (textos_abertos/metadados_casal). Sem isto, Zod removia a chave.
+  como_conheceram: z.string().nullable().optional(),
+  cidade_encontro: z.string().nullable().optional(),
+  // Momento Final (add-on pago = gate da proposta) + fallback da pergunta.
+  addon_momento_final: z.boolean().nullable().optional(),
+  momento_final_pergunta: z.string().nullable().optional(),
+  momento_final_label_sim: z.string().nullable().optional(),
+  momento_final_label_nao: z.string().nullable().optional(),
 })
 
 // fotos — colunas reais: url_storage (não "url")
@@ -73,6 +82,7 @@ export const propostaRowSchema = z.object({
   label_nao: z.string().nullable().optional(),
   msg_sucesso: z.string().nullable().optional(),
   tipo: z.string().nullable().optional(),
+  resposta: z.string().nullable().optional(),
 })
 
 export const unlockPayloadSchema = z.object({

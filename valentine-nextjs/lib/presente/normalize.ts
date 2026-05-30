@@ -170,19 +170,19 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   const cidade =
     pickJsonString(presente.metadados_casal, 'cidade_encontro') ||
     asString(presente.cidade_encontro)
-  track('historia.comoConheceram', 'textos_abertos.como_conheceram (jsonb)', {
+  track('historia.comoConheceram', 'textos_abertos.como_conheceram (jsonb) | como_conheceram (flat)', {
     existeNoBanco: !!comoConheceram,
-    chegouAoUnlock: presente.textos_abertos != null,
+    chegouAoUnlock: !!comoConheceram,
     chegouAoCtx: !!comoConheceram,
     status: comoConheceram ? 'ok' : 'ausente',
-    observacao: 'corrigido: lê do jsonb textos_abertos (era coluna flat → "")',
+    observacao: 'lê jsonb textos_abertos; fallback coluna flat como_conheceram (wizard grava flat)',
   })
-  track('historia.cidade', 'metadados_casal.cidade_encontro (jsonb)', {
+  track('historia.cidade', 'metadados_casal.cidade_encontro (jsonb) | cidade_encontro (flat)', {
     existeNoBanco: !!cidade,
-    chegouAoUnlock: presente.metadados_casal != null,
+    chegouAoUnlock: !!cidade,
     chegouAoCtx: !!cidade,
     status: cidade ? 'ok' : 'ausente',
-    observacao: 'corrigido: lê do jsonb metadados_casal (era coluna flat → "")',
+    observacao: 'lê jsonb metadados_casal; fallback coluna flat cidade_encontro (wizard grava flat)',
   })
 
   // ── Galeria (key correta hoje: url_storage) ───────────────────────────────
@@ -255,13 +255,22 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     observacao: 'backend pronto, front ausente: nenhuma tela faz fetch',
   })
 
-  // ── Proposta (tabela propostas; consumida pela tela quando ativa) ─────────
-  const propostaTexto = proposta?.pergunta ? asString(proposta.pergunta) : ''
-  track('extras.proposta.texto', 'propostas.pergunta', {
-    existeNoBanco: !!proposta,
-    chegouAoUnlock: !!proposta,
-    chegouAoCtx: !!propostaTexto,
-    status: !proposta ? 'ausente' : propostaTexto ? 'ok' : 'degradado',
+  // ── Proposta / Momento Final (gate: addon_momento_final) ──────────────────
+  // Conteúdo na tabela propostas; fallback pras colunas flat momento_final_*
+  // (presentes legados). Só ATIVA quando o add-on Momento Final foi comprado.
+  const addonMomentoFinal = presente.addon_momento_final === true
+  const propostaPergunta = proposta?.pergunta ? asString(proposta.pergunta) : ''
+  const momentoFinalPergunta = asString(presente.momento_final_pergunta)
+  const perguntaFinal = propostaPergunta || momentoFinalPergunta
+  const respostaProposta = proposta?.resposta ? asString(proposta.resposta) : ''
+  track('extras.proposta.texto', 'propostas.pergunta | momento_final_pergunta (gate: addon_momento_final)', {
+    existeNoBanco: !!perguntaFinal,
+    chegouAoUnlock: !!perguntaFinal,
+    chegouAoCtx: addonMomentoFinal && !!perguntaFinal,
+    status: !perguntaFinal ? 'ausente' : addonMomentoFinal ? 'ok' : 'descartado',
+    observacao: addonMomentoFinal
+      ? 'gate: Momento Final (add-on) ativo'
+      : 'pergunta existe, mas Momento Final (add-on) não comprado → inativo',
   })
 
   // ── Monta o ctx (shape idêntico ao apiToContext de produção) ──────────────
@@ -294,11 +303,11 @@ export function normalizePresente(raw: unknown): NormalizeResult {
       mapaEstrelas: { ativo: false, data: null },
       jogo: { ativo: false },
       proposta: {
-        ativo: !!proposta,
-        texto: proposta?.pergunta ? asString(proposta.pergunta) : null,
-        tipo: ((proposta?.tipo as 'sim_nao' | 'pergunta_personalizada') ?? 'sim_nao'),
-        jaRespondeu: false,
-        resposta: null,
+        ativo: addonMomentoFinal && !!perguntaFinal,
+        texto: perguntaFinal || null,
+        tipo: 'sim_nao',
+        jaRespondeu: !!respostaProposta,
+        resposta: respostaProposta || null,
       },
       momentoFinal: { ativo: false },
     },

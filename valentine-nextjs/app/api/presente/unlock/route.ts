@@ -21,6 +21,12 @@ interface PresenteUnlock {
   config_universo: Record<string, unknown>
   textos_abertos: Record<string, unknown>
   metadados_casal: Record<string, unknown>
+  como_conheceram: string | null
+  cidade_encontro: string | null
+  addon_momento_final: boolean | null
+  momento_final_pergunta: string | null
+  momento_final_label_sim: string | null
+  momento_final_label_nao: string | null
   carta_texto: string | null
   carta_abertura_texto: string | null
   carta_abertura_assinatura: string | null
@@ -54,6 +60,12 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       config_universo,
       textos_abertos,
       metadados_casal,
+      como_conheceram,
+      cidade_encontro,
+      addon_momento_final,
+      momento_final_pergunta,
+      momento_final_label_sim,
+      momento_final_label_nao,
       carta_texto,
       carta_abertura_texto,
       carta_abertura_assinatura,
@@ -133,6 +145,12 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     config_universo: presente.config_universo,
     textos_abertos: presente.textos_abertos,
     metadados_casal: presente.metadados_casal,
+    como_conheceram: presente.como_conheceram,
+    cidade_encontro: presente.cidade_encontro,
+    addon_momento_final: presente.addon_momento_final,
+    momento_final_pergunta: presente.momento_final_pergunta,
+    momento_final_label_sim: presente.momento_final_label_sim,
+    momento_final_label_nao: presente.momento_final_label_nao,
     carta_texto: presente.carta_texto,
     carta_abertura_texto: presente.carta_abertura_texto,
     carta_abertura_assinatura: presente.carta_abertura_assinatura,

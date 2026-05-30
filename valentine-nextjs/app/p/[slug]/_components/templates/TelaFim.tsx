@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { PresenteContext, TemplateCallbacks } from '../../../../../lib/presente/context'
 import { UNIVERSOS } from '@/lib/universos/universos-dados'
@@ -11,6 +12,9 @@ interface Props {
 
 export default function TelaFim({ ctx, callbacks }: Props) {
   const config = UNIVERSOS[ctx.universo.principal as keyof typeof UNIVERSOS] ?? UNIVERSOS['viagem']
+  const [respondido, setRespondido] = useState<'sim' | 'nao' | null>(
+    (ctx.extras.proposta.resposta as 'sim' | 'nao' | null) ?? null,
+  )
 
   return (
     <section
@@ -56,22 +60,28 @@ export default function TelaFim({ ctx, callbacks }: Props) {
             <p className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
               {ctx.extras.proposta.texto}
             </p>
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={() => callbacks.onAceitar()}
-                className="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:-translate-y-0.5"
-                style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
-              >
-                Sim
-              </button>
-              <button
-                onClick={() => callbacks.onRecusar()}
-                className="px-6 py-2.5 rounded-xl text-sm font-semibold transition border"
-                style={{ borderColor: 'var(--ori-border)', color: 'var(--color-text)' }}
-              >
-                Ainda não
-              </button>
-            </div>
+            {respondido ? (
+              <p className="text-sm font-semibold" style={{ color: 'var(--color-primary)' }}>
+                {respondido === 'sim' ? 'Você disse Sim 💕' : 'Resposta registrada 💗'}
+              </p>
+            ) : (
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={() => { setRespondido('sim'); callbacks.onAceitar() }}
+                  className="px-6 py-2.5 rounded-xl text-sm font-semibold transition hover:-translate-y-0.5"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  Sim
+                </button>
+                <button
+                  onClick={() => { setRespondido('nao'); callbacks.onRecusar() }}
+                  className="px-6 py-2.5 rounded-xl text-sm font-semibold transition border"
+                  style={{ borderColor: 'var(--ori-border)', color: 'var(--color-text)' }}
+                >
+                  Ainda não
+                </button>
+              </div>
+            )}
           </div>
         )}
 

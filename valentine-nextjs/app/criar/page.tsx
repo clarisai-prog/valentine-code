@@ -154,6 +154,23 @@ export default function CriarPage() {
     wizard.next() // vai para step 5 (Expansões)
   }
 
+  // Step 5: Expansões → salva add-ons + Momento Final no DB antes de ir ao plano.
+  // (Sem isto, momento_final_* só ia ao banco no "salvar rascunho" manual, e a
+  // proposta nunca era materializada na tabela propostas.)
+  async function handleStep5ExpansoesNext() {
+    if (wizard.presenteId) {
+      await wizard.saveStep({
+        addon_jornada: wizard.data.addon_jornada,
+        addon_ceu_estelar: wizard.data.addon_ceu_estelar,
+        addon_momento_final: wizard.data.addon_momento_final,
+        momento_final_pergunta: wizard.data.momento_final_pergunta || null,
+        momento_final_label_sim: wizard.data.momento_final_label_sim || null,
+        momento_final_label_nao: wizard.data.momento_final_label_nao || null,
+      })
+    }
+    wizard.goTo(6)
+  }
+
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <>
@@ -263,7 +280,7 @@ export default function CriarPage() {
             <StepExpansoes
               data={wizard.data}
               update={wizard.update}
-              onNext={() => wizard.goTo(6)}
+              onNext={handleStep5ExpansoesNext}
               onBack={wizard.back}
               onSaveDraft={handleForceSave}
               saving={wizard.saving}

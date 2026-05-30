@@ -21,6 +21,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ctx, setCtx] = useState<PresenteContext | null>(null)
+  const [presenteId, setPresenteId] = useState<string | null>(null)
 
   const universoKey = (teaser?.config_universo?.universo_principal ?? 'viagem') as keyof typeof UNIVERSOS
   const config = UNIVERSOS[universoKey] ?? UNIVERSOS['viagem']
@@ -40,6 +41,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
         return
       }
       const { ctx: parsed } = normalizePresente(json)
+      setPresenteId((json?.presente?.id as string) ?? null)
       setCtx(parsed)
     } catch {
       setError('Erro ao acessar o presente. Tente novamente.')
@@ -48,13 +50,27 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
     }
   }
 
+  // Registra a resposta da proposta (Momento Final). link_hash prova posse do link.
+  async function responderProposta(resposta: 'sim' | 'nao') {
+    if (!presenteId) return
+    try {
+      await fetch(`/api/proposta/${presenteId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resposta, link_hash: linkHash }),
+      })
+    } catch {
+      /* feedback é otimista na TelaFim; falha de rede não bloqueia a experiência */
+    }
+  }
+
   if (ctx) {
     return (
       <TemplateRouter
         ctx={ctx}
         callbacks={{
-          onAceitar: async () => {},
-          onRecusar: async () => {},
+          onAceitar: () => responderProposta('sim'),
+          onRecusar: () => responderProposta('nao'),
           onResponderPergunta: async () => {},
         }}
       />

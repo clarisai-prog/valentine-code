@@ -20,6 +20,7 @@ function makeUnlockPayload(overrides: Record<string, unknown> = {}) {
       marco_zero_data: '2020-02-14',
       signo_destinatario: 'leão',
       mapa_estrelas_url: 'https://x/star.png',
+      addon_momento_final: true,
       created_at: '2026-01-01T00:00:00Z',
     },
     fotos: [{ url_storage: 'https://x/1.jpg' }, { url_storage: 'https://x/2.jpg' }],
@@ -68,6 +69,22 @@ describe('normalizePresente — correção dos bugs de chave', () => {
     expect(ctx.historia.comoConheceram).toBe('numa LAN house')
     expect(ctx.historia.cidade).toBe('Recife')
   })
+
+  it('história cai no fallback das colunas flat quando o jsonb está vazio (wizard grava flat)', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        presente: {
+          ...makeUnlockPayload().presente,
+          textos_abertos: {},
+          metadados_casal: {},
+          como_conheceram: 'no parquinho',
+          cidade_encontro: 'Olinda',
+        },
+      }),
+    )
+    expect(ctx.historia.comoConheceram).toBe('no parquinho')
+    expect(ctx.historia.cidade).toBe('Olinda')
+  })
 })
 
 describe('normalizePresente — campos básicos e shape', () => {
@@ -80,10 +97,45 @@ describe('normalizePresente — campos básicos e shape', () => {
     expect(ctx.cartaFinal.texto).toBe('pra sempre')
   })
 
-  it('proposta ativa quando existe linha; usa pergunta como texto', () => {
+  it('proposta ativa quando existe linha + add-on Momento Final; usa pergunta como texto', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(ctx.extras.proposta.ativo).toBe(true)
     expect(ctx.extras.proposta.texto).toBe('Casa comigo?')
+  })
+
+  it('proposta INATIVA quando o Momento Final (add-on) não foi comprado', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        presente: { ...makeUnlockPayload().presente, addon_momento_final: false },
+      }),
+    )
+    expect(ctx.extras.proposta.ativo).toBe(false)
+  })
+
+  it('proposta cai no fallback de momento_final_pergunta quando não há linha em propostas', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        proposta: null,
+        presente: {
+          ...makeUnlockPayload().presente,
+          addon_momento_final: true,
+          momento_final_pergunta: 'Quer casar comigo?',
+        },
+      }),
+    )
+    expect(ctx.extras.proposta.ativo).toBe(true)
+    expect(ctx.extras.proposta.texto).toBe('Quer casar comigo?')
+  })
+
+  it('proposta surfaça a resposta do destinatário', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        presente: { ...makeUnlockPayload().presente, addon_momento_final: true },
+        proposta: { pergunta: 'Casa comigo?', resposta: 'sim' },
+      }),
+    )
+    expect(ctx.extras.proposta.jaRespondeu).toBe(true)
+    expect(ctx.extras.proposta.resposta).toBe('sim')
   })
 
   it('extras inativos por design permanecem ativo:false (runtime preservado)', () => {
