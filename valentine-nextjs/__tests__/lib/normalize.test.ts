@@ -147,6 +147,34 @@ describe('normalizePresente — campos básicos e shape', () => {
     expect(ctx.flipCards).toEqual([])
   })
 
+  it('céu estelar ATIVO + parseia URLs quando add-on comprado', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        presente: {
+          ...makeUnlockPayload().presente,
+          addon_ceu_estelar: true,
+          mapa_estrelas_url: JSON.stringify({ stars: 'https://x/stars.png', moon: 'https://x/moon.png' }),
+        },
+      }),
+    )
+    expect(ctx.extras.mapaEstrelas.ativo).toBe(true)
+    expect(ctx.extras.mapaEstrelas.starUrl).toBe('https://x/stars.png')
+    expect(ctx.extras.mapaEstrelas.moonUrl).toBe('https://x/moon.png')
+  })
+
+  it('céu estelar INATIVO quando add-on não comprado (mesmo com imagem gerada)', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        presente: {
+          ...makeUnlockPayload().presente,
+          addon_ceu_estelar: false,
+          mapa_estrelas_url: JSON.stringify({ stars: 'https://x/stars.png', moon: '' }),
+        },
+      }),
+    )
+    expect(ctx.extras.mapaEstrelas.ativo).toBe(false)
+  })
+
   it('é serializável (sem funções/undefined no topo) — segurança RSC', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(() => JSON.parse(JSON.stringify(ctx))).not.toThrow()

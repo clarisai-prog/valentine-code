@@ -36,6 +36,7 @@ const PRESENTE_COLUMNS = `
   momento_final_pergunta,
   momento_final_label_sim,
   momento_final_label_nao,
+  addon_ceu_estelar,
   carta_texto,
   carta_abertura_texto,
   carta_abertura_assinatura,

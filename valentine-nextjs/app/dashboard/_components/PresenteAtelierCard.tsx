@@ -105,6 +105,29 @@ function getRemaining(targetDate: string) {
 export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   const [showShare, setShowShare] = useState(false)
   const [showPersonalizar, setShowPersonalizar] = useState(false)
+  const [ceuLoading, setCeuLoading] = useState(false)
+  const [ceuStar, setCeuStar] = useState<string | null>(null)
+  const [ceuMoon, setCeuMoon] = useState<string | null>(null)
+  const [ceuError, setCeuError] = useState<string | null>(null)
+
+  // Gera (ou recupera do cache) o mapa do céu — salva no banco; a experiência lê de lá.
+  async function gerarCeu() {
+    setCeuLoading(true)
+    setCeuError(null)
+    try {
+      const res = await apiFetch<{ starUrl: string | null; moonUrl: string | null }>(
+        `/api/mapa-estrelas?presente_id=${data.id}`,
+        { timeoutMs: 35000 },
+      )
+      setCeuStar(res.starUrl ?? null)
+      setCeuMoon(res.moonUrl ?? null)
+      if (!res.starUrl) setCeuError('Não foi possível gerar o céu agora. Tente de novo.')
+    } catch (err) {
+      setCeuError(err instanceof ApiClientError ? err.message : 'Erro ao gerar o céu.')
+    } finally {
+      setCeuLoading(false)
+    }
+  }
   const [showPagamento, setShowPagamento] = useState(false)
   const [showCodigo, setShowCodigo] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -380,6 +403,41 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
             </button>
           </div>
         </div>
+
+        {/* ── Céu Estelar (add-on) ─────────────────────────────── */}
+        {data.addonCeuEstelar && (
+          <div className="px-5 py-4 border-t" style={{ borderColor: 'var(--wiz-border)' }}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--wiz-muted)' }}>
+                Céu Estelar
+              </p>
+              <button
+                onClick={gerarCeu}
+                disabled={ceuLoading}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                style={{ backgroundColor: temaColor }}
+              >
+                <Sparkles size={12} />
+                {ceuLoading ? 'Gerando…' : ceuStar ? 'Atualizar meu céu' : 'Gerar meu céu'}
+              </button>
+            </div>
+            {ceuError && <p className="text-xs mb-2" style={{ color: '#C94A4A' }}>{ceuError}</p>}
+            {ceuStar ? (
+              <div className="flex gap-3 items-start">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={ceuStar} alt="Mapa das estrelas" className="flex-1 rounded-xl" style={{ maxWidth: 220 }} />
+                {ceuMoon && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={ceuMoon} alt="Fase da lua" className="w-20 rounded-lg" />
+                )}
+              </div>
+            ) : (
+              <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
+                Gere o mapa do céu da noite em que tudo começou — ele aparece dentro do presente.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* ── Timeline horizontal ─────────────────────────────── */}
         <div

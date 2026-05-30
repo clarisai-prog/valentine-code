@@ -1,0 +1,69 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import type { PresenteContext } from '../../../../../lib/presente/context'
+
+interface Props {
+  ctx: PresenteContext
+}
+
+function fmtData(iso: string | null): string | null {
+  if (!iso) return null
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/**
+ * Céu Estelar (add-on). Renderiza o mapa das estrelas + fase da lua da data em
+ * que tudo começou. Auto-gated: só aparece quando `addon_ceu_estelar` está ativo
+ * e a imagem já foi gerada (ver normalize → extras.mapaEstrelas).
+ */
+export default function TelaCeuEstelar({ ctx }: Props) {
+  const { ativo, data, starUrl, moonUrl } = ctx.extras.mapaEstrelas
+  if (!ativo || !starUrl) return null
+
+  const dataFmt = fmtData(data)
+
+  return (
+    <section
+      className="min-h-screen flex flex-col items-center justify-center px-6 py-20 text-center"
+      style={{ backgroundColor: '#0d0d0f' }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.9 }}
+        className="max-w-md w-full space-y-6"
+      >
+        <h2
+          className="text-3xl font-bold leading-tight"
+          style={{ color: '#ffffff', fontFamily: 'Dancing Script, cursive' }}
+        >
+          O céu da noite em que tudo começou
+        </h2>
+        {dataFmt && (
+          <p className="text-sm" style={{ color: '#ffffff90' }}>{dataFmt}</p>
+        )}
+
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={starUrl}
+          alt="Mapa das estrelas da noite em que vocês se conheceram"
+          className="w-full rounded-2xl"
+          style={{ boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}
+        />
+
+        {moonUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={moonUrl} alt="Fase da lua" className="w-40 mx-auto" />
+        )}
+
+        <p className="text-xs" style={{ color: '#ffffff60' }}>
+          As estrelas exatamente como estavam — do lugar onde a história de vocês começou.
+        </p>
+      </motion.div>
+    </section>
+  )
+}

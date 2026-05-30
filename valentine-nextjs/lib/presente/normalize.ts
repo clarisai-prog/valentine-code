@@ -33,6 +33,20 @@ function pickJsonString(obj: unknown, key: string): string {
   return ''
 }
 
+/** Parse do mapa_estrelas_url: JSON { stars, moon } ou URL direta (legado). */
+function parseMapaUrls(raw: string | null): { stars: string | null; moon: string | null } {
+  if (!raw) return { stars: null, moon: null }
+  try {
+    const p = JSON.parse(raw) as { stars?: unknown; moon?: unknown }
+    if (p && typeof p === 'object') {
+      return { stars: p.stars ? asString(p.stars) : null, moon: p.moon ? asString(p.moon) : null }
+    }
+  } catch {
+    if (raw.startsWith('http')) return { stars: raw, moon: null }
+  }
+  return { stars: null, moon: null }
+}
+
 /** Achata o `config` jsonb da playlist (discriminated union) numa lista uniforme. */
 function flattenPlaylist(
   config: Record<string, unknown> | null,
@@ -247,12 +261,22 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     status: signoDestinatario ? 'descartado' : 'ausente',
     observacao: 'inativo por design: mapper força ativo:false apesar do dado existir',
   })
-  track('extras.mapaEstrelas', 'presentes.mapa_estrelas_url', {
-    existeNoBanco: !!mapaUrl,
-    chegouAoUnlock: !!mapaUrl,
-    chegouAoCtx: false,
-    status: mapaUrl ? 'descartado' : 'ausente',
-    observacao: 'backend pronto, front ausente: nenhuma tela faz fetch',
+
+  // ── Céu Estelar (gate: addon_ceu_estelar) ────────────────────────────────
+  // mapa_estrelas_url cacheia { stars, moon } (JSON) ou URL direta (legado).
+  // Gerado sob demanda pelo dashboard via /api/mapa-estrelas (salva no banco).
+  const addonCeuEstelar = presente.addon_ceu_estelar === true
+  const { stars: ceuStarUrl, moon: ceuMoonUrl } = parseMapaUrls(mapaUrl)
+  track('extras.mapaEstrelas', 'presentes.mapa_estrelas_url (gate: addon_ceu_estelar)', {
+    existeNoBanco: !!ceuStarUrl,
+    chegouAoUnlock: !!ceuStarUrl,
+    chegouAoCtx: addonCeuEstelar && !!ceuStarUrl,
+    status: !ceuStarUrl ? 'ausente' : addonCeuEstelar ? 'ok' : 'descartado',
+    observacao: addonCeuEstelar
+      ? 'gate: Céu Estelar (add-on) ativo'
+      : ceuStarUrl
+        ? 'gerado, mas add-on Céu Estelar não comprado → inativo'
+        : 'ainda não gerado (dashboard dispara /api/mapa-estrelas)',
   })
 
   // ── Proposta / Momento Final (gate: addon_momento_final) ──────────────────
@@ -300,7 +324,12 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     conquistas,
     extras: {
       destino: { ativo: false, signoCriador: null, signoDestinatario: null },
-      mapaEstrelas: { ativo: false, data: null },
+      mapaEstrelas: {
+        ativo: addonCeuEstelar && !!ceuStarUrl,
+        data: marcoZero || null,
+        starUrl: ceuStarUrl,
+        moonUrl: ceuMoonUrl,
+      },
       jogo: { ativo: false },
       proposta: {
         ativo: addonMomentoFinal && !!perguntaFinal,

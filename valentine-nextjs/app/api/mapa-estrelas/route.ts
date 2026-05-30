@@ -93,12 +93,17 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
 
   const { data: presente, error } = await db
     .from('presentes')
-    .select('id, mapa_estrelas_url, marco_zero_data, metadados_casal, signo_destinatario')
+    .select('id, mapa_estrelas_url, marco_zero_data, metadados_casal, cidade_encontro, signo_destinatario, addon_ceu_estelar')
     .eq('id', presenteId)
     .single()
 
   if (error || !presente) {
     return NextResponse.json({ error: 'Presente não encontrado' }, { status: 404 })
+  }
+
+  // Gate: só gera pra quem comprou o add-on (protege a quota paga da AstronomyAPI).
+  if (!presente.addon_ceu_estelar) {
+    return NextResponse.json({ error: 'Céu Estelar não está ativo neste presente' }, { status: 403 })
   }
 
   const date = presente.marco_zero_data
@@ -122,7 +127,8 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
 
   const auth = Buffer.from(`${appId}:${appSecret}`).toString('base64')
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
-  const cidade = meta.cidade_encontro
+  // Cidade: o wizard grava na coluna flat; metadados_casal é fallback. Lê dos dois.
+  const cidade = meta.cidade_encontro || presente.cidade_encontro || ''
 
   // Geocodifica cidade — fallback para São Paulo se não informada
   let latitude = -23.5505

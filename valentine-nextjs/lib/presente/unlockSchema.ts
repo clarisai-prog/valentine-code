@@ -45,6 +45,8 @@ export const presenteUnlockSchema = z.object({
   momento_final_pergunta: z.string().nullable().optional(),
   momento_final_label_sim: z.string().nullable().optional(),
   momento_final_label_nao: z.string().nullable().optional(),
+  // Céu Estelar (add-on pago = gate do mapa das estrelas).
+  addon_ceu_estelar: z.boolean().nullable().optional(),
 })
 
 // fotos — colunas reais: url_storage (não "url")

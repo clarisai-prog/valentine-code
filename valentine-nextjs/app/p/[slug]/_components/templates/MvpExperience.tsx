@@ -5,6 +5,7 @@ import TelaAbertura from './TelaAbertura'
 import TelaCarta from './TelaCarta'
 import TelaGaleria from './TelaGaleria'
 import TelaContador from './TelaContador'
+import TelaCeuEstelar from './TelaCeuEstelar'
 import TelaFim from './TelaFim'
 
 interface Props {
@@ -19,6 +20,7 @@ export default function MvpExperience({ ctx, callbacks }: Props) {
       <TelaCarta ctx={ctx} />
       <TelaGaleria ctx={ctx} />
       <TelaContador ctx={ctx} />
+      <TelaCeuEstelar ctx={ctx} />
       <TelaFim ctx={ctx} callbacks={callbacks} />
     </div>
   )
