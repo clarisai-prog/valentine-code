@@ -19,7 +19,7 @@ export interface PresenteContext {
   linhaTempo: { titulo: string; data: string; icone: string | null }[]
   conquistas: { titulo: string; descricao: string; icone: string | null }[]
   extras: {
-    destino:      { ativo: boolean; signoCriador: string | null; signoDestinatario: string | null }
+    destino:      { ativo: boolean; signoCriador: string | null; signoDestinatario: string | null; score?: number; leitura?: string | null }
     mapaEstrelas: { ativo: boolean; data: string | null; starUrl?: string | null; moonUrl?: string | null }
     jogo:         { ativo: boolean }
     proposta:     { ativo: boolean; texto: string | null; tipo: 'sim_nao' | 'pergunta_personalizada'; jaRespondeu: boolean; resposta: string | null }

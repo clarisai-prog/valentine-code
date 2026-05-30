@@ -91,6 +91,15 @@ export default function CriarPage() {
       addon_momento_final: wizard.data.addon_momento_final,
     })
     if (!ok) return
+
+    // Auto-gera o Modo Destino (medidor de compatibilidade) em background — aqui
+    // o plano já está salvo. O endpoint self-gates (plano 2+, módulo, 2 signos).
+    void fetch('/api/gerar-destino', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ presenteId: wizard.presenteId }),
+    }).catch(() => {})
+
     router.push(`/checkout?presenteId=${wizard.presenteId}`)
   }
 

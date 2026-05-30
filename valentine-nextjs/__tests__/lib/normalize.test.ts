@@ -182,12 +182,32 @@ describe('normalizePresente — campos básicos e shape', () => {
 })
 
 describe('normalizePresente — report de inspeção', () => {
-  it('marca destino/mapaEstrelas como descartado quando dado existe', () => {
+  it('marca mapaEstrelas como descartado quando há imagem mas sem add-on', () => {
     const { report } = normalizePresente(makeUnlockPayload())
-    const destino = report.entregaveis.find((j) => j.campo === 'extras.destino')
     const mapa = report.entregaveis.find((j) => j.campo === 'extras.mapaEstrelas')
-    expect(destino?.status).toBe('descartado')
     expect(mapa?.status).toBe('descartado')
+  })
+
+  it('destino: ausente sem resultado; ativo só com plano 2+ + módulo + 2 signos + resultado', () => {
+    const r1 = normalizePresente(makeUnlockPayload())
+    expect(r1.report.entregaveis.find((j) => j.campo === 'extras.destino')?.status).toBe('ausente')
+    expect(r1.ctx.extras.destino.ativo).toBe(false)
+
+    const r2 = normalizePresente(
+      makeUnlockPayload({
+        presente: {
+          ...makeUnlockPayload().presente,
+          plano_tipo: 2,
+          signo_criador: 'Sagitário',
+          signo_destinatario: 'Áries',
+          modulos_ativos: { modo_destino: true },
+          destino_resultado: { score: 92, leitura: 'Vocês combinam demais.' },
+        },
+      }),
+    )
+    expect(r2.ctx.extras.destino.ativo).toBe(true)
+    expect(r2.ctx.extras.destino.score).toBe(92)
+    expect(r2.ctx.extras.destino.leitura).toBe('Vocês combinam demais.')
   })
 
   it('statusGeral = parcial quando há descartados', () => {

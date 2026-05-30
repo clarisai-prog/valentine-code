@@ -47,6 +47,10 @@ export const presenteUnlockSchema = z.object({
   momento_final_label_nao: z.string().nullable().optional(),
   // Céu Estelar (add-on pago = gate do mapa das estrelas).
   addon_ceu_estelar: z.boolean().nullable().optional(),
+  // Modo Destino (medidor de compatibilidade). signo_destinatario/plano_tipo já acima.
+  signo_criador: z.string().nullable().optional(),
+  modulos_ativos: jsonRecord.optional(),
+  destino_resultado: jsonRecord.optional(),
 })
 
 // fotos — colunas reais: url_storage (não "url")

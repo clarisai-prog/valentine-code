@@ -250,16 +250,28 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   })
 
   // ── Extras inativos por design (report marca 'descartado') ────────────────
-  const signoDestinatario = presente.signo_destinatario
-    ? asString(presente.signo_destinatario)
-    : null
+  // ── Modo Destino (gate: plano 2+ E modulos_ativos.modo_destino E 2 signos) ──
+  // Resultado (score + leitura) é materializado em destino_resultado pelo
+  // /api/gerar-destino; o normalize só expõe (gated), não recalcula.
+  const signoCriador = presente.signo_criador ? asString(presente.signo_criador) : null
+  const signoDestinatario = presente.signo_destinatario ? asString(presente.signo_destinatario) : null
+  const planoTipo = Number(presente.plano_tipo ?? 1)
+  const modoDestinoLigado =
+    (presente.modulos_ativos as Record<string, unknown> | null)?.modo_destino !== false
+  const destinoResult = (presente.destino_resultado ?? null) as { score?: number; leitura?: string } | null
+  const destinoAtivo =
+    planoTipo >= 2 && modoDestinoLigado && !!signoCriador && !!signoDestinatario && !!destinoResult
   const mapaUrl = presente.mapa_estrelas_url ? asString(presente.mapa_estrelas_url) : null
-  track('extras.destino', 'presentes.signo_destinatario', {
-    existeNoBanco: !!signoDestinatario,
-    chegouAoUnlock: !!signoDestinatario,
-    chegouAoCtx: false,
-    status: signoDestinatario ? 'descartado' : 'ausente',
-    observacao: 'inativo por design: mapper força ativo:false apesar do dado existir',
+  track('extras.destino', 'destino_resultado (gate: plano 2+ + modo_destino + 2 signos)', {
+    existeNoBanco: !!destinoResult,
+    chegouAoUnlock: !!destinoResult,
+    chegouAoCtx: destinoAtivo,
+    status: !destinoResult ? 'ausente' : destinoAtivo ? 'ok' : 'descartado',
+    observacao: destinoAtivo
+      ? 'gate ok (plano 2+, módulo, 2 signos)'
+      : destinoResult
+        ? 'gerado, mas gate fecha (plano/módulo)'
+        : 'ainda não gerado (/api/gerar-destino)',
   })
 
   // ── Céu Estelar (gate: addon_ceu_estelar) ────────────────────────────────
@@ -323,7 +335,13 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     linhaTempo,
     conquistas,
     extras: {
-      destino: { ativo: false, signoCriador: null, signoDestinatario: null },
+      destino: {
+        ativo: destinoAtivo,
+        signoCriador,
+        signoDestinatario,
+        score: destinoResult?.score,
+        leitura: destinoResult?.leitura ?? null,
+      },
       mapaEstrelas: {
         ativo: addonCeuEstelar && !!ceuStarUrl,
         data: marcoZero || null,
