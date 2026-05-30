@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import AdminProjectActions from '@/components/admin/AdminProjectActions'
 import { AdminBadge } from '@/components/admin/ui/AdminBadge'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
-import { ArrowLeft, ExternalLink, Calendar, User, Layers, Heart, HelpCircle } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Calendar, User, Layers, Heart, HelpCircle, Microscope } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -132,6 +132,15 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
                 Ver presente
               </AdminButton>
             )}
+            <AdminButton
+              href={`/admin/projetos/${presente.id}/inspecionar`}
+              variant="ghost"
+              size="sm"
+              className="inline-flex"
+            >
+              <Microscope size={12} className="mr-1" />
+              Inspecionar dados
+            </AdminButton>
           </p>
         </div>
         <AdminProjectActions
