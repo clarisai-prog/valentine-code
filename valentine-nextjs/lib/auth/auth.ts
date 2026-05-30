@@ -35,3 +35,14 @@ export async function requireAdmin(): Promise<User> {
   }
   return user
 }
+
+// Versão booleana (não lança) para fluxos "dono OU admin", onde a falta de
+// admin não é necessariamente um erro. Usa service_role como o requireAdmin.
+export async function isAdmin(userId: string): Promise<boolean> {
+  const { data: profile } = await supabaseAdmin()
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .single()
+  return profile?.role === 'admin'
+}

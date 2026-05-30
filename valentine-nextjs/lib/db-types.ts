@@ -222,6 +222,7 @@ export type Database = {
           momento_final_label_sim: string | null
           momento_final_label_nao: string | null
           status_pagamento: string
+          preview_aprovado_em: string | null
         }
         Insert: {
           id?: string
@@ -278,6 +279,7 @@ export type Database = {
           momento_final_label_sim?: string | null
           momento_final_label_nao?: string | null
           status_pagamento?: string
+          preview_aprovado_em?: string | null
         }
         Update: {
           nome_criador?: string
@@ -332,6 +334,7 @@ export type Database = {
           momento_final_label_sim?: string | null
           momento_final_label_nao?: string | null
           status_pagamento?: string
+          preview_aprovado_em?: string | null
         }
         Relationships: []
       }

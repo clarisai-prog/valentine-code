@@ -12,7 +12,7 @@ import PagamentoDrawer from './PagamentoDrawer'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
-  Timer, CreditCard, History,
+  Timer, CreditCard, History, ClipboardCheck,
 } from 'lucide-react'
 
 interface PresenteCardData {
@@ -315,6 +315,14 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
             >
               <Eye size={13} />
               Visualizar
+            </a>
+            <a
+              href={`/dashboard/revisar/${data.id}`}
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+              style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
+            >
+              <ClipboardCheck size={13} />
+              Revisar
             </a>
             <button
               onClick={handleCopyLink}
