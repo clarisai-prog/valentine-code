@@ -69,6 +69,15 @@ export default function CriarPage() {
     }, id)
 
     if (!ok) return
+
+    // Auto-gera o rascunho da linha do tempo (IA Ollama) em background, sem
+    // bloquear o fluxo. Idempotente no server (gera só se ainda não existe).
+    void fetch('/api/gerar-linha-do-tempo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ presenteId: id }),
+    }).catch(() => {})
+
     wizard.next() // vai para step 3 (Universo)
   }
 

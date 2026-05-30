@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
@@ -8,6 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
+import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +16,18 @@ const log = logger.child({ route: 'gerar-linha-do-tempo' })
 const BodySchema = z.object({
   presenteId: z.string().uuid(),
 })
+
+// 4 = piso estético do template · 12 = teto atual (≈ controle p/ futuros tiers pagos)
+const MIN_MARCOS = 4
+const MAX_MARCOS = 12
+
+/** Extrai o array JSON de uma resposta de LLM (que pode vir com fences/prosa). */
+function extractJsonArray(text: string): string {
+  const start = text.indexOf('[')
+  const end = text.lastIndexOf(']')
+  if (start === -1 || end === -1 || end <= start) return text
+  return text.slice(start, end + 1)
+}
 
 export const POST = withApi('gerar-linha-do-tempo', async (req: NextRequest) => {
   const user = await requireUser()
@@ -26,8 +38,18 @@ export const POST = withApi('gerar-linha-do-tempo', async (req: NextRequest) => 
   if (!presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
 
-  const textos = presente.textos_abertos as Record<string, unknown>
-  const comoConheceram = String(textos?.como_conheceram ?? '')
+  // Não sobrescreve: o rascunho é gerado UMA vez; edições do criador prevalecem.
+  const { count } = await supabaseAdmin()
+    .from('linha_tempo')
+    .select('id', { count: 'exact', head: true })
+    .eq('presente_id', presenteId)
+  if ((count ?? 0) > 0) {
+    return jsonOk({ gerado: false, reason: 'ja_existe' })
+  }
+
+  // Insumo: o wizard grava como_conheceram na coluna flat; jsonb é fallback.
+  const textos = (presente.textos_abertos as Record<string, unknown>) ?? {}
+  const comoConheceram = String(textos?.como_conheceram ?? presente.como_conheceram ?? '')
   const momentoMarcante = String(textos?.momento_marcante ?? '')
 
   if (!comoConheceram) {
@@ -35,12 +57,13 @@ export const POST = withApi('gerar-linha-do-tempo', async (req: NextRequest) => 
     return jsonOk({ gerado: false })
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY não configurado')
+  const apiKey = process.env.OLLAMA_API_KEY
+  if (!apiKey) {
+    log.info('linha_do_tempo_skip', { presenteId, reason: 'no_ollama_key' })
+    return jsonOk({ gerado: false })
+  }
 
-  const client = new Anthropic({ apiKey })
-
-  const prompt = `Com base na história do casal abaixo, crie 4 marcos para uma linha do tempo.
+  const prompt = `Com base na história do casal abaixo, crie entre ${MIN_MARCOS} e ${MAX_MARCOS} marcos para uma linha do tempo do relacionamento.
 Nome do criador: ${presente.nome_criador}
 Nome do destinatário: ${presente.nome_destinatario}
 Data de início: ${presente.marco_zero_data ?? 'não informado'}
@@ -49,26 +72,27 @@ ${momentoMarcante ? `Momento marcante: ${momentoMarcante}` : ''}
 
 Retorne APENAS um JSON válido (sem markdown, sem explicações) com esta estrutura:
 [
-  { "data_marco": "Mês AAAA", "titulo_evento": "Texto curto (máx 60 chars)", "icone": "emoji único" },
-  ...
+  { "data_marco": "Mês AAAA", "titulo_evento": "Texto curto (máx 60 chars)", "icone": "emoji único" }
 ]
-Crie exatamente 4 marcos cronológicos plausíveis baseados no texto.`
+Crie entre ${MIN_MARCOS} e ${MAX_MARCOS} marcos cronológicos plausíveis baseados no texto, distribuídos do início até hoje. Sempre pelo menos ${MIN_MARCOS}.`
 
-  let marcos: Array<{ data_marco: string; titulo_evento: string; icone?: string }> = []
+  const model = process.env.OLLAMA_MODEL ?? 'gemma3:27b'
 
+  let marcos: Array<{ data_marco?: string; titulo_evento?: string; icone?: string }> = []
   try {
-    const msg = await client.messages.create({
-      model: 'claude-3-haiku-20240307',
-      max_tokens: 400,
-      messages: [{ role: 'user', content: prompt }],
+    const res = await fetch(env.OLLAMA_BASE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], stream: false }),
+      signal: AbortSignal.timeout(30_000),
     })
-
-    const text = msg.content
-      .filter((b) => b.type === 'text')
-      .map((b) => (b as { type: 'text'; text: string }).text)
-      .join('')
-
-    marcos = JSON.parse(text)
+    if (!res.ok) {
+      log.error('linha_do_tempo_ollama_err', { status: res.status })
+      return jsonOk({ gerado: false })
+    }
+    const data = await res.json()
+    const text = (data.message?.content as string | undefined) ?? ''
+    marcos = JSON.parse(extractJsonArray(text))
   } catch (err) {
     log.error('linha_do_tempo_parse_err', { err: (err as Error).message })
     return jsonOk({ gerado: false })
@@ -78,12 +102,7 @@ Crie exatamente 4 marcos cronológicos plausíveis baseados no texto.`
     return jsonOk({ gerado: false })
   }
 
-  await supabaseAdmin()
-    .from('linha_tempo')
-    .delete()
-    .eq('presente_id', presenteId)
-
-  const rows = marcos.slice(0, 6).map((m, i) => ({
+  const rows = marcos.slice(0, MAX_MARCOS).map((m, i) => ({
     presente_id: presenteId,
     data_marco: m.data_marco ?? '',
     titulo_evento: m.titulo_evento ?? '',
@@ -91,9 +110,9 @@ Crie exatamente 4 marcos cronológicos plausíveis baseados no texto.`
     ordem: i,
   }))
 
+  await supabaseAdmin().from('linha_tempo').delete().eq('presente_id', presenteId)
   await supabaseAdmin().from('linha_tempo').insert(rows)
 
-  log.info('linha_do_tempo_gerada', { presenteId, count: rows.length })
-
+  log.info('linha_do_tempo_gerada', { presenteId, count: rows.length, provider: 'ollama' })
   return jsonOk({ gerado: true, count: rows.length })
 })

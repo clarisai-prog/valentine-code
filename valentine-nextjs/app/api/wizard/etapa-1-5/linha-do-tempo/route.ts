@@ -16,7 +16,8 @@ const MarcoSchema = z.object({
 
 const Schema = z.object({
   presente_id: z.string().uuid(),
-  marcos: z.array(MarcoSchema).min(1).max(10),
+  // 4 = piso estético do template · 12 = teto atual (controle p/ futuros tiers)
+  marcos: z.array(MarcoSchema).min(4).max(12),
 })
 
 export const POST = withApi('wizard:linha-do-tempo', async (req: NextRequest) => {
