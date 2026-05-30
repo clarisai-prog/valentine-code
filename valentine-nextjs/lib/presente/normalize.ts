@@ -103,6 +103,66 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     (presente.config_universo as Record<string, unknown> | null)?.universo_principal ?? 'viagem',
   )
 
+  // ── Identidade / universo / cartas (consumidos pela tela; rastreados p/ matriz completa) ──
+  const nomeCriador = asString(presente.nome_criador)
+  track('criador.nome', 'presentes.nome_criador', {
+    existeNoBanco: !!nomeCriador,
+    chegouAoUnlock: !!nomeCriador,
+    chegouAoCtx: !!nomeCriador,
+    status: nomeCriador ? 'ok' : 'ausente',
+  })
+  const nomeDestinatario = asString(presente.nome_destinatario)
+  track('destinatario.nome', 'presentes.nome_destinatario', {
+    existeNoBanco: !!nomeDestinatario,
+    chegouAoUnlock: !!nomeDestinatario,
+    chegouAoCtx: !!nomeDestinatario,
+    status: nomeDestinatario ? 'ok' : 'ausente',
+  })
+  const universoRaw = asString(
+    (presente.config_universo as Record<string, unknown> | null)?.universo_principal ?? '',
+  )
+  track('universo.principal', 'config_universo.universo_principal (jsonb)', {
+    existeNoBanco: !!universoRaw,
+    chegouAoUnlock: presente.config_universo != null,
+    chegouAoCtx: true, // ctx sempre tem (default 'viagem' quando vazio)
+    status: universoRaw ? 'ok' : 'ausente',
+  })
+  const cartaTexto = asString(presente.carta_abertura_texto || presente.carta_texto)
+  track('carta.texto', 'presentes.carta_abertura_texto', {
+    existeNoBanco: !!cartaTexto,
+    chegouAoUnlock: !!cartaTexto,
+    chegouAoCtx: !!cartaTexto,
+    status: cartaTexto ? 'ok' : 'ausente',
+  })
+  const cartaAssinatura = asString(presente.carta_abertura_assinatura)
+  track('carta.assinatura', 'presentes.carta_abertura_assinatura', {
+    existeNoBanco: !!cartaAssinatura,
+    chegouAoUnlock: !!cartaAssinatura,
+    chegouAoCtx: !!cartaAssinatura,
+    status: cartaAssinatura ? 'ok' : 'ausente',
+  })
+  const cartaFinalTexto = asString(presente.carta_final_texto)
+  track('cartaFinal.texto', 'presentes.carta_final_texto', {
+    existeNoBanco: !!cartaFinalTexto,
+    chegouAoUnlock: !!cartaFinalTexto,
+    chegouAoCtx: !!cartaFinalTexto,
+    status: cartaFinalTexto ? 'ok' : 'ausente',
+  })
+  const cartaFinalAssinatura = asString(presente.carta_final_assinatura)
+  track('cartaFinal.assinatura', 'presentes.carta_final_assinatura', {
+    existeNoBanco: !!cartaFinalAssinatura,
+    chegouAoUnlock: !!cartaFinalAssinatura,
+    chegouAoCtx: !!cartaFinalAssinatura,
+    status: cartaFinalAssinatura ? 'ok' : 'ausente',
+  })
+  const marcoZero = asString(presente.marco_zero_data)
+  track('historia.marcaZero', 'presentes.marco_zero_data', {
+    existeNoBanco: !!marcoZero,
+    chegouAoUnlock: !!marcoZero,
+    chegouAoCtx: true, // ctx usa default (now) quando vazio
+    status: marcoZero ? 'ok' : 'ausente',
+  })
+
   // ── História: lê do jsonb (CORRIGIDO — era coluna flat) ───────────────────
   const comoConheceram =
     pickJsonString(presente.textos_abertos, 'como_conheceram') ||
@@ -193,6 +253,15 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     chegouAoCtx: false,
     status: mapaUrl ? 'descartado' : 'ausente',
     observacao: 'backend pronto, front ausente: nenhuma tela faz fetch',
+  })
+
+  // ── Proposta (tabela propostas; consumida pela tela quando ativa) ─────────
+  const propostaTexto = proposta?.pergunta ? asString(proposta.pergunta) : ''
+  track('extras.proposta.texto', 'propostas.pergunta', {
+    existeNoBanco: !!proposta,
+    chegouAoUnlock: !!proposta,
+    chegouAoCtx: !!propostaTexto,
+    status: !proposta ? 'ausente' : propostaTexto ? 'ok' : 'degradado',
   })
 
   // ── Monta o ctx (shape idêntico ao apiToContext de produção) ──────────────

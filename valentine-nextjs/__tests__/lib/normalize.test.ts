@@ -133,6 +133,33 @@ describe('normalizePresente — report de inspeção', () => {
     expect(ctx.criador.nome).toBe('') // fallback tolerante, não quebra
   })
 
+  it('matriz inclui cartas, nomes e universo (campos consumidos pela tela)', () => {
+    const { report } = normalizePresente(makeUnlockPayload())
+    const campos = report.entregaveis.map((j) => j.campo)
+    expect(campos).toContain('carta.texto')
+    expect(campos).toContain('cartaFinal.texto')
+    expect(campos).toContain('criador.nome')
+    expect(campos).toContain('destinatario.nome')
+    expect(campos).toContain('universo.principal')
+    expect(campos).toContain('historia.marcaZero')
+    expect(campos).toContain('extras.proposta.texto')
+
+    const carta = report.entregaveis.find((j) => j.campo === 'carta.texto')
+    expect(carta?.status).toBe('ok')
+    expect(carta?.consumidoPelaTela).toBe(true)
+  })
+
+  it('carta ausente entra em report.obrigatorios como ausente', () => {
+    const { report } = normalizePresente(
+      makeUnlockPayload({
+        presente: { ...makeUnlockPayload().presente, carta_abertura_texto: '', carta_texto: '' },
+      }),
+    )
+    const carta = report.obrigatorios.find((j) => j.campo === 'carta.texto')
+    expect(carta?.status).toBe('ausente')
+    expect(report.ausentes).toContain('carta.texto')
+  })
+
   it('campos ausentes entram em report.ausentes', () => {
     const { report } = normalizePresente(
       makeUnlockPayload({ linha_tempo: [], conquistas: [], playlist: null }),
