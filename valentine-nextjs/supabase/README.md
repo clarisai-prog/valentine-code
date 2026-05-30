@@ -1,6 +1,6 @@
 # Supabase — Índice do Projeto Espaço AmOri
 
-> Última atualização: 2026-05-28  
+> Última atualização: 2026-05-30  
 > Responsável: Claude (Agente Autônomo de Sincronização)  
 > Regra de ouro: **Toda mudança no banco = mudança neste README.** Nunca comitar schema sem refletir aqui.
 
@@ -26,7 +26,13 @@ supabase/
 │   ├── 014_atualiza_metodo_check.sql
 │   ├── 015_cupom_atomic.sql
 │   ├── 016_rename_gateway_raw.sql
-│   └── 021_webhook_atomic.sql
+│   ├── 021_webhook_atomic.sql
+│   ├── 022_pagamentos_enriquecido.sql
+│   ├── 023_webhook_enriquecido.sql
+│   ├── 024_preview_aprovacao.sql
+│   ├── 025_gate_preview_publicacao.sql
+│   ├── 026_backfill_proposta_momento_final.sql
+│   └── 027_backfill_signo.sql
 ├── AUDITORIA_BANCO_DE_DADOS_SUPABASE.md   # Auditoria humana legível
 ├── AUDITORIA_BANCO_RAW.json               # Dump estruturado (JSON)
 └── README.md                                # Este arquivo — índice vivo
@@ -56,6 +62,12 @@ supabase/
 | 015 | `015_cupom_atomic.sql` | Function `aplicar_cupom()` — validação atômica | Ao mudar regras de aplicação de cupom |
 | 016 | `016_rename_gateway_raw.sql` | Renomeia `pagbank_order` → `gateway_raw` | Não tocar — histórico |
 | 021 | `021_webhook_atomic.sql` | Constraint `uso_cupons_unique_cupom_usuario` + function `processar_webhook_mp()` | Ao mudar fluxo de webhook MP |
+| 022 | `022_pagamentos_enriquecido.sql` | 18 colunas de dados do Mercado Pago em `pagamentos_presentes` (`mp_payment_id`, `status_detail`, `net_received_amount`, `live_mode`, etc.) + 6 índices | Ao mudar dados de pagamento capturados |
+| 023 | `023_webhook_enriquecido.sql` | `CREATE OR REPLACE` de `processar_webhook_mp()` com param `p_mp_data jsonb` — grava os dados enriquecidos do MP | Ao mudar o que o webhook persiste |
+| 024 | `024_preview_aprovacao.sql` | Coluna `preview_aprovado_em` em `presentes` + backfill dos ativos (gate de aprovação do criador) | Ao mudar o fluxo de aprovação/preview |
+| 025 | `025_gate_preview_publicacao.sql` | `CREATE OR REPLACE` de `processar_webhook_mp()` com **gate**: só ativa (`status_ativo`) se `preview_aprovado_em` não-nulo | Ao mudar a regra de publicação |
+| 026 | `026_backfill_proposta_momento_final.sql` | Backfill da tabela `propostas` a partir de `momento_final_*` (presentes com add-on) | One-shot — não re-tocar |
+| 027 | `027_backfill_signo.sql` | Backfill de `signo_criador`/`signo_destinatario` a partir de `nasc_*` (função SQL temporária) | One-shot — não re-tocar |
 
 ### Auditoria
 
@@ -132,6 +144,8 @@ supabase/
 > **Formato:** `YYYY-MM-DD HH:MM` — Descrição breve — `Agente: Nome`  
 > Adicione novas entradas no **topo** desta lista (mais recente primeiro).
 
+- **2026-05-30** — Re-sincronização da doc com as migrations **022–027** (estavam à frente do README/auditoria). Estado de aplicação: `024`, `025`, `026` **aplicadas em produção** pela usuária via Dashboard SQL Editor; `027_backfill_signo.sql` commitada, **pendente de aplicação**; `022`/`023` presumidas aplicadas (pagamentos enriquecidos em uso, mas sem registro prévio no log). Conteúdo: `024` coluna `preview_aprovado_em`; `025` gate de publicação na RPC; `026` backfill proposta (Momento Final); `027` backfill signo. `lib/db-types.ts` atualizado à mão (regerar via `supabase gen types` quando possível). `AUDITORIA_BANCO_RAW.json` **não** regenerado (precisa de extração SQL do banco). — `Agente: Claude`
+- **2026-05-29/30** — Migrations `024_preview_aprovacao.sql`, `025_gate_preview_publicacao.sql`, `026_backfill_proposta_momento_final.sql`, `027_backfill_signo.sql`: etapa de Preview/Inspeção (aprovação + gate de dupla condição), conexão da Proposta/Momento Final e materialização do signo no banco. — `Agente: Claude`
 - **2026-05-28 ~06:00** — Migration `021_webhook_atomic.sql` **aplicada em produção** via `supabase db push`. Function `processar_webhook_mp()` e constraint `uso_cupons_unique_cupom_usuario` ativas no banco remoto. — `Agente: Claude`
 - **2026-05-28 ~05:30** — Migration `021_webhook_atomic.sql`: constraint `uso_cupons_unique_cupom_usuario` + function `processar_webhook_mp()` para atomicidade do webhook Mercado Pago. Rate limiting adicionado nas rotas checkout e webhook. Auditoria atualizada. — `Agente: Claude`
 - **2026-05-28 ~04:00** — Cleanup de schema v1: removidas migrations de DROP (017–020), integradas ao schema base (001–007). Auditoria sincronizada com schema final. — `Agente: Claude`

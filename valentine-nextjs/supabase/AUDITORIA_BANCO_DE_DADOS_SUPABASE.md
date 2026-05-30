@@ -1,6 +1,7 @@
 # Auditoria do Banco de Dados — Supabase (PostgreSQL)
 
-> Data: 2026-05-28
+> Data base do relatório: 2026-05-28 (até migration 021)
+> Atualização: 2026-05-30 — ver seção **"Delta — migrations 022–027"** logo abaixo do resumo.
 > Projeto: Espaco AmOri (Valentine Next.js)
 > Banco: PostgreSQL via Supabase
 > Schema principal: public
@@ -24,6 +25,28 @@
 **Notas:**
 - **Tabela `processed_notifications`** — sem RLS (aceitavel, uso interno apenas).
 - Cleanup de schema v1 aplicado em 2026-05-28: tabelas legadas, colunas obsoletas, bucket `media` e function `get_active_project_count` removidos do banco e das migracoes.
+
+---
+
+## Delta — migrations 022–027 (atualização 2026-05-30)
+
+> O corpo deste relatório reflete o estado de **2026-05-28** (até a migration 021). As mudanças abaixo ainda **não foram incorporadas inline** em todas as seções — este delta é o registro autoritativo até a próxima extração SQL completa. O `AUDITORIA_BANCO_RAW.json` também precisa ser **regenerado** do banco (não foi).
+
+**Schema (DDL):**
+- **022** — `pagamentos_presentes` ganha **18 colunas** do Mercado Pago: `mp_payment_id` (bigint), `status_detail`, `payment_method_id`, `payment_type_id`, `transaction_amount`, `net_received_amount`, `total_paid_amount`, `installments`, `installment_amount`, `date_approved`, `money_release_date`, `money_release_status` (check pending/released/blocked), `payer_email`, `payer_document`, `payer_name`, `qr_code`, `ticket_url`, `live_mode`. **+6 índices** (`mp_payment_id`, `status_detail`, `payment_method_id`, `live_mode`, `money_release_status`, `date_approved`).
+- **024** — `presentes` ganha **1 coluna**: `preview_aprovado_em` (timestamptz; null = não aprovado) — gate de aprovação do criador.
+
+**Functions:**
+- **023** — `processar_webhook_mp(...)` recriada com param `p_mp_data jsonb` (grava os dados enriquecidos da 022).
+- **025** — `processar_webhook_mp(...)` recriada com **gate de publicação**: só seta `status_ativo = true` se `preview_aprovado_em IS NOT NULL` (o pagamento marca `status_pagamento='pago'` sempre).
+
+**Dados (backfill, sem DDL):**
+- **026** — popula `propostas` a partir de `momento_final_*` (presentes com `addon_momento_final`).
+- **027** — popula `signo_criador`/`signo_destinatario` a partir de `nasc_*`. A gravação do signo passou a ser **server-side** no create/PATCH de presente.
+
+**Impacto nos contadores do resumo (re-extrair RAW.json p/ números exatos):** Colunas `+19` (18 em pagamentos + 1 em presentes); Índices `+6`; Functions: `processar_webhook_mp` revisada 2×.
+
+**Aplicação em produção:** `024`/`025`/`026` aplicadas (usuária, via Dashboard SQL Editor); `027` **pendente**; `022`/`023` presumidas aplicadas (pagamentos enriquecidos em uso).
 
 ---
 
@@ -117,7 +140,7 @@
 | Status | Ativo |
 | Recomendacao | Manter. Revisar RLS de destinatario e coluna `layout_galeria`. |
 
-**Colunas ativas (relevantes v2):** `id`, `usuario_id`, `nome_criador`, `nasc_criador`, `signo_criador`, `nome_destinatario`, `nasc_destinatario`, `signo_destinatario`, `marco_zero_data`, `data_especial`, `data_especial_tipo`, `data_especial_motivo`, `tipo_presente`, `titulo_presente`, `frase_especial`, `config_universo`, `metadados_casal`, `textos_abertos`, `carta_texto`, `carta_assinatura`, `carta_abertura_texto`, `carta_abertura_assinatura`, `carta_final_texto`, `carta_final_assinatura`, `modulos_ativos`, `flip_cards_gerados`, `mapa_estrelas_url`, `addon_jogo`, `addon_ceu_estelar`, `addon_momento_final`, `progresso_jogo`, `email_destinatario`, `primeiro_acesso_em`, `ultimo_aviso_aniversario_em`, `codigo_protecao`, `link_hash`, `plano_tipo`, `status_ativo`, `status_pagamento`, `expira_em`, `created_at`, `updated_at`, `schema_version`, `momento_tipo`, `momento_subtipo`, `momento_outro_texto`, `data_entrega`, `apelido_destinatario`, `cidade_encontro`, `como_conheceram`, `momento_final_pergunta`, `momento_final_label_sim`, `momento_final_label_nao`.
+**Colunas ativas (relevantes v2):** `id`, `usuario_id`, `nome_criador`, `nasc_criador`, `signo_criador`, `nome_destinatario`, `nasc_destinatario`, `signo_destinatario`, `marco_zero_data`, `data_especial`, `data_especial_tipo`, `data_especial_motivo`, `tipo_presente`, `titulo_presente`, `frase_especial`, `config_universo`, `metadados_casal`, `textos_abertos`, `carta_texto`, `carta_assinatura`, `carta_abertura_texto`, `carta_abertura_assinatura`, `carta_final_texto`, `carta_final_assinatura`, `modulos_ativos`, `flip_cards_gerados`, `mapa_estrelas_url`, `addon_jogo`, `addon_ceu_estelar`, `addon_momento_final`, `progresso_jogo`, `email_destinatario`, `primeiro_acesso_em`, `ultimo_aviso_aniversario_em`, `codigo_protecao`, `link_hash`, `plano_tipo`, `status_ativo`, `status_pagamento`, `expira_em`, `created_at`, `updated_at`, `schema_version`, `momento_tipo`, `momento_subtipo`, `momento_outro_texto`, `data_entrega`, `apelido_destinatario`, `cidade_encontro`, `como_conheceram`, `momento_final_pergunta`, `momento_final_label_sim`, `momento_final_label_nao`, `preview_aprovado_em` *(add. migration 024)*.
 
 **Colunas SUSPEITAS / OBSOLETAS em `presentes`:**
 - `layout_galeria` (text, NOT NULL DEFAULT 'cartoes') — **OBSOLETO**. Marcado como descontinuado no `db-types.ts`. **Recomendacao:** remover constraint e coluna.
