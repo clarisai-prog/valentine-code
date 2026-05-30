@@ -24,12 +24,17 @@ export const GET = withApi('presentes:resumo', async (_req: NextRequest, ctx) =>
 
   const planoTipo = (presente.plano_tipo ?? 1) as 1 | 2 | 3
 
-  const [fotosResult, playlistResult] = await Promise.all([
+  const [fotosResult, playlistResult, linhaResult, conquistasResult] = await Promise.all([
     db.from('fotos').select('*', { count: 'exact', head: true }).eq('presente_id', id),
     db.from('playlist_items').select('*', { count: 'exact', head: true }).eq('presente_id', id),
+    db.from('linha_tempo').select('data_marco, titulo_evento, icone, ordem').eq('presente_id', id).order('ordem'),
+    db.from('conquistas').select('titulo_conquista, icone_url, is_personalizada').eq('presente_id', id),
   ])
 
   return jsonOk({
+    // Eventos completos (não só contagem) — o editor do dashboard carrega daqui.
+    linha_tempo: linhaResult.data ?? [],
+    conquistas: conquistasResult.data ?? [],
     resumo: {
       id: presente.id,
       nome_criador: presente.nome_criador,

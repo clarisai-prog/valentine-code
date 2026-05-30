@@ -123,7 +123,7 @@ export default function PersonalizarDrawer({ presenteId, nomeDestinatario, onClo
   }
 
   function addMarco() {
-    if (marcos.length >= 10) return
+    if (marcos.length >= 12) return
     setMarcos((p) => [...p, { data_marco: '', titulo_evento: '', icone: '❤️' }])
   }
 
@@ -219,21 +219,26 @@ export default function PersonalizarDrawer({ presenteId, nomeDestinatario, onClo
               {tab === 'linha' && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Marcos ({marcos.length}/10)</span>
+                    <span className="text-xs font-medium" style={{ color: 'var(--wiz-muted)' }}>Marcos ({marcos.length}/12)</span>
                     <button
                       onClick={addMarco}
-                      disabled={marcos.length >= 10}
+                      disabled={marcos.length >= 12}
                       className="text-xs px-3 py-1.5 rounded-lg font-medium transition disabled:opacity-40"
                       style={{ background: 'var(--wiz-rose-light)', color: 'var(--wiz-rose-dark)' }}
                     >
                       + Adicionar
                     </button>
                   </div>
+                  <p className="text-[11px]" style={{ color: marcos.length > 0 && marcos.length < 4 ? 'var(--wiz-rose-dark)' : 'var(--wiz-muted)' }}>
+                    Mín. 4 marcos para a linha do tempo aparecer no presente (máx. 12).
+                  </p>
                   {marcos.map((m, i) => (
                     <div key={i} className="flex gap-2 items-start">
                       <div className="flex-1 space-y-2">
                         <input
-                          type="date"
+                          type="text"
+                          maxLength={50}
+                          placeholder="Ex: Janeiro 2020"
                           value={m.data_marco}
                           onChange={(e) => updateMarco(i, 'data_marco', e.target.value)}
                           className="w-full rounded-xl px-3 py-2 text-sm outline-none"

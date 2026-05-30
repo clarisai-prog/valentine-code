@@ -25,7 +25,7 @@ const PersonalizarSchema = z.object({
   carta_final_texto: z.string().max(5000).nullable().optional(),
   carta_final_assinatura: z.string().max(100).nullable().optional(),
   carta_assinatura: z.string().max(100).nullable().optional(),
-  linha_tempo: z.array(MarcoSchema).max(10).optional(),
+  linha_tempo: z.array(MarcoSchema).max(12).optional(),
   conquistas: z.array(ConquistaSchema).max(8).optional(),
 })
 
