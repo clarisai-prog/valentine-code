@@ -4,6 +4,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById, updatePresente } from '@/lib/repositories/presenteRepository'
 import { upsertPropostaSimNao } from '@/lib/presente/proposta'
+import { calcularSigno } from '@/lib/astrologia/calcularSigno'
 import { errors } from '@/lib/errors'
 import type { Json } from '@/lib/db-types'
 
@@ -64,7 +65,17 @@ export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) =
   const parsed = PatchSchema.parse(await req.json())
   // addon_jornada é o nome do campo no wizard (WizardData); a coluna DB é addon_jogo
   const { addon_jornada, ...rest } = parsed
-  const body = addon_jornada !== undefined ? { ...rest, addon_jogo: addon_jornada } : rest
+  const body = addon_jornada !== undefined ? { ...rest, addon_jogo: addon_jornada } : { ...rest }
+
+  // Materializa o signo a partir do aniversário (server-authoritative). O wizard
+  // só calculava pro chip e NUNCA salvava → signo_* ficava sempre null no banco.
+  if (parsed.nasc_criador !== undefined) {
+    body.signo_criador = parsed.nasc_criador ? (calcularSigno(parsed.nasc_criador)?.nome ?? null) : null
+  }
+  if (parsed.nasc_destinatario !== undefined) {
+    body.signo_destinatario = parsed.nasc_destinatario ? (calcularSigno(parsed.nasc_destinatario)?.nome ?? null) : null
+  }
+
   await updatePresente(id, body)
 
   // Materializa a proposta (Momento Final) na tabela `propostas` — que é o que a

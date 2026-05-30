@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { createPresente, getPresentesByUsuario } from '@/lib/repositories/presenteRepository'
 import { presenteCreateSchema } from '@/lib/validations'
+import { calcularSigno } from '@/lib/astrologia/calcularSigno'
 
 export const POST = withApi('presentes:create', async (req: NextRequest) => {
   const user = await requireUser()
@@ -16,8 +17,9 @@ export const POST = withApi('presentes:create', async (req: NextRequest) => {
     nome_destinatario: body.nome_destinatario,
     nasc_criador: body.nasc_criador ?? null,
     nasc_destinatario: body.nasc_destinatario ?? null,
-    signo_criador: body.signo_criador ?? null,
-    signo_destinatario: body.signo_destinatario ?? null,
+    // Signo materializado a partir do aniversário (server-authoritative).
+    signo_criador: body.nasc_criador ? (calcularSigno(body.nasc_criador)?.nome ?? null) : (body.signo_criador ?? null),
+    signo_destinatario: body.nasc_destinatario ? (calcularSigno(body.nasc_destinatario)?.nome ?? null) : (body.signo_destinatario ?? null),
     marco_zero_data: body.marco_zero_data ?? null,
     apelido_destinatario: body.apelido_destinatario ?? null,
     momento_tipo: body.momento_tipo ?? null,
