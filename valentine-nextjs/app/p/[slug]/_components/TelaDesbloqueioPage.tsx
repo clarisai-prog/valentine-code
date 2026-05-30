@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { PresenteContext } from '../../../../lib/presente/context'
+import { normalizePresente } from '@/lib/presente/normalize'
 import TemplateRouter from './templateRouter'
 import { UNIVERSOS } from '@/lib/universos/universos-dados'
 
@@ -38,7 +39,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
         setError(json.error?.message ?? 'Código incorreto ou link expirado.')
         return
       }
-      const parsed = apiToContext(json)
+      const { ctx: parsed } = normalizePresente(json)
       setCtx(parsed)
     } catch {
       setError('Erro ao acessar o presente. Tente novamente.')
@@ -132,77 +133,4 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
       </motion.div>
     </div>
   )
-}
-
-// Converte resposta da API /api/presente/unlock em PresenteContext
-function apiToContext(json: unknown): PresenteContext {
-  const data = json as Record<string, unknown>
-  const presente = data.presente as Record<string, unknown>
-  const fotos = (data.fotos as Array<Record<string, unknown>>) ?? []
-  const playlist = (data.playlist as Array<Record<string, unknown>>) ?? []
-  const linhaTempo = (data.linha_tempo as Array<Record<string, unknown>>) ?? []
-  const conquistas = (data.conquistas as Array<Record<string, unknown>>) ?? []
-  const proposta = data.proposta as Record<string, unknown> | null
-
-  return {
-    criador: { nome: String(presente.nome_criador ?? ''), nascDiaMes: null },
-    destinatario: { nome: String(presente.nome_destinatario ?? ''), apelido: null },
-    universo: {
-      principal: String((presente.config_universo as Record<string, unknown> | null)?.universo_principal ?? 'viagem'),
-      personalidades: [],
-      hobbies: [],
-    },
-    historia: {
-      marcaZero: String(presente.marco_zero_data ?? new Date().toISOString()),
-      dataEntrega: null,
-      comoConheceram: String(presente.como_conheceram ?? ''),
-      cidade: String(presente.cidade_encontro ?? ''),
-      momentoTipo: null,
-    },
-    carta: {
-      texto: String(presente.carta_abertura_texto ?? presente.carta_texto ?? ''),
-      assinatura: String(presente.carta_abertura_assinatura ?? presente.carta_assinatura ?? ''),
-    },
-    cartaFinal: {
-      texto: String(presente.carta_final_texto ?? ''),
-      assinatura: String(presente.carta_final_assinatura ?? presente.carta_assinatura ?? ''),
-    },
-    galeria: { fotos: fotos.map((f) => String(f.url_storage ?? '')).filter(Boolean) },
-    playlist: {
-      items: playlist.map((m) => ({
-        titulo: String(m.titulo ?? ''),
-        artista: String(m.artista ?? ''),
-        urlOriginal: '',
-      })),
-    },
-    flipCards: [],
-    linhaTempo: linhaTempo.map((m) => ({
-      titulo: String(m.titulo ?? ''),
-      data: String(m.data ?? ''),
-      icone: m.icone ? String(m.icone) : null,
-    })),
-    conquistas: conquistas.map((c) => ({
-      titulo: String(c.titulo ?? ''),
-      descricao: String(c.descricao ?? ''),
-      icone: c.icone ? String(c.icone) : null,
-    })),
-    extras: {
-      destino: { ativo: false, signoCriador: null, signoDestinatario: null },
-      mapaEstrelas: { ativo: false, data: null },
-      jogo: { ativo: false },
-      proposta: {
-        ativo: !!proposta,
-        texto: proposta?.texto ? String(proposta.texto) : null,
-        tipo: (proposta?.tipo as 'sim_nao' | 'pergunta_personalizada') ?? 'sim_nao',
-        jaRespondeu: false,
-        resposta: null,
-      },
-      momentoFinal: { ativo: false },
-    },
-    meta: {
-      versao: 'v2',
-      hash: String(presente.link_hash ?? ''),
-      criadoEm: String(presente.created_at ?? new Date().toISOString()),
-    },
-  }
 }
