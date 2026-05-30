@@ -1,0 +1,144 @@
+import { describe, it, expect } from 'vitest'
+import { normalizePresente } from '@/lib/presente/normalize'
+
+// Payload representativo do que /api/presente/unlock retorna (safePresente + arrays).
+// Usa os nomes de coluna REAIS do banco (db-types.ts / migration 006).
+function makeUnlockPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    presente: {
+      id: 'p1',
+      link_hash: 'hash123',
+      nome_criador: 'Ana',
+      nome_destinatario: 'Beto',
+      config_universo: { universo_principal: 'gamer' },
+      textos_abertos: { como_conheceram: 'numa LAN house' },
+      metadados_casal: { cidade_encontro: 'Recife' },
+      carta_abertura_texto: 'meu amor',
+      carta_abertura_assinatura: 'Ana',
+      carta_final_texto: 'pra sempre',
+      carta_final_assinatura: 'A.',
+      marco_zero_data: '2020-02-14',
+      signo_destinatario: 'leão',
+      mapa_estrelas_url: 'https://x/star.png',
+      created_at: '2026-01-01T00:00:00Z',
+    },
+    fotos: [{ url_storage: 'https://x/1.jpg' }, { url_storage: 'https://x/2.jpg' }],
+    playlist: { config: { tipo: 'manual', musicas_manuais: [{ titulo: 'Song', artista: 'Band' }] } },
+    linha_tempo: [{ titulo_evento: 'Primeiro beijo', data_marco: '2020-03-01', icone: '💋' }],
+    conquistas: [{ titulo_conquista: 'Mestres do role', icone_url: 'https://x/medal.png' }],
+    proposta: { pergunta: 'Casa comigo?', label_sim: 'Sim!', label_nao: 'Não', tipo: 'sim_nao' },
+    respostas_pergunta: null,
+    ...overrides,
+  }
+}
+
+describe('normalizePresente — correção dos bugs de chave', () => {
+  it('linha do tempo lê titulo_evento/data_marco (não titulo/data)', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.linhaTempo).toHaveLength(1)
+    expect(ctx.linhaTempo[0].titulo).toBe('Primeiro beijo')
+    expect(ctx.linhaTempo[0].data).toBe('2020-03-01')
+    expect(ctx.linhaTempo[0].icone).toBe('💋')
+  })
+
+  it('conquistas lê titulo_conquista/icone_url (não titulo/descricao)', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.conquistas[0].titulo).toBe('Mestres do role')
+    expect(ctx.conquistas[0].icone).toBe('https://x/medal.png')
+  })
+
+  it('playlist achata config jsonb (objeto único) em items', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.playlist.items).toHaveLength(1)
+    expect(ctx.playlist.items[0].titulo).toBe('Song')
+    expect(ctx.playlist.items[0].artista).toBe('Band')
+  })
+
+  it('playlist link_unico expõe url_original como item', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        playlist: { config: { tipo: 'link_unico', url_original: 'https://spotify/x' } },
+      }),
+    )
+    expect(ctx.playlist.items[0].urlOriginal).toBe('https://spotify/x')
+  })
+
+  it('história lê como_conheceram/cidade dos jsonb (não coluna flat)', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.historia.comoConheceram).toBe('numa LAN house')
+    expect(ctx.historia.cidade).toBe('Recife')
+  })
+})
+
+describe('normalizePresente — campos básicos e shape', () => {
+  it('mapeia nomes, universo e cartas corretamente', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.criador.nome).toBe('Ana')
+    expect(ctx.destinatario.nome).toBe('Beto')
+    expect(ctx.universo.principal).toBe('gamer')
+    expect(ctx.carta.texto).toBe('meu amor')
+    expect(ctx.cartaFinal.texto).toBe('pra sempre')
+  })
+
+  it('proposta ativa quando existe linha; usa pergunta como texto', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.extras.proposta.ativo).toBe(true)
+    expect(ctx.extras.proposta.texto).toBe('Casa comigo?')
+  })
+
+  it('extras inativos por design permanecem ativo:false (runtime preservado)', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.extras.destino.ativo).toBe(false)
+    expect(ctx.extras.mapaEstrelas.ativo).toBe(false)
+    expect(ctx.extras.jogo.ativo).toBe(false)
+    expect(ctx.extras.momentoFinal.ativo).toBe(false)
+    expect(ctx.flipCards).toEqual([])
+  })
+
+  it('é serializável (sem funções/undefined no topo) — segurança RSC', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(() => JSON.parse(JSON.stringify(ctx))).not.toThrow()
+  })
+})
+
+describe('normalizePresente — report de inspeção', () => {
+  it('marca destino/mapaEstrelas como descartado quando dado existe', () => {
+    const { report } = normalizePresente(makeUnlockPayload())
+    const destino = report.entregaveis.find((j) => j.campo === 'extras.destino')
+    const mapa = report.entregaveis.find((j) => j.campo === 'extras.mapaEstrelas')
+    expect(destino?.status).toBe('descartado')
+    expect(mapa?.status).toBe('descartado')
+  })
+
+  it('statusGeral = parcial quando há descartados', () => {
+    const { report } = normalizePresente(makeUnlockPayload())
+    expect(report.contratoOk).toBe(true)
+    expect(report.statusGeral).toBe('parcial')
+  })
+
+  it('linha/conquistas/playlist chegam ao ctx (chegouAoCtx = true)', () => {
+    const { report } = normalizePresente(makeUnlockPayload())
+    const lt = report.entregaveis.find((j) => j.campo === 'linhaTempo[].titulo')
+    const cq = report.entregaveis.find((j) => j.campo === 'conquistas[].titulo')
+    const pl = report.entregaveis.find((j) => j.campo === 'playlist.items')
+    expect(lt?.chegouAoCtx).toBe(true)
+    expect(cq?.chegouAoCtx).toBe(true)
+    expect(pl?.chegouAoCtx).toBe(true)
+  })
+
+  it('payload fora do contrato → statusGeral invalido, sem lançar', () => {
+    const { report, ctx } = normalizePresente({ foo: 'bar' })
+    expect(report.contratoOk).toBe(false)
+    expect(report.statusGeral).toBe('invalido')
+    expect(ctx.criador.nome).toBe('') // fallback tolerante, não quebra
+  })
+
+  it('campos ausentes entram em report.ausentes', () => {
+    const { report } = normalizePresente(
+      makeUnlockPayload({ linha_tempo: [], conquistas: [], playlist: null }),
+    )
+    expect(report.ausentes).toContain('linhaTempo[].titulo')
+    expect(report.ausentes).toContain('conquistas[].titulo')
+    expect(report.ausentes).toContain('playlist.items')
+  })
+})
