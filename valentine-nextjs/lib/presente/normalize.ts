@@ -348,7 +348,9 @@ export function normalizePresente(raw: unknown): NormalizeResult {
         starUrl: ceuStarUrl,
         moonUrl: ceuMoonUrl,
       },
-      jogo: { ativo: false },
+      jogo: {
+        ativo: (presente.modulos_ativos as Record<string, unknown> | null)?.jogo === true,
+      },
       proposta: {
         ativo: addonMomentoFinal && !!perguntaFinal,
         texto: perguntaFinal || null,
