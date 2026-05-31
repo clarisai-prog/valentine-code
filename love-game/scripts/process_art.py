@@ -160,11 +160,12 @@ def process_buttons(src, outdir, size=96, min_gap=16):
     print(f"  buttons: {min(len(cells), 3)}")
 
 
+# Fontes do herói (sheets soltos em imagens/, combinados em 1 sheet com todas as anims).
 HERO = [
-    ("idle", "ChatGPT Image 31 de mai. de 2026, 03_00_04.png", 0),
-    ("walk", "ChatGPT Image 31 de mai. de 2026, 02_57_57.png", 0),
-    ("jump", "ChatGPT Image 31 de mai. de 2026, 02_57_54.png", 0),
-    ("throw", "ChatGPT Image 31 de mai. de 2026, 02_57_35.png", 4),
+    ("idle", "heroi-idle.png", 0),
+    ("walk", "heroi-walk.png", 0),
+    ("jump", "heroi-jump.png", 0),
+    ("throw", "heroi-throw.png", 4),
 ]
 
 if __name__ == "__main__":
@@ -174,18 +175,21 @@ if __name__ == "__main__":
     os.makedirs("tmp_art_preview", exist_ok=True)
     m = {}
     m["hero"] = build_multi("public/assets/sprites/hero.png", HERO, 64, "bottom")
-    m["coin"] = build_single("public/assets/sprites/coin.png", "ChatGPT Image 31 de mai. de 2026, 02_58_31.png", 30, "center")
-    m["heart"] = build_single("public/assets/sprites/heart.png", "ChatGPT Image 31 de mai. de 2026, 02_58_24.png", 24, "center")
-    m["enemy"] = build_single("public/assets/sprites/enemy.png", "ChatGPT Image 31 de mai. de 2026, 03_02_16.png", 44, "bottom")
-    m["flag"] = build_single("public/assets/sprites/flag.png", "ChatGPT Image 31 de mai. de 2026, 03_15_09.png", 80, "bottom")
+    m["coin"] = build_single("public/assets/sprites/coin.png", "moeda.png", 30, "center")
+    m["heart"] = build_single("public/assets/sprites/heart.png", "coracao-vfx.png", 24, "center")
+    m["enemy"] = build_single("public/assets/sprites/enemy.png", "inimigo-walk.png", 44, "bottom")
+    m["flag"] = build_single("public/assets/sprites/flag.png", "bandeira.png", 80, "bottom")
     for k, v in m.items():
         print(f"  {k}: {v['frames']}f · {v['frameWidth']}x{v['frameHeight']} · anims={ {a: r for a, r in v['anims'].items()} }")
-    process_tileset("ChatGPT Image 31 de mai. de 2026, 03_05_44.png", "public/assets/sprites/tiles", size=64)
-    resize_smooth("ChatGPT Image 31 de mai. de 2026, 03_10_21.png", "public/assets/bg/colinas.png", target_h=540)
-    resize_smooth("ChatGPT Image 31 de mai. de 2026, 03_13_29.png", "public/assets/bg/arbustos.png", target_h=540)
-    resize_smooth("ChatGPT Image 31 de mai. de 2026, 03_18_32.png", "public/assets/ui/logo.png", target_w=440)
-    resize_smooth("ChatGPT Image 31 de mai. de 2026, 03_20_34.png", "public/assets/ui/win.png", target_w=720)
-    process_buttons("ChatGPT Image 31 de mai. de 2026, 03_23_43.png", "public/assets/ui")
+    # ⚠️ A fonte original do tileset (03_05_44) foi perdida; 'tileset.png' é a grade
+    # alternativa. Os índices 0/2/18 (chao/plataforma/terra) foram calibrados p/ a
+    # original — CONFERIR o recorte ao re-rodar (ou usar os tiles avulsos tile-*.png).
+    process_tileset("tileset.png", "public/assets/sprites/tiles", size=64)
+    resize_smooth("bg-colinas.png", "public/assets/bg/colinas.png", target_h=540)
+    resize_smooth("bg-arbustos.png", "public/assets/bg/arbustos.png", target_h=540)
+    resize_smooth("ui-logo.png", "public/assets/ui/logo.png", target_w=440)
+    resize_smooth("ui-win.png", "public/assets/ui/win.png", target_w=720)
+    process_buttons("ui-botoes.png", "public/assets/ui")
     with open("public/assets/sprites/manifest.json", "w") as f:
         json.dump(m, f, indent=2, ensure_ascii=False)
     # cópia do herói combinado p/ inspeção
