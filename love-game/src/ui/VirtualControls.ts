@@ -1,35 +1,35 @@
 import Phaser from 'phaser'
 import { InputManager } from '../managers/InputManager'
+import { GAME } from '../config'
 
 /**
- * Botões de toque (◀ ▶ ⤴) sobrepostos e fixos na tela (scrollFactor 0), que
- * alimentam o InputManager. F10 torna isto responsivo, esconde no desktop e
- * melhora a affordance (estados pressed). Por ora: sempre visível, posições fixas.
+ * Botões de toque (arte real ◀ ▶ ⤴), criados SÓ em dispositivos de toque — no
+ * desktop o teclado basta. Fixos na tela (scrollFactor 0); o Scale.FIT escala.
+ * Dão feedback ao toque (escala + alpha).
  */
 export class VirtualControls {
   constructor(scene: Phaser.Scene, input: InputManager) {
-    this.botao(scene, 70, 470, '◀', (v) => input.setTouch('left', v))
-    this.botao(scene, 170, 470, '▶', (v) => input.setTouch('right', v))
-    this.botao(scene, 890, 470, '⤴', (v) => input.setTouch('jump', v))
+    if (!scene.sys.game.device.input.touch) return
+
+    const y = GAME.height - 72
+    this.botao(scene, 84, y, 'btn-left', (v) => input.setTouch('left', v))
+    this.botao(scene, 196, y, 'btn-right', (v) => input.setTouch('right', v))
+    this.botao(scene, GAME.width - 84, y, 'btn-jump', (v) => input.setTouch('jump', v))
   }
 
-  private botao(
-    scene: Phaser.Scene,
-    x: number,
-    y: number,
-    rotulo: string,
-    set: (pressed: boolean) => void,
-  ): void {
+  private botao(scene: Phaser.Scene, x: number, y: number, tex: string, set: (p: boolean) => void): void {
     const b = scene.add
-      .circle(x, y, 38, 0xffffff, 0.22)
+      .image(x, y, tex)
       .setScrollFactor(0)
+      .setDepth(100)
       .setInteractive({ useHandCursor: true })
-    scene.add
-      .text(x, y, rotulo, { fontFamily: 'monospace', fontSize: '28px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-    b.on('pointerdown', () => set(true))
-    b.on('pointerup', () => set(false))
-    b.on('pointerout', () => set(false))
+    const press = (p: boolean): void => {
+      set(p)
+      b.setScale(p ? 1.12 : 1)
+      b.setAlpha(p ? 0.85 : 1)
+    }
+    b.on('pointerdown', () => press(true))
+    b.on('pointerup', () => press(false))
+    b.on('pointerout', () => press(false))
   }
 }

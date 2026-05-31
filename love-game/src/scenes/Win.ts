@@ -2,9 +2,9 @@ import Phaser from 'phaser'
 import { GAME } from '../config'
 
 /**
- * Win: tela de vitória. Na F5 o bridge dispara aqui (ou no evento `jogo:vitoria`)
- * o postMessage('jogo:completo') para o app pai liberar a experiência. Por ora,
- * só celebra.
+ * Win: tela de vitória da arte ("Experiência Liberada" + "Abrir Presente"). O
+ * postMessage de conclusão já saiu no evento Vitoria (bridge/F5); aqui é a
+ * celebração visual.
  */
 export class Win extends Phaser.Scene {
   constructor() {
@@ -12,14 +12,9 @@ export class Win extends Phaser.Scene {
   }
 
   create(): void {
-    this.add
-      .text(GAME.width / 2, GAME.height / 2, 'Experiência liberada! 💗', {
-        fontFamily: 'monospace',
-        fontSize: '28px',
-        color: '#ffffff',
-        backgroundColor: '#00000080',
-        padding: { x: 16, y: 10 },
-      })
-      .setOrigin(0.5)
+    const cx = GAME.width / 2
+    const cy = GAME.height / 2
+    this.add.image(cx, cy, 'bg-colinas').setDisplaySize(GAME.width, GAME.height)
+    this.add.image(cx, cy, 'win')
   }
 }

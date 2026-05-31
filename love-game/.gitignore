@@ -2,3 +2,10 @@ node_modules
 dist
 *.local
 .DS_Store
+
+# Arte-fonte (ilustrações de IA, ~50MB) e previews — só os sprites processados em
+# public/assets/ são versionados. Reprocessar: python3 scripts/process_art.py
+imagens
+tmp_art_preview
+# Tiles avulsos do tileset (o script recria; só chao/plataforma/terra vão pro git)
+public/assets/sprites/tiles/tile_*.png

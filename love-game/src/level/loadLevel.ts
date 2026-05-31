@@ -43,6 +43,8 @@ export function isLevelData(d: unknown): d is LevelData {
  */
 export function buildLevel(scene: Phaser.Scene, data: LevelData): LoadedLevel {
   scene.physics.world.setBounds(0, 0, data.world.width, data.world.height)
+  // Sem colisão no limite inferior → buracos no chão deixam o player cair (F9).
+  scene.physics.world.setBoundsCollision(true, true, true, false)
 
   const plataformas = scene.physics.add.staticGroup()
   for (const seg of data.platforms) {
@@ -56,11 +58,13 @@ export function buildLevel(scene: Phaser.Scene, data: LevelData): LoadedLevel {
 
   const moedas = scene.physics.add.group()
   for (const c of data.coins) {
-    const m = moedas.create(c.x, c.y, 'moeda') as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody
+    const m = moedas.create(c.x, c.y, 'coin') as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody
     m.body.setAllowGravity(false)
+    m.play('coin-spin')
   }
 
-  const flag = scene.physics.add.staticSprite(data.flag.x, data.flag.y, 'bandeira')
+  const flag = scene.physics.add.staticSprite(data.flag.x, data.flag.y, 'flag')
+  flag.play('flag-wave')
 
   return { plataformas, moedas, flag, total: data.coins.length }
 }

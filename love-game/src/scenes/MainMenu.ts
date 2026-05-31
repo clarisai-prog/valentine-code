@@ -2,8 +2,8 @@ import Phaser from 'phaser'
 import { GAME } from '../config'
 
 /**
- * Menu inicial. Além de dar identidade, o "toque para começar" gera o gesto de
- * usuário que os browsers exigem para liberar áudio/fullscreen (importante p/ F11).
+ * Menu inicial: fundo de colinas + logo da arte. O "toque para começar" gera o
+ * gesto de usuário que os browsers exigem p/ liberar áudio/fullscreen (futuro).
  */
 export class MainMenu extends Phaser.Scene {
   constructor() {
@@ -13,17 +13,11 @@ export class MainMenu extends Phaser.Scene {
   create(): void {
     const cx = GAME.width / 2
 
-    this.add
-      .text(cx, 210, 'Romantic Love Quest', {
-        fontFamily: 'monospace',
-        fontSize: '40px',
-        color: '#ffffff',
-      })
-      .setStroke('#7a2350', 6)
-      .setOrigin(0.5)
+    this.add.image(cx, GAME.height / 2, 'bg-colinas').setDisplaySize(GAME.width, GAME.height)
+    this.add.image(cx, 190, 'logo')
 
     this.add
-      .text(cx, 300, 'Toque ou clique para começar', {
+      .text(cx, 380, 'Toque ou clique para começar', {
         fontFamily: 'monospace',
         fontSize: '22px',
         color: '#ffffff',

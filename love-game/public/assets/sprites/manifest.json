@@ -1,0 +1,69 @@
+{
+  "hero": {
+    "frameWidth": 45,
+    "frameHeight": 68,
+    "frames": 14,
+    "anims": {
+      "idle": [
+        0,
+        1
+      ],
+      "walk": [
+        2,
+        5
+      ],
+      "jump": [
+        6,
+        9
+      ],
+      "throw": [
+        10,
+        13
+      ]
+    }
+  },
+  "coin": {
+    "frameWidth": 39,
+    "frameHeight": 34,
+    "frames": 4,
+    "anims": {
+      "default": [
+        0,
+        3
+      ]
+    }
+  },
+  "heart": {
+    "frameWidth": 58,
+    "frameHeight": 28,
+    "frames": 3,
+    "anims": {
+      "default": [
+        0,
+        2
+      ]
+    }
+  },
+  "enemy": {
+    "frameWidth": 54,
+    "frameHeight": 48,
+    "frames": 5,
+    "anims": {
+      "default": [
+        0,
+        4
+      ]
+    }
+  },
+  "flag": {
+    "frameWidth": 49,
+    "frameHeight": 84,
+    "frames": 3,
+    "anims": {
+      "default": [
+        0,
+        2
+      ]
+    }
+  }
+}

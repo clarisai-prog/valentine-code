@@ -11,4 +11,8 @@ export const GAME = {
 export const PLAYER = {
   speed: 220,
   jumpVelocity: -620,
+  // Feel de pulo (F8):
+  coyoteMs: 100, // janela p/ pular logo após sair da borda
+  bufferMs: 120, // janela p/ registrar o pulo apertado antes de tocar o chão
+  jumpCut: 0.4, // ao soltar o botão subindo, multiplica a velocidade (altura variável)
 } as const
