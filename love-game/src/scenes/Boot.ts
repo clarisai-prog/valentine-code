@@ -9,6 +9,13 @@ export class Boot extends Phaser.Scene {
     super('Boot')
   }
 
+  preload(): void {
+    // Manifesto dos sprite-sheets (key + frameWidth/frameHeight, gerado pelo
+    // process_art.py) — carregado ANTES de tudo p/ o Preloader enfileirar os sheets
+    // já com as dimensões certas. Regerar a arte nunca mais quebra o loader.
+    this.load.json('sprites:manifest', 'assets/sprites/manifest.json')
+  }
+
   create(): void {
     this.scene.start('Preloader')
   }

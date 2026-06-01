@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { criarAnimacoes } from '../anims'
+import { SpriteManifest } from '../types'
 
 /**
  * Preloader: barra de progresso + carga dos assets reais (sheets/tiles/bg/UI) e do
@@ -18,10 +19,16 @@ export class Preloader extends Phaser.Scene {
 
     this.load.setPath('assets')
 
-    // Sprites em uso (sheets → animações registradas em anims.ts).
-    this.load.spritesheet('hero', 'sprites/hero.png', { frameWidth: 45, frameHeight: 68 })
-    this.load.spritesheet('coin', 'sprites/coin.png', { frameWidth: 39, frameHeight: 34 })
-    this.load.spritesheet('flag', 'sprites/flag.png', { frameWidth: 49, frameHeight: 84 })
+    // Sprite-sheets pelo MANIFESTO (Boot já carregou): cada key vira um sheet com as
+    // frameWidth/frameHeight que o process_art.py gerou. Inclui hero/coin/flag + os
+    // reservados (enemy/heart). Assim regerar a arte nunca quebra o loader.
+    const manifest = this.cache.json.get('sprites:manifest') as SpriteManifest | undefined
+    for (const [key, meta] of Object.entries(manifest ?? {})) {
+      this.load.spritesheet(key, `sprites/${key}.png`, {
+        frameWidth: meta.frameWidth,
+        frameHeight: meta.frameHeight,
+      })
+    }
 
     // Tiles do nível data-driven — referenciáveis por `texture` no JSON da fase.
     this.load.image('chao', 'sprites/tiles/chao.png')
@@ -29,19 +36,14 @@ export class Preloader extends Phaser.Scene {
     this.load.image('terra', 'sprites/tiles/terra.png')
 
     // Fundo + UI.
+    this.load.image('bg-ceu', 'bg/ceu.png')
     this.load.image('bg-colinas', 'bg/colinas.png')
+    this.load.image('bg-arbustos', 'bg/arbustos.png')
     this.load.image('logo', 'ui/logo.png')
     this.load.image('win', 'ui/win.png')
     this.load.image('btn-left', 'ui/btn_left.png')
     this.load.image('btn-right', 'ui/btn_right.png')
     this.load.image('btn-jump', 'ui/btn_jump.png')
-
-    // Reservados p/ próximas fases (arte já pronta, ainda sem consumidor):
-    // inimigos (entidade + IA), ícone de coração no HUD e a camada de arbustos
-    // do parallax (F4 multi-camada). Carregados aqui p/ não recriar o pipeline depois.
-    this.load.spritesheet('enemy', 'sprites/enemy.png', { frameWidth: 54, frameHeight: 48 })
-    this.load.spritesheet('heart', 'sprites/heart.png', { frameWidth: 58, frameHeight: 28 })
-    this.load.image('bg-arbustos', 'bg/arbustos.png')
   }
 
   create(): void {

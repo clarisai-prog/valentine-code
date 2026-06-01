@@ -16,6 +16,10 @@ const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#7ec0ee',
+  // Pixel-art nítido: sem antialias e arredondando pixels, os sprites não borram
+  // ao serem escalados pelo Scale.FIT (essencial p/ a arte pixelada).
+  pixelArt: true,
+  roundPixels: true,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

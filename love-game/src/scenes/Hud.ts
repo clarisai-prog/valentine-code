@@ -21,14 +21,19 @@ export class Hud extends BaseScene {
   }
 
   create(): void {
+    // Ícone da moeda-coração (frame 0 do sheet) + contador — comunica "colete os
+    // corações" sem depender de texto/idioma. Fixo na tela (scrollFactor 0).
+    this.add.image(28, 28, 'coin', 0).setScrollFactor(0).setScale(0.9)
+
     this.contador = this.add
-      .text(16, 16, this.textoContador(0), {
+      .text(50, 28, this.textoContador(0), {
         fontFamily: 'monospace',
-        fontSize: '20px',
+        fontSize: '22px',
         color: '#ffffff',
-        backgroundColor: '#00000066',
-        padding: { x: 10, y: 6 },
+        stroke: '#7a2350',
+        strokeThickness: 4,
       })
+      .setOrigin(0, 0.5)
       .setScrollFactor(0)
 
     this.onBus<MoedaColetadaPayload>(GameEvent.MoedaColetada, (p) => {
@@ -37,6 +42,6 @@ export class Hud extends BaseScene {
   }
 
   private textoContador(coletadas: number): string {
-    return `Moedas do Amor: ${coletadas}/${this.total}`
+    return `${coletadas}/${this.total}`
   }
 }

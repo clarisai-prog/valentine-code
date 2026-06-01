@@ -25,7 +25,13 @@ export class Player {
   ) {
     this.sprite = scene.physics.add.sprite(x, y, 'hero', 0)
     this.sprite.setCollideWorldBounds(true)
-    this.sprite.body.setSize(24, 52).setOffset(11, 16)
+    // Corpo proporcional ao frame (≈46% larg × 64% alt), centrado e com o pé na base.
+    // Derivar das dimensões do frame evita re-tunar a cada regeração da arte.
+    const fw = this.sprite.width
+    const fh = this.sprite.height
+    const bw = Math.round(fw * 0.46)
+    const bh = Math.round(fh * 0.64)
+    this.sprite.body.setSize(bw, bh).setOffset(Math.round((fw - bw) / 2), fh - 2 - bh)
     this.sprite.play('hero-idle')
   }
 
@@ -72,10 +78,13 @@ export class Player {
     this.sprite.play('hero-idle', true)
   }
 
-  /** Reposiciona o herói (respawn) e zera o estado de movimento/pulo. */
+  /** Reposiciona o herói (respawn) e zera POR COMPLETO o estado (pose, ângulo, pulo). */
   reset(x: number, y: number): void {
     this.sprite.setPosition(x, y)
     this.sprite.setVelocity(0, 0)
+    this.sprite.setAngle(0) // garante que não fique tombado
+    this.sprite.body.setAllowGravity(true)
+    this.sprite.play('hero-idle', true)
     this.coyoteTimer = CONSUMIDO
     this.bufferTimer = CONSUMIDO
     this.wasJumpHeld = false

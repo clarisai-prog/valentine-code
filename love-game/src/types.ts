@@ -40,3 +40,15 @@ export interface Conquista {
   readonly titulo: string
   desbloqueada: boolean
 }
+
+/** Metadados de um sprite-sheet (gerado por scripts/process_art.py → manifest.json). */
+export interface SpriteMeta {
+  readonly frameWidth: number
+  readonly frameHeight: number
+  readonly frames: number
+  /** Faixas [início, fim] de cada animação (ex.: idle: [0, 1]). */
+  readonly anims: Readonly<Record<string, readonly number[]>>
+}
+
+/** Manifesto: key do sheet → metadados. Fonte única das dimensões de frame. */
+export type SpriteManifest = Readonly<Record<string, SpriteMeta>>

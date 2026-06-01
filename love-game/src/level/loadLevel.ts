@@ -52,7 +52,9 @@ export function buildLevel(scene: Phaser.Scene, data: LevelData): LoadedLevel {
     const tileW = (scene.textures.get(texture).getSourceImage() as HTMLImageElement).width
     const n = seg.tiles ?? 1
     for (let i = 0; i < n; i++) {
-      plataformas.create(seg.x + i * tileW, seg.y, texture)
+      const t = plataformas.create(seg.x + i * tileW, seg.y, texture) as Phaser.Physics.Arcade.Sprite
+      // Espelha tiles alternados p/ quebrar a repetição mecânica do chão (variedade barata).
+      if (i % 2 === 1) t.setFlipX(true)
     }
   }
 

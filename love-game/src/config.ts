@@ -10,7 +10,7 @@ export const GAME = {
 
 export const PLAYER = {
   speed: 220,
-  jumpVelocity: -620,
+  jumpVelocity: -660, // ar suficiente p/ alcançar os poleiros altos (passar embaixo + pular em cima)
   // Feel de pulo (F8):
   coyoteMs: 100, // janela p/ pular logo após sair da borda
   bufferMs: 120, // janela p/ registrar o pulo apertado antes de tocar o chão

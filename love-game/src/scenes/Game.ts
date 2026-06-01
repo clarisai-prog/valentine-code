@@ -10,10 +10,10 @@ import { GAME } from '../config'
 import { Vec2 } from '../types'
 
 /**
- * Game: carrega o nível (JSON validado), monta Player + colisões + câmera, e cuida
- * do respawn (F9): cair num buraco volta ao último checkpoint com fade gentil — é
- * presente, não tem "Game Over". Objetivo = tocar a Bandeira do Amor após coletar
- * todas as moedas (cada uma vira conquista na F5).
+ * Game: carrega o nível (JSON validado), monta Player + colisões + câmera, e cuida do
+ * respawn (F9): cair num buraco volta ao último checkpoint INSTANTANEamente, com um
+ * flash gentil — é presente, não tem "Game Over". Objetivo = tocar a Bandeira do Amor
+ * após coletar todas as moedas (cada uma vira conquista na F5).
  */
 export class Game extends BaseScene {
   private player!: Player
@@ -28,7 +28,6 @@ export class Game extends BaseScene {
   private worldHeight = 0
   private checkpoints: ReadonlyArray<Vec2> = []
   private respawnPoint: Vec2 = { x: 0, y: 0 }
-  private respawning = false
 
   constructor() {
     super('Game')
@@ -38,7 +37,6 @@ export class Game extends BaseScene {
     this.venceu = false
     this.moedas = 0
     this.dica = undefined
-    this.respawning = false
 
     const raw: unknown = this.cache.json.get('level:fase1')
     if (!isLevelData(raw)) {
@@ -50,17 +48,11 @@ export class Game extends BaseScene {
     this.checkpoints = raw.checkpoints ?? []
     this.respawnPoint = raw.spawn
 
-    // Fundo em parallax (colinas da arte real).
+    // Fundo em parallax: CÉU (longe, rola devagar). Dá contraste claro p/ a grama do
+    // chão e os sprites; o céu é mais largo que a tela, então não há emenda visível.
     this.parallax = new Parallax(this, [
-      { texture: 'bg-colinas', scrollFactor: 0.25, y: 0, height: GAME.height, depth: -20 },
+      { texture: 'bg-ceu', scrollFactor: 0.2, y: 0, height: GAME.height, depth: -20 },
     ])
-    // Leve escurecimento atrás do gameplay: faz herói/moedas/plataformas saltarem
-    // do fundo lush e suaviza a emenda de repetição do parallax (clareza, Miyamoto).
-    this.add
-      .rectangle(0, 0, GAME.width, GAME.height, 0x0a1430, 0.16)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(-15)
 
     // Hud paralela — recebe o total de moedas deste nível (data-driven).
     this.scene.launch('Hud', { total: this.total })
@@ -136,18 +128,15 @@ export class Game extends BaseScene {
     }
   }
 
-  /** Caiu num buraco (abaixo do mundo) → respawn gentil no último checkpoint. */
+  /**
+   * Caiu num buraco (abaixo do mundo) → respawn INSTANTÂNEO no último checkpoint.
+   * Sem fade/flag/timer (que travavam o herói): teleporta na hora + um flash que se
+   * auto-limpa (preto→transparente), sem estado que possa ficar preso.
+   */
   private verificaQueda(): void {
-    if (this.respawning) return
     if (this.player.sprite.y <= this.worldHeight + 48) return
-    this.respawning = true
-    const cam = this.cameras.main
-    cam.fade(180, 0, 0, 0)
-    cam.once('camerafadeoutcomplete', () => {
-      this.player.reset(this.respawnPoint.x, this.respawnPoint.y)
-      cam.fadeIn(180, 0, 0, 0)
-      this.respawning = false
-    })
+    this.player.reset(this.respawnPoint.x, this.respawnPoint.y)
+    this.cameras.main.flash(240, 0, 0, 0)
   }
 
   update(_time: number, delta: number): void {
@@ -156,7 +145,6 @@ export class Game extends BaseScene {
       this.player.stop()
       return
     }
-    if (this.respawning) return
     this.player.update(delta)
     this.atualizaCheckpoint()
     this.verificaQueda()

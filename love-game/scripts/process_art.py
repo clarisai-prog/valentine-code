@@ -9,6 +9,7 @@ Uso: python3 scripts/process_art.py
 """
 import os
 import json
+import statistics
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -87,13 +88,22 @@ def extract_frames(src, force=0, min_gap=16):
 
 
 def build_multi(out, jobs, target_h, anchor="bottom", pad=2):
-    """jobs: [(anim, src, force)] -> 1 sheet com células uniformes + ranges de frames."""
+    """jobs: [(anim, src, force)] -> 1 sheet com células uniformes + ranges de frames.
+
+    Normaliza a escala ENTRE grupos: os lotes de IA vêm em tamanhos diferentes (o idle
+    veio ~1.6x maior que o walk), então cada grupo é reescalado p/ uma altura de corpo
+    de referência comum (mediana das medianas) ANTES do encaixe global em target_h.
+    Sem isso o herói incha ao parar e encolhe ao andar."""
     groups = [(n, extract_frames(s, force)) for n, s, force in jobs]
-    allf = [f for _, fr in groups for f in fr]
-    scale = target_h / max(f.height for f in allf)
+    med = lambda fr: statistics.median([f.height for f in fr])
+    ref = statistics.median([med(fr) for _, fr in groups])
+    gscale = {n: ref / med(fr) for n, fr in groups}  # iguala a escala entre os lotes
+    max_norm = max(f.height * gscale[n] for n, fr in groups for f in fr)
+    k = target_h / max_norm  # encaixa o frame mais alto (já normalizado) em target_h
     sgroups = []
     for n, fr in groups:
-        sf = [f.resize((max(1, round(f.width * scale)), max(1, round(f.height * scale))), Image.NEAREST) for f in fr]
+        s = gscale[n] * k
+        sf = [f.resize((max(1, round(f.width * s)), max(1, round(f.height * s))), Image.NEAREST) for f in fr]
         sgroups.append((n, sf))
     cell_w = max(f.width for _, sf in sgroups for f in sf) + pad * 2
     cell_h = target_h + pad * 2
@@ -160,6 +170,25 @@ def process_buttons(src, outdir, size=96, min_gap=16):
     print(f"  buttons: {min(len(cells), 3)}")
 
 
+def solid_tile(src, out, size=64, inset_frac=0.0, crop=None, block=None):
+    """Recorta uma fonte em 1 tile SÓLIDO size×size (sem transparência no topo, p/ a
+    colisão bater com o visual). `block=i` pega o i-ésimo BLOCO completo (detectado por
+    colunas vazias) — evita cortar tijolos no meio. `crop=(x0,x1)` pega uma faixa."""
+    img = autocrop(to_rgba(os.path.join(SRC, src)))
+    w, h = img.size
+    if block is not None:
+        cols = (np.array(img)[:, :, 3] > 8).any(axis=0)
+        s, e = _split(cols, 6, 20)[block]
+        img = img.crop((s, 0, e, h))
+    elif crop:
+        img = img.crop((round(w * crop[0]), 0, round(w * crop[1]), h))
+    elif inset_frac:
+        ins = round(min(w, h) * inset_frac)
+        img = img.crop((ins, 0, w - ins, h))
+    img.resize((size, size), Image.NEAREST).save(out)
+    print(f"  solid_tile -> {out}")
+
+
 # Fontes do herói (sheets soltos em imagens/, combinados em 1 sheet com todas as anims).
 HERO = [
     ("idle", "heroi-idle.png", 0),
@@ -185,6 +214,11 @@ if __name__ == "__main__":
     # alternativa. Os índices 0/2/18 (chao/plataforma/terra) foram calibrados p/ a
     # original — CONFERIR o recorte ao re-rodar (ou usar os tiles avulsos tile-*.png).
     process_tileset("tileset.png", "public/assets/sprites/tiles", size=64)
+    # Sobrescreve chao/plataforma com tiles sólidos dedicados — o recorte do tileset
+    # mestre saía com transparência no topo (herói "flutuava"). Fonte: tile-*.png.
+    solid_tile("tile-chao.png", "public/assets/sprites/tiles/chao.png", inset_frac=0.06)
+    solid_tile("tile-plataforma.png", "public/assets/sprites/tiles/plataforma.png", block=0)
+    resize_smooth("bg-ceu.png", "public/assets/bg/ceu.png", target_h=540)
     resize_smooth("bg-colinas.png", "public/assets/bg/colinas.png", target_h=540)
     resize_smooth("bg-arbustos.png", "public/assets/bg/arbustos.png", target_h=540)
     resize_smooth("ui-logo.png", "public/assets/ui/logo.png", target_w=440)
