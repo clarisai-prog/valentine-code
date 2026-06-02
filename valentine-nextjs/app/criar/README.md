@@ -26,8 +26,7 @@ A **pessoa especial** é quem recebe o presente — nunca é quem preenche aqui.
 | `_hooks/useWizard.ts` | Estado do wizard: etapa, `WizardData`, rascunho em localStorage (TTL 30d), `createDraft`/`autosave`/`saveStep` |
 | `_components/WizardShell.tsx` | Layout de cada step: header, padding, botões de navegação |
 | `_components/WizardHeader.tsx` | Barra de progresso e título da etapa |
-| `_components/OriPanel.tsx` | Painel do Ori e suas mensagens |
-| `_components/OriChatBubble.tsx` · `OriTypingIndicator.tsx` · `UserChatBubble.tsx` | Bolhas de chat e indicador "digitando" |
+| `_components/OriChatBubble.tsx` · `OriTypingIndicator.tsx` · `UserChatBubble.tsx` | Bolhas de chat e indicador "digitando" (o Ori é interlocutor do chat) |
 | `_components/UniverseCard.tsx` | Card clicável de cada universo |
 | `_components/steps/StepAbertura.tsx` | Step 0 — boas-vindas (sem coleta) |
 | `_components/steps/StepMomento.tsx` | Step 1 — tipo de momento (pedido especial / data / outro) |

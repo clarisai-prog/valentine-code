@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/app/criar/_components/WizardShell'
-import { useOriReacoes } from '@/hooks/useOriReacoes'
 import PreviewVivo from './PreviewVivo'
 import StepConstrucaoFotos from './StepConstrucaoFotos'
 import StepConstrucaoPlaylist from './StepConstrucaoPlaylist'
@@ -25,19 +24,16 @@ interface Props {
 // Fase 4: a Jornada Jogável (add-on) entrou como última sub-etapa da Construção
 // — é uma feature de experiência, encaixa no "montar a experiência".
 const SUBTABS = [
-  { id: 0, label: '📸 Fotos', ori: 'Cada imagem vai contar um pedaço dessa história.' },
-  { id: 1, label: '🎵 Playlist', ori: 'Qual é a trilha sonora de vocês?' },
-  { id: 2, label: '✉️ Cartas', ori: 'As palavras que ficarão guardadas para sempre.' },
-  { id: 3, label: '🎮 Jornada', ori: 'Que tal transformar tudo isso numa jornada jogável?' },
+  { id: 0, label: '📸 Fotos' },
+  { id: 1, label: '🎵 Playlist' },
+  { id: 2, label: '✉️ Cartas' },
+  { id: 3, label: '🎮 Jornada' },
 ]
 
 const ULTIMA_SUB = SUBTABS.length - 1
 
 export default function StepConstrucao({ data, update, presenteId, onNext, onBack, onSaveDraft, saving }: Props) {
   const [subStep, setSubStep] = useState(0)
-
-  const oriBase = useOriReacoes('cartas', data.momento_tipo)
-  const oriMsg = `${oriBase} ${SUBTABS[subStep].ori}`
 
   function handleSubNext() {
     if (subStep < ULTIMA_SUB) {
@@ -59,7 +55,6 @@ export default function StepConstrucao({ data, update, presenteId, onNext, onBac
     <WizardShell
       step={4}
       totalSteps={TOTAL_STEPS}
-      oriMessage={oriMsg}
       onNext={handleSubNext}
       onBack={handleSubBack}
       onSaveDraft={onSaveDraft}

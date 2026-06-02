@@ -291,7 +291,7 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
 
   return (
     <WizardShell step={2} totalSteps={TOTAL_STEPS} onBack={onBack} onSaveDraft={onSaveDraft} saving={saving}>
-      <div className="flex flex-col h-[calc(100vh-300px)] min-h-[420px]">
+      <div className="flex flex-col h-[calc(100dvh-300px)] min-h-[420px]">
         <ChatTranscript
           messages={messages}
           isTyping={isTyping}
