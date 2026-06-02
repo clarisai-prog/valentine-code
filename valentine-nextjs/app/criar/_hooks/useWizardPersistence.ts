@@ -32,6 +32,23 @@ function fireBackgroundGen(endpoint: string, presenteId: string) {
   })
 }
 
+// Sincroniza nome/aniversário do criador no perfil (antes escondido dentro do
+// StepHistoria.handleNext). Best-effort em background: a rota é idempotente e
+// não bloqueia a navegação. Só dispara se houver algo para gravar.
+function fireProfileSync(fullName: string, nascDiaMes: string) {
+  if (!fullName && !nascDiaMes) return
+  fetch('/api/auth/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      full_name: fullName || undefined,
+      nasc_dia_mes: nascDiaMes || undefined,
+    }),
+  }).catch((err) => {
+    console.warn('[wizard] sync do perfil falhou:', err)
+  })
+}
+
 export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
   // ── #5: "Começar do zero" — apaga o rascunho antigo no servidor ───────────
   // Lê o id do envelope local (sem carregar), apaga a linha no banco e limpa o
@@ -74,6 +91,8 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     }, id)
     if (!ok) return false
 
+    // Sincroniza o perfil do criador (nome + aniversário) em background.
+    fireProfileSync(d.nome_criador.trim(), d.nasc_criador)
     // Rascunho da linha do tempo (IA) em background; idempotente no server.
     fireBackgroundGen('/api/gerar-linha-do-tempo', id)
     return true
