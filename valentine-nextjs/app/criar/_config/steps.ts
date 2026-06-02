@@ -11,12 +11,12 @@
 
 export type StepKey =
   | 'abertura' | 'momento' | 'historia' | 'universo'
-  | 'construcao' | 'expansoes'
+  | 'construcao'
 
 // Chaves dos métodos de persistência (em useWizardPersistence) acionados ao sair
 // de cada etapa. Etapas sem coleta de dados (abertura, momento) não persistem.
 export type PersistKey =
-  | 'historia' | 'universo' | 'construcao' | 'expansoes'
+  | 'historia' | 'universo' | 'construcao'
 
 export interface WizardStepMeta {
   key: StepKey
@@ -38,13 +38,15 @@ export const WIZARD_STEPS: WizardStepMeta[] = [
   { key: 'momento',    index: 1, conversa: true },
   { key: 'historia',   index: 2, conversa: true, persist: 'historia' },
   { key: 'universo',   index: 3, conversa: true, persist: 'universo' },
-  { key: 'construcao', index: 4, persist: 'construcao' },
-  // Fase 3: o Plano saiu do wizard (migrou pro /checkout). Expansões é a última
-  // etapa de dados: persiste os add-ons E redireciona pro pagamento.
-  { key: 'expansoes',  index: 5, persist: 'expansoes', goesToCheckout: true },
+  // Fase 3: o Plano saiu do wizard (migrou pro /checkout).
+  // Fase 4: o StepExpansoes foi dissolvido — os 3 upsells viraram ofertas
+  // contextuais (Céu Estelar + Momento Final no Universo; Jornada na Construção).
+  // Construção virou a última etapa de dados: persiste tudo (cartas, playlist E
+  // os add-ons) E redireciona pro pagamento.
+  { key: 'construcao', index: 4, persist: 'construcao', goesToCheckout: true },
 ]
 
-// Índice máximo (0-based). 6 telas → 5. Fonte única; useWizard importa daqui.
+// Índice máximo (0-based). 5 telas → 4. Fonte única; useWizard importa daqui.
 export const TOTAL_STEPS = WIZARD_STEPS.length - 1
 
 export function stepByIndex(index: number): WizardStepMeta {

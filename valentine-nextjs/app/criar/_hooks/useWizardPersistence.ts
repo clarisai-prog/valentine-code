@@ -108,12 +108,21 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     const ok = await wizard.saveStep({
       config_universo: d.config_universo,
       metadados_casal: d.metadados_casal,
+      // Upsells oferecidos nesta tela (Fase 4): Céu do Primeiro Encontro +
+      // Momento Final. O gate autoritativo antes do checkout é a Construção
+      // (persistConstrucao salva todos os add-ons); aqui é persistência adiantada.
+      cidade_encontro: d.cidade_encontro.trim() || null,
+      addon_ceu_estelar: d.addon_ceu_estelar,
+      addon_momento_final: d.addon_momento_final,
+      momento_final_pergunta: d.momento_final_pergunta || null,
+      momento_final_label_sim: d.momento_final_label_sim || null,
+      momento_final_label_nao: d.momento_final_label_nao || null,
     })
     if (!ok) console.warn('[wizard] save do Universo falhou; mantido no localStorage')
     return true
   }, [wizard])
 
-  // ── Etapa 4 — Construção: cartas + playlist ───────────────────────────────
+  // ── Etapa 4 — Construção: cartas + playlist + add-ons (última etapa) ───────
   const persistConstrucao = useCallback(async (): Promise<boolean> => {
     if (!wizard.presenteId) return true
     const d = wizard.data
@@ -123,6 +132,16 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
       carta_abertura_assinatura: d.carta_abertura_assinatura,
       carta_final_texto: d.carta_final_texto,
       carta_final_assinatura: d.carta_final_assinatura,
+      // Fase 4: Construção é a ÚLTIMA etapa antes do /checkout. Grava TODOS os
+      // add-ons (Jornada é escolhida aqui; Céu/Momento no Universo) — gate
+      // autoritativo: bloqueia a ida ao pagamento se o save falhar, p/ não cobrar
+      // sem o add-on registrado. O PATCH materializa a proposta do Momento Final.
+      addon_jornada: d.addon_jornada,
+      addon_ceu_estelar: d.addon_ceu_estelar,
+      addon_momento_final: d.addon_momento_final,
+      momento_final_pergunta: d.momento_final_pergunta || null,
+      momento_final_label_sim: d.momento_final_label_sim || null,
+      momento_final_label_nao: d.momento_final_label_nao || null,
     })
     if (!ok) return false
 
@@ -140,25 +159,11 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     return true
   }, [wizard])
 
-  // ── Etapa 5 — Expansões: add-ons + Momento Final ──────────────────────────
-  const persistExpansoes = useCallback(async (): Promise<boolean> => {
-    if (!wizard.presenteId) return true
-    const d = wizard.data
-    return wizard.saveStep({
-      addon_jornada: d.addon_jornada,
-      addon_ceu_estelar: d.addon_ceu_estelar,
-      addon_momento_final: d.addon_momento_final,
-      momento_final_pergunta: d.momento_final_pergunta || null,
-      momento_final_label_sim: d.momento_final_label_sim || null,
-      momento_final_label_nao: d.momento_final_label_nao || null,
-    })
-  }, [wizard])
-
   // ── Saída do wizard → /checkout ───────────────────────────────────────────
   // Fase 3: o Plano deixou de ser um step do wizard — passou a ser escolhido no
-  // /checkout. Aqui só redirecionamos (a etapa de Expansões já persistiu os
-  // add-ons via persistExpansoes). O `plano_tipo` fica no default do DB até o
-  // criador escolher no checkout; o disparo de `gerar-destino` (gate plano<2)
+  // /checkout. Aqui só redirecionamos (a Construção já persistiu cartas, playlist
+  // e os add-ons via persistConstrucao). O `plano_tipo` fica no default do DB até
+  // o criador escolher no checkout; o disparo de `gerar-destino` (gate plano<2)
   // migrou para DEPOIS dessa escolha, no CheckoutClient — antes ele rodava aqui
   // com o default 2 e gerava o destino mesmo p/ quem fosse escolher o plano 1.
   const goToCheckout = useCallback(async (): Promise<void> => {
@@ -197,7 +202,6 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     persistHistoria,
     persistUniverso,
     persistConstrucao,
-    persistExpansoes,
     goToCheckout,
     saveSnapshot,
   }

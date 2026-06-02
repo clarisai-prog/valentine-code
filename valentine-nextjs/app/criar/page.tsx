@@ -14,9 +14,8 @@ import StepMomento from '@/app/criar/_components/steps/StepMomento'
 import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
 import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
 
-// ── Steps lazy (4–5) — reduzem bundle inicial ───────────────────────────────
+// ── Step lazy (4) — reduz bundle inicial ────────────────────────────────────
 const StepConstrucao = dynamic(() => import('@/app/criar/_components/steps/StepConstrucao'))
-const StepExpansoes = dynamic(() => import('@/app/criar/_components/steps/StepExpansoes'))
 
 export default function CriarPage() {
   const router = useRouter()
@@ -45,7 +44,6 @@ export default function CriarPage() {
     historia: persistence.persistHistoria,
     universo: persistence.persistUniverso,
     construcao: persistence.persistConstrucao,
-    expansoes: persistence.persistExpansoes,
   }
 
   async function advance() {
@@ -158,7 +156,6 @@ export default function CriarPage() {
           {current.key === 'historia' && <StepHistoria {...stepProps} />}
           {current.key === 'universo' && <StepUniverso {...stepProps} />}
           {current.key === 'construcao' && <StepConstrucao {...stepProps} presenteId={wizard.presenteId} />}
-          {current.key === 'expansoes' && <StepExpansoes {...stepProps} />}
         </motion.div>
       </AnimatePresence>
     </>
