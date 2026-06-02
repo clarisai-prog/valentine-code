@@ -1,1 +1,7 @@
 .vercel
+
+# Material de documentação/design fora do app — mantido localmente e no vault
+# Obsidian oficial, fora do controle do repo de código.
+.DS_Store
+notas/
+page-amori
