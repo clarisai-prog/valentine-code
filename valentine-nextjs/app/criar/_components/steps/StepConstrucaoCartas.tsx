@@ -35,7 +35,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
       if (!res.ok) throw new Error(json.error ?? 'Erro ao gerar sugestão')
       if (json.sugestao) {
         if (tipo === 'abertura') {
-          update({ carta_abertura_texto: json.sugestao, carta_texto: json.sugestao })
+          update({ carta_abertura_texto: json.sugestao })
         } else {
           update({ carta_final_texto: json.sugestao })
         }
@@ -79,7 +79,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
           maxLength={5000}
           placeholder="Escreva do coração…"
           value={aberturaTexto}
-          onChange={(e) => update({ carta_abertura_texto: e.target.value, carta_texto: e.target.value })}
+          onChange={(e) => update({ carta_abertura_texto: e.target.value })}
           className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all resize-none leading-relaxed"
           style={inputStyle}
           onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
@@ -105,7 +105,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
             maxLength={100}
             placeholder={`Com amor, ${data.nome_criador || 'você'}`}
             value={data.carta_abertura_assinatura ?? ''}
-            onChange={(e) => update({ carta_abertura_assinatura: e.target.value, carta_assinatura: e.target.value })}
+            onChange={(e) => update({ carta_abertura_assinatura: e.target.value })}
             className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
             style={inputStyle}
             onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
