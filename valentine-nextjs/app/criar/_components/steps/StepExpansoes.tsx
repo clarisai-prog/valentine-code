@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import WizardShell from '@/app/criar/_components/WizardShell'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
@@ -297,14 +297,21 @@ export default function StepExpansoes({ data, update, onNext, onBack, onSaveDraf
 /* ── Preview mockup animado (CSS puro) ─────────────────────────────────────── */
 
 function PreviewMockup({ tipo, ativo, data }: { tipo: string; ativo: boolean; data: WizardData }) {
-  const starPositions = useMemo(() =>
-    Array.from({ length: 12 }, () => ({
-      top: `${15 + Math.random() * 60}%`,
-      left: `${10 + Math.random() * 80}%`,
-      duration: 1.5 + Math.random(),
-      delay: Math.random(),
-    })),
-  [])
+  // Posições geradas só após montar (init []) — Math.random() em tempo de render
+  // diverge entre servidor e client e causava mismatch de hidratação (#418).
+  const [starPositions, setStarPositions] = useState<
+    { top: string; left: string; duration: number; delay: number }[]
+  >([])
+  useEffect(() => {
+    setStarPositions(
+      Array.from({ length: 12 }, () => ({
+        top: `${15 + Math.random() * 60}%`,
+        left: `${10 + Math.random() * 80}%`,
+        duration: 1.5 + Math.random(),
+        delay: Math.random(),
+      })),
+    )
+  }, [])
 
   if (tipo === 'jornada') {
     return (

@@ -33,6 +33,10 @@ function countdownText(dateStr: string): string | null {
 export default function PreviewVivo({ data, presenteId, mode = 'lateral', onClose }: Props) {
   const [fotos, setFotos] = useState<FotoItem[]>([])
   const [showMobile, setShowMobile] = useState(false)
+  // O countdown usa new Date() (tempo de render) — calcula só após montar para
+  // não divergir entre servidor e client (mismatch de hidratação #418).
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   useEffect(() => {
     if (!presenteId) return
@@ -59,7 +63,7 @@ export default function PreviewVivo({ data, presenteId, mode = 'lateral', onClos
     ? data.carta_abertura_texto.split('\n').slice(0, 2).join(' ').substring(0, 80) + '...'
     : ''
 
-  const countdown = countdownText(data.data_entrega)
+  const countdown = mounted ? countdownText(data.data_entrega) : null
 
   const card = (
     <div

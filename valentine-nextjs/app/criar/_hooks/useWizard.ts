@@ -70,8 +70,15 @@ export function useWizard() {
   const [presenteId, setPresenteId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [hasDraft, setHasDraft] = useState(() => getDraft() !== null)
+  // Inicia false (igual no servidor) e só checa o localStorage após montar —
+  // evita mismatch de hidratação (#418): o modal de rascunho dependia de
+  // getDraft() em tempo de render, que retorna null no SSR e o rascunho no client.
+  const [hasDraft, setHasDraft] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setHasDraft(getDraft() !== null)
+  }, [])
 
   // Persiste no localStorage sempre que state muda (só após draft criado no DB)
   useEffect(() => {

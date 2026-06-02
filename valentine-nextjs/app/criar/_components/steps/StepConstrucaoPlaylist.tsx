@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import type { WizardData, YoutubeFaixa } from '@/app/criar/_hooks/useWizard'
 import { PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
 import type { YoutubeTrack } from '@/lib/youtube/search'
@@ -28,10 +28,12 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
   const faixas: YoutubeFaixa[] =
     data.playlist?.tipo === 'youtube' ? data.playlist.faixas : []
 
-  const [query, setQuery] = useState('')
+  const [artistaQuery, setArtistaQuery] = useState('')
+  const [tituloQuery, setTituloQuery] = useState('')
   const [results, setResults] = useState<YoutubeTrack[]>([])
   const [loading, setLoading] = useState(false)
   const [erroBusca, setErroBusca] = useState<string | null>(null)
+  const [jaBuscou, setJaBuscou] = useState(false)
   const [linkInput, setLinkInput] = useState('')
   const [linkErro, setLinkErro] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -45,42 +47,40 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
     [update],
   )
 
-  // Busca com debounce (~500ms) na route server-side.
-  useEffect(() => {
-    const q = query.trim()
+  // Busca sob demanda (clique no botão / Enter) — 1 chamada por busca, sem
+  // debounce por tecla. Economiza cota (search.list = 100 unidades/chamada) e
+  // melhora o acerto ao montar a query com "artista + título".
+  const buscar = useCallback(async () => {
+    const q = [artistaQuery, tituloQuery].map((s) => s.trim()).filter(Boolean).join(' ')
     if (q.length < 2) {
+      setErroBusca('Digite o cantor/banda e/ou o título da música.')
       setResults([])
-      setLoading(false)
-      setErroBusca(null)
       return
     }
+    abortRef.current?.abort()
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
     setLoading(true)
     setErroBusca(null)
-    const t = setTimeout(async () => {
-      abortRef.current?.abort()
-      const ctrl = new AbortController()
-      abortRef.current = ctrl
-      try {
-        const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`, {
-          signal: ctrl.signal,
-        })
-        const body = await res.json().catch(() => ({}))
-        if (!res.ok) {
-          setResults([])
-          setErroBusca(body?.error || 'Não consegui buscar agora. Cole o link da música abaixo.')
-        } else {
-          setResults(Array.isArray(body.results) ? body.results : [])
-        }
-      } catch (e) {
-        if ((e as Error)?.name !== 'AbortError') {
-          setErroBusca('Não consegui buscar agora. Cole o link da música abaixo.')
-        }
-      } finally {
-        setLoading(false)
+    setJaBuscou(true)
+    try {
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setResults([])
+        setErroBusca(body?.error || 'Não consegui buscar agora. Cole o link da música abaixo.')
+      } else {
+        setResults(Array.isArray(body.results) ? body.results : [])
+        if (!body.results?.length) setErroBusca('Nenhum resultado. Tente outro termo ou cole o link.')
       }
-    }, 500)
-    return () => clearTimeout(t)
-  }, [query])
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') {
+        setErroBusca('Não consegui buscar agora. Cole o link da música abaixo.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [artistaQuery, tituloQuery])
 
   function addTrack(t: YoutubeTrack) {
     if (cheio || faixas.some((f) => f.youtube_id === t.youtube_id)) return
@@ -136,23 +136,45 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
         <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--wiz-muted)' }}>
           Buscar música no YouTube
         </label>
-        <div className="relative">
+        <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
-            placeholder="Nome da música ou artista..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cantor / banda"
+            value={artistaQuery}
+            onChange={(e) => setArtistaQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscar() } }}
             className={inputClass}
             style={fieldStyle}
             onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
             onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
           />
-          {loading && (
-            <span
-              className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full animate-spin"
-              style={{ border: '2px solid var(--wiz-border)', borderTopColor: 'var(--wiz-rose)' }}
-            />
-          )}
+          <input
+            type="text"
+            placeholder="Música / título"
+            value={tituloQuery}
+            onChange={(e) => setTituloQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscar() } }}
+            className={inputClass}
+            style={fieldStyle}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
+          />
+          <button
+            onClick={buscar}
+            disabled={loading || (!artistaQuery.trim() && !tituloQuery.trim())}
+            className="flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-medium whitespace-nowrap transition-all disabled:opacity-40"
+            style={{ background: 'var(--wiz-rose)', color: '#fff' }}
+          >
+            {loading ? (
+              <span
+                className="w-4 h-4 rounded-full animate-spin"
+                style={{ border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff' }}
+              />
+            ) : (
+              '🔎'
+            )}
+            Buscar
+          </button>
         </div>
         <p className="text-xs mt-1" style={{ color: 'var(--wiz-muted)' }}>
           {faixas.length}/{limite} músicas adicionadas
@@ -195,7 +217,7 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
       )}
 
       {/* Fallback: colar link (quando a busca falha ou prefere o link) */}
-      {(erroBusca || query.trim().length >= 2) && (
+      {(erroBusca || jaBuscou) && (
         <details className="rounded-xl px-4 py-3" style={{ background: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }} open={!!erroBusca}>
           <summary className="text-xs font-medium cursor-pointer" style={{ color: 'var(--wiz-muted)' }}>
             {erroBusca ? `⚠️ ${erroBusca}` : 'Prefere colar o link da música?'}
