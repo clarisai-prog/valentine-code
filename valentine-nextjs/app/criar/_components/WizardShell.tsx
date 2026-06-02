@@ -2,13 +2,11 @@
 
 import { cn } from '@/lib/infra/utils'
 import WizardHeader from './WizardHeader'
-import OriPanel from './OriPanel'
 import TornEdge from '@/components/ui/TornEdge'
 
 interface Props {
   step: number
   totalSteps: number
-  oriMessage?: string
   children: React.ReactNode
   onBack?: () => void
   onNext?: () => void | Promise<void>
@@ -23,7 +21,6 @@ interface Props {
 export default function WizardShell({
   step,
   totalSteps,
-  oriMessage,
   children,
   onBack,
   onNext,
@@ -46,28 +43,9 @@ export default function WizardShell({
 
       {/* Main content — offset para o header fixo */}
       <div className="pt-20 pb-16 px-4 md:px-6">
-        <div className="max-w-5xl mx-auto">
-
-          {/* Ori banner compacto no mobile */}
-          {oriMessage && (
-            <div
-              className="lg:hidden mb-4 rounded-2xl px-4 py-3 flex items-start gap-3"
-              style={{ backgroundColor: 'var(--wiz-ori-bg)' }}
-            >
-              <span className="text-base flex-shrink-0" style={{ color: 'var(--wiz-gold)' }}>✦</span>
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--wiz-muted)', lineHeight: 1.65 }}>
-                {oriMessage}
-              </p>
-            </div>
-          )}
-
-          {/* Layout de duas colunas no desktop */}
-          <div className={cn(
-            'flex flex-col gap-6',
-            oriMessage ? 'lg:grid lg:grid-cols-[1fr_300px] lg:gap-8 lg:items-start' : ''
-          )}>
-            {/* Card do formulário */}
-            <div>
+        <div className="max-w-2xl mx-auto">
+          {/* Card do formulário (coluna única — o painel "Dica do Ori" foi removido) */}
+          <div>
               <div
                 className="rounded-t-2xl p-6 md:p-8"
                 style={{
@@ -125,15 +103,6 @@ export default function WizardShell({
               </div>
               <TornEdge position="bottom" fill="var(--wiz-card)" height={28} variant={2} />
             </div>
-
-            {/* Painel Ori — desktop apenas */}
-            {oriMessage && (
-              <div className="hidden lg:block">
-                <OriPanel message={oriMessage} />
-                <TornEdge position="bottom" fill="var(--wiz-ori-bg)" height={20} variant={1} />
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
