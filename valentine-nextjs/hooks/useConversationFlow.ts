@@ -9,7 +9,7 @@ export interface ConversationStep {
   errorMessage?: string
 }
 
-interface ChatMessage {
+export interface ChatMessage {
   sender: 'ori' | 'user'
   text: string
   stepId?: string
@@ -23,6 +23,7 @@ interface UseConversationFlowReturn {
   error: string | null
   submitAnswer: (value: string) => boolean
   goToNext: () => void
+  goToStep: (index: number) => void
   reset: () => void
 }
 
@@ -33,10 +34,18 @@ interface InitialState {
   currentStepIndex?: number
 }
 
+interface Options {
+  // D3 — quando o usuário pede menos movimento, a Ori "responde" sem o atraso
+  // de digitação (a TypewriterText já pula a animação por conta própria).
+  reducedMotion?: boolean
+}
+
 export function useConversationFlow(
   steps: ConversationStep[],
-  initialState?: InitialState
+  initialState?: InitialState,
+  options?: Options,
 ): UseConversationFlowReturn {
+  const typingDelay = options?.reducedMotion ? 0 : TYPING_DELAY
   const [messages, setMessages] = useState<ChatMessage[]>(initialState?.messages ?? [])
   const [currentStepIndex, setCurrentStepIndex] = useState(initialState?.currentStepIndex ?? 0)
   const [isTyping, setIsTyping] = useState((initialState?.messages?.length ?? 0) === 0)
@@ -45,7 +54,9 @@ export function useConversationFlow(
 
   const isComplete = currentStepIndex >= steps.length
 
-  // Mostra a mensagem da Ori do step atual após typing delay
+  // Mostra a mensagem da Ori do step atual após typing delay.
+  // Efeito de APRESENTAÇÃO (anima a Ori "digitando") — não dispara navegação
+  // nem trabalho de evento; por isso vive num Effect e não num handler.
   useEffect(() => {
     if (isComplete) {
       setIsTyping(false)
@@ -77,7 +88,7 @@ export function useConversationFlow(
         { sender: 'ori', text: step.oriMessage, stepId: step.id },
       ])
       setIsTyping(false)
-    }, TYPING_DELAY)
+    }, typingDelay)
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -100,11 +111,12 @@ export function useConversationFlow(
 
       setError(null)
 
-      // Adiciona mensagem do usuário
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'user', text: value, stepId: step.id },
-      ])
+      // Substitui qualquer resposta anterior deste step (caso de edição) e
+      // remove tudo que vinha depois — depois recoloca a resposta atualizada.
+      setMessages((prev) => {
+        const semEsse = prev.filter((m) => !(m.sender === 'user' && m.stepId === step.id))
+        return [...semEsse, { sender: 'user', text: value, stepId: step.id }]
+      })
 
       // Avança para próxima pergunta
       setCurrentStepIndex((idx) => idx + 1)
@@ -122,6 +134,30 @@ export function useConversationFlow(
     setError(null)
   }, [isComplete])
 
+  // #1 — voltar/editar: reabre uma pergunta já respondida. Mantém as mensagens
+  // até (e incluindo) a pergunta-alvo da Ori, descarta a resposta do usuário
+  // para aquele step e tudo que veio depois, e reposiciona o índice. Só anda
+  // para trás (não há edição "para frente").
+  const goToStep = useCallback((index: number) => {
+    if (index < 0) return
+    setCurrentStepIndex((cur) => {
+      if (index >= cur) return cur
+      const stepIndexOf = (id?: string) => steps.findIndex((s) => s.id === id)
+      setMessages((prev) =>
+        prev.filter((m) => {
+          const si = stepIndexOf(m.stepId)
+          if (si === -1) return true // contexto/legado sem stepId → preserva
+          if (si < index) return true
+          if (si === index && m.sender === 'ori') return true // mantém a pergunta
+          return false
+        })
+      )
+      return index
+    })
+    setIsTyping(false)
+    setError(null)
+  }, [steps])
+
   const reset = useCallback(() => {
     setMessages([])
     setCurrentStepIndex(0)
@@ -137,6 +173,7 @@ export function useConversationFlow(
     error,
     submitAnswer,
     goToNext,
+    goToStep,
     reset,
   }
 }
