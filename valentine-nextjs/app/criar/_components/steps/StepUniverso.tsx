@@ -368,7 +368,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
                           type="text"
                           placeholder={h.drillLabel!}
                           maxLength={100}
-                          value={(m as Record<string, unknown>)[h.drill!] as string ?? ''}
+                          value={(m as unknown as Record<string, unknown>)[h.drill!] as string ?? ''}
                           onChange={(e) => setMeta(h.drill!, e.target.value)}
                           className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none transition-all duration-200"
                           style={{

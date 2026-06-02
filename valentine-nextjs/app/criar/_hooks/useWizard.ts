@@ -2,11 +2,13 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, type WizardData } from '@/lib/presente/wizardtypes'
+import { TOTAL_STEPS } from '@/app/criar/_config/steps'
 
 export type { WizardData, UniversoId, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData, PlaylistConfig, YoutubeFaixa, MarcoLinha } from '@/lib/presente/wizardtypes'
 export { DEFAULT_WIZARD } from '@/lib/presente/wizardtypes'
 
-export const TOTAL_STEPS = 6 // steps 0–6 (7 telas; checkout em /checkout separado)
+// Re-export do registry (fonte única). Steps importam TOTAL_STEPS daqui.
+export { TOTAL_STEPS }
 
 const DRAFT_KEY = 'amori:rascunho:v2'
 const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 dias
@@ -193,6 +195,11 @@ export function useWizard() {
     }
   }, [presenteId])
 
+  // Lê o presenteId do rascunho salvo no localStorage SEM carregá-lo no estado.
+  // Usado pela correção #5: ao "começar do zero" precisamos do id para apagar o
+  // rascunho antigo no servidor antes de limpar o envelope local.
+  const peekDraftId = useCallback((): string | null => getDraft()?.presenteId ?? null, [])
+
   return {
     step,
     totalSteps: TOTAL_STEPS,
@@ -206,6 +213,7 @@ export function useWizard() {
     hasDraft,
     loadDraft,
     clearDraft,
+    peekDraftId,
     createDraft,
     autosave,
     saveStep,
@@ -214,3 +222,5 @@ export function useWizard() {
     setError,
   }
 }
+
+export type UseWizardReturn = ReturnType<typeof useWizard>
