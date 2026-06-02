@@ -107,3 +107,7 @@ export type PlaylistConfig =
   | { tipo: 'link_unico'; url_original: string }
   | { tipo: 'playlist_pronta'; url_original: string; spotify_id?: string }
   | { tipo: 'manual'; musicas_manuais: { titulo: string; artista: string; motivo?: string }[] }
+  | {
+      tipo: 'youtube'
+      faixas: { youtube_id: string; titulo: string; artista: string; thumb_url: string; mensagem?: string }[]
+    }

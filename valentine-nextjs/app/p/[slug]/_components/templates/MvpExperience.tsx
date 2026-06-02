@@ -4,6 +4,7 @@ import type { PresenteContext, TemplateCallbacks } from '../../../../../lib/pres
 import TelaAbertura from './TelaAbertura'
 import TelaCarta from './TelaCarta'
 import TelaGaleria from './TelaGaleria'
+import TelaPlaylist from './TelaPlaylist'
 import TelaLinhaTempo from './TelaLinhaTempo'
 import TelaContador from './TelaContador'
 import TelaCeuEstelar from './TelaCeuEstelar'
@@ -21,6 +22,7 @@ export default function MvpExperience({ ctx, callbacks }: Props) {
       <TelaAbertura ctx={ctx} />
       <TelaCarta ctx={ctx} />
       <TelaGaleria ctx={ctx} />
+      <TelaPlaylist ctx={ctx} />
       <TelaLinhaTempo ctx={ctx} />
       <TelaContador ctx={ctx} />
       <TelaCeuEstelar ctx={ctx} />

@@ -47,22 +47,48 @@ function parseMapaUrls(raw: string | null): { stars: string | null; moon: string
   return { stars: null, moon: null }
 }
 
-/** Achata o `config` jsonb da playlist (discriminated union) numa lista uniforme. */
-function flattenPlaylist(
-  config: Record<string, unknown> | null,
-): { titulo: string; artista: string; urlOriginal: string }[] {
+type PlaylistItem = {
+  titulo: string
+  artista: string
+  urlOriginal: string
+  youtubeId: string | null
+  thumbUrl: string | null
+  mensagem: string | null
+}
+
+/** Achata o `config` jsonb da playlist (discriminated union) numa lista uniforme.
+ *  Tolera shapes antigos (link_unico/playlist_pronta/manual) para não quebrar
+ *  presentes já criados; o shape novo é `youtube` (faixas com mensagem). */
+function flattenPlaylist(config: Record<string, unknown> | null): PlaylistItem[] {
   if (!config) return []
   const c = config as Partial<PlaylistConfig> & Record<string, unknown>
+  if (c.tipo === 'youtube' && Array.isArray(c.faixas)) {
+    return c.faixas.map((f): PlaylistItem => {
+      const id = f?.youtube_id ? asString(f.youtube_id) : null
+      return {
+        titulo: asString(f?.titulo),
+        artista: asString(f?.artista),
+        urlOriginal: id ? `https://www.youtube.com/watch?v=${id}` : '',
+        youtubeId: id,
+        thumbUrl: f?.thumb_url ? asString(f.thumb_url) : null,
+        mensagem: f?.mensagem ? asString(f.mensagem) : null,
+      }
+    })
+  }
   if (c.tipo === 'manual' && Array.isArray(c.musicas_manuais)) {
-    return c.musicas_manuais.map((m) => ({
+    return c.musicas_manuais.map((m): PlaylistItem => ({
       titulo: asString(m?.titulo),
       artista: asString(m?.artista),
       urlOriginal: '',
+      youtubeId: null,
+      thumbUrl: null,
+      // CORRIGIDO: preserva o "porquê" (motivo) como mensagem (antes era descartado).
+      mensagem: m?.motivo ? asString(m.motivo) : null,
     }))
   }
   if (c.tipo === 'link_unico' || c.tipo === 'playlist_pronta') {
     // Sem faixas individuais; expõe a URL como único item.
-    return [{ titulo: '', artista: '', urlOriginal: asString(c.url_original) }]
+    return [{ titulo: '', artista: '', urlOriginal: asString(c.url_original), youtubeId: null, thumbUrl: null, mensagem: null }]
   }
   return []
 }
@@ -218,7 +244,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     chegouAoUnlock: playlistRow != null,
     chegouAoCtx: playlistItems.length > 0,
     status: playlistRow == null ? 'ausente' : 'ok',
-    observacao: 'corrigido: lê config jsonb de objeto único (era .map sobre objeto → quebrado)',
+    observacao: 'config jsonb: shape youtube (faixas+mensagem) ou legado (manual/link); mensagem preservada',
   })
 
   // ── Linha do tempo (CORRIGIDO — titulo_evento / data_marco) ───────────────

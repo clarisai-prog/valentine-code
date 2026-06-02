@@ -64,6 +64,47 @@ describe('normalizePresente — correção dos bugs de chave', () => {
     expect(ctx.playlist.items[0].urlOriginal).toBe('https://spotify/x')
   })
 
+  it('playlist youtube: monta deep-link, thumb e PRESERVA a mensagem', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        playlist: {
+          config: {
+            tipo: 'youtube',
+            faixas: [
+              {
+                youtube_id: 'dQw4w9WgXcQ',
+                titulo: 'Yellow',
+                artista: 'Coldplay',
+                thumb_url: 'https://i.ytimg.com/y.jpg',
+                mensagem: 'tocou no primeiro beijo',
+              },
+            ],
+          },
+        },
+      }),
+    )
+    const item = ctx.playlist.items[0]
+    expect(item.youtubeId).toBe('dQw4w9WgXcQ')
+    expect(item.urlOriginal).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    expect(item.thumbUrl).toBe('https://i.ytimg.com/y.jpg')
+    expect(item.mensagem).toBe('tocou no primeiro beijo')
+  })
+
+  it('playlist manual: preserva o "motivo" como mensagem (antes era descartado)', () => {
+    const { ctx } = normalizePresente(
+      makeUnlockPayload({
+        playlist: {
+          config: {
+            tipo: 'manual',
+            musicas_manuais: [{ titulo: 'Song', artista: 'Band', motivo: 'nossa música' }],
+          },
+        },
+      }),
+    )
+    expect(ctx.playlist.items[0].mensagem).toBe('nossa música')
+    expect(ctx.playlist.items[0].youtubeId).toBeNull()
+  })
+
   it('história lê como_conheceram/cidade dos jsonb (não coluna flat)', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(ctx.historia.comoConheceram).toBe('numa LAN house')

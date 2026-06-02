@@ -63,6 +63,10 @@ const envSchema = z.object({
   ASTRONOMY_APP_ID: z.string().optional(),
   ASTRONOMY_APP_SECRET: z.string().optional(),
 
+  // YouTube Data API v3 — busca de músicas no wizard (server-side, NUNCA no client).
+  // Sem ela, a rota /api/youtube/search responde 501 e o wizard cai no fallback "colar link".
+  YOUTUBE_API_KEY: z.string().min(1).optional(),
+
   // Cron jobs — obrigatório em produção para proteger endpoints automáticos
   CRON_SECRET: z.string().min(1).optional(),
 

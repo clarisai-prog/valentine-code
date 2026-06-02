@@ -14,7 +14,7 @@ export interface PresenteContext {
   carta:     { texto: string; assinatura: string }
   cartaFinal:{ texto: string; assinatura: string }
   galeria:   { fotos: string[] }
-  playlist:  { items: { titulo: string; artista: string; urlOriginal: string }[] }
+  playlist:  { items: { titulo: string; artista: string; urlOriginal: string; youtubeId: string | null; thumbUrl: string | null; mensagem: string | null }[] }
   flipCards:  FlipCardItem[]
   linhaTempo: { titulo: string; data: string; icone: string | null }[]
   conquistas: { titulo: string; descricao: string; icone: string | null }[]
