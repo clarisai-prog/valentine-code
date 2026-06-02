@@ -139,7 +139,7 @@ test.describe('Checkout Mercado Pago', () => {
     // (Nota: o Brick exige ambiente real do MP, então interceptamos o POST.)
   })
 
-  test('Cenário C — Polling retry: status pending → pending → approved', async ({ page, request }) => {
+  test('Cenário C — Polling retry: status pending → pending → approved', async ({ page }) => {
     const orderId = `test-order-poll-${Date.now()}`
     const paymentId = `test-pay-poll-${Date.now()}`
 

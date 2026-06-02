@@ -1,7 +1,7 @@
 'use client'
 
 import WizardShell from '@/app/criar/_components/WizardShell'
-import { PLANO_PRECOS, PLANO_NOMES, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST, PLANO_PERMANENTE, PLANO_VALIDADE, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES, PLANO_LIMITE_FOTOS, PLANO_LIMITE_PLAYLIST, PLANO_VALIDADE, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
 import { useOriReacoes } from '@/hooks/useOriReacoes'
 import { TOTAL_STEPS } from '@/app/criar/_hooks/useWizard'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'

@@ -363,6 +363,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                       <div className="flex flex-col items-center gap-4">
                         {orderData.qrCodeBase64 ? (
                           <div className="bg-white rounded-2xl p-3">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- QR PIX em base64 (data URI); next/image não se aplica */}
                             <img
                               src={`data:image/png;base64,${orderData.qrCodeBase64}`}
                               alt="QR Code PIX"

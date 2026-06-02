@@ -1,12 +1,6 @@
 // Cliente HTTP do browser para chamadas /api/*. Centraliza retry, timeout,
 // envelopes de erro e correlação por request_id.
 
-interface ApiSuccess<T> {
-  success: true
-  requestId?: string
-  data: T
-}
-
 export class ApiClientError extends Error {
   readonly isApiClientError = true
   constructor(

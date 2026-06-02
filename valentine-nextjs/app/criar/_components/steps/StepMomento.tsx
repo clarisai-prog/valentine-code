@@ -128,6 +128,7 @@ export default function StepMomento({ data, update, onNext, onBack, onSaveDraft,
       setIsTyping(false)
     }, TYPING_DELAY)
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- efeito de digitação roda ao trocar `tipo`; persistChat/reactedTo são estáveis
   }, [tipo])
 
   // Encerramento + avanço automático quando completo
@@ -147,6 +148,7 @@ export default function StepMomento({ data, update, onNext, onBack, onSaveDraft,
     }, TYPING_DELAY)
 
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- encerra uma vez quando isComplete; demais deps redisparariam o encerramento
   }, [isComplete])
 
   // Scroll automático
@@ -213,7 +215,6 @@ export default function StepMomento({ data, update, onNext, onBack, onSaveDraft,
       return (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="mt-2 space-y-3">
           {OPCOES_PRINCIPAIS.map(({ id, icon, label, desc }) => {
-            const ativo = false // nenhum selecionado ainda
             return (
               <button
                 key={id}

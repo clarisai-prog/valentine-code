@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
@@ -234,9 +234,9 @@ export default function CriarPage() {
       <AnimatePresence mode="wait">
         <motion.div
           key={wizard.step}
-          initial={(shouldReduceMotion ? false : { opacity: 0, y: 16 }) as any}
+          initial={(shouldReduceMotion ? false : { opacity: 0, y: 16 }) as never}
           animate={{ opacity: 1, y: 0 }}
-          exit={(shouldReduceMotion ? false : { opacity: 0, y: -8 }) as any}
+          exit={(shouldReduceMotion ? false : { opacity: 0, y: -8 }) as never}
           transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
         >
           {/* Step 0 — Abertura (sem WizardShell, fundo escuro) */}

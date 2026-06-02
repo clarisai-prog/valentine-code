@@ -1,4 +1,4 @@
-import { type Page, type APIRequestContext } from '@playwright/test'
+import { type APIRequestContext } from '@playwright/test'
 
 /**
  * Simula uma notificação de webhook do Mercado Pago

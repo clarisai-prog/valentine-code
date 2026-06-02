@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { errors, ApiError } from '@/lib/errors'
+import { errors } from '@/lib/errors'
 
 describe('errors factory', () => {
   it('unauthenticated → 401 + código UNAUTHENTICATED', () => {

@@ -30,7 +30,7 @@ function countdownText(dateStr: string): string | null {
   return `${days} dias`
 }
 
-export default function PreviewVivo({ data, presenteId, mode = 'lateral', onClose }: Props) {
+export default function PreviewVivo({ data, presenteId, mode = 'lateral' }: Props) {
   const [fotos, setFotos] = useState<FotoItem[]>([])
   const [showMobile, setShowMobile] = useState(false)
   // O countdown usa new Date() (tempo de render) — calcula só após montar para
@@ -101,6 +101,7 @@ export default function PreviewVivo({ data, presenteId, mode = 'lateral', onClos
       <div className="p-4">
         {capa && (
           <div className="mb-2 rounded-xl overflow-hidden aspect-video">
+            {/* eslint-disable-next-line @next/next/no-img-element -- preview interno (data/URL dinâmica); next/image não agrega aqui */}
             <img src={capa.url} alt="Capa" className="w-full h-full object-cover" />
           </div>
         )}
@@ -108,6 +109,7 @@ export default function PreviewVivo({ data, presenteId, mode = 'lateral', onClos
           <div className="grid grid-cols-3 gap-1">
             {galeria.slice(0, 9).map((f) => (
               <div key={f.id} className="aspect-square rounded-lg overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element -- preview interno (data/URL dinâmica); next/image não agrega aqui */}
                 <img src={f.url} alt="" className="w-full h-full object-cover" />
               </div>
             ))}

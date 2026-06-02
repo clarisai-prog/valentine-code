@@ -33,10 +33,6 @@ export default function StepConstrucao({ data, update, presenteId, onNext, onBac
   const oriBase = useOriReacoes('cartas', data.momento_tipo)
   const oriMsg = `${oriBase} ${SUBTABS[subStep].ori}`
 
-  const fotosValid = true // fotos são opcionais
-  const playlistValid = true // playlist opcional
-  const cartasValid = true // cartas opcionais
-
   function handleSubNext() {
     if (subStep < 2) {
       setSubStep((s) => s + 1)

@@ -73,6 +73,7 @@ export const POST = withApi('admin.pagamentos.sync', async (req, { params, log }
 
   const { error: updateError } = await db
     .from('pagamentos_presentes')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `updates` monta colunas dinâmicas; o tipo gerado do Supabase não cobre o cast
     .update(updates as any)
     .eq('id', pagamentoId)
 
