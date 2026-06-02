@@ -158,7 +158,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
     }
     setDeleting(true)
     try {
-      await apiFetch(`/api/projects/${encodeURIComponent(data.hash)}`, { method: 'DELETE' })
+      await apiFetch(`/api/presentes/${encodeURIComponent(data.id)}`, { method: 'DELETE' })
       onRefresh()
     } catch (err) {
       alert((err as ApiClientError).message ?? 'Erro ao excluir')

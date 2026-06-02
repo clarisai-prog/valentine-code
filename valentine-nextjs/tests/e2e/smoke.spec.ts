@@ -58,8 +58,8 @@ test.describe('Smoke — headers de segurança', () => {
 })
 
 test.describe('Smoke — endpoints protegidos', () => {
-  test('GET /api/projects sem auth retorna 401', async ({ request }) => {
-    const res = await request.get('/api/projects')
+  test('GET /api/presentes sem auth retorna 401', async ({ request }) => {
+    const res = await request.get('/api/presentes')
     expect(res.status()).toBe(401)
   })
 
