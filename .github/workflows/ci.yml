@@ -8,7 +8,10 @@ on:
 
 jobs:
   validate:
-    name: Lint, Typecheck & Build
+    # Build do `next build` roda na Vercel (preview por PR), onde os env vars
+    # de runtime estão configurados — assim nenhuma key precisa viver no GitHub.
+    # Aqui validamos só o que não exige secrets: tipos e lint.
+    name: Lint & Typecheck
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,14 +36,6 @@ jobs:
 
       - name: ESLint
         run: npx eslint . --ext .ts,.tsx --max-warnings 0
-
-      - name: Build
-        run: npm run build
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          NEXT_PUBLIC_BASE_URL: http://localhost:3000
 
   e2e-smoke:
     name: E2E Smoke Tests
