@@ -14,10 +14,9 @@ import StepMomento from '@/app/criar/_components/steps/StepMomento'
 import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
 import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
 
-// ── Steps lazy (4–6) — reduzem bundle inicial ───────────────────────────────
+// ── Steps lazy (4–5) — reduzem bundle inicial ───────────────────────────────
 const StepConstrucao = dynamic(() => import('@/app/criar/_components/steps/StepConstrucao'))
 const StepExpansoes = dynamic(() => import('@/app/criar/_components/steps/StepExpansoes'))
-const StepPlano = dynamic(() => import('@/app/criar/_components/steps/StepPlano'))
 
 export default function CriarPage() {
   const router = useRouter()
@@ -51,13 +50,15 @@ export default function CriarPage() {
 
   async function advance() {
     const def = stepByIndex(wizard.step)
-    if (def.goesToCheckout) {
-      await persistence.persistPlanoAndGoCheckout()
-      return
-    }
     if (def.persist) {
       const ok = await PERSIST_MAP[def.persist]()
       if (!ok) return // erro fica visível via wizard.error; não avança
+    }
+    // Última etapa de dados: depois de persistir, vai pro /checkout (escolha do
+    // plano + pagamento) em vez de `next()`.
+    if (def.goesToCheckout) {
+      await persistence.goToCheckout()
+      return
     }
     wizard.next()
   }
@@ -158,7 +159,6 @@ export default function CriarPage() {
           {current.key === 'universo' && <StepUniverso {...stepProps} />}
           {current.key === 'construcao' && <StepConstrucao {...stepProps} presenteId={wizard.presenteId} />}
           {current.key === 'expansoes' && <StepExpansoes {...stepProps} />}
-          {current.key === 'plano' && <StepPlano {...stepProps} />}
         </motion.div>
       </AnimatePresence>
     </>

@@ -94,7 +94,7 @@ export default function StepExpansoes({ data, update, onNext, onBack, onSaveDraf
       onBack={voltar}
       onSaveDraft={onSaveDraft}
       saving={saving}
-      nextLabel={expAtual === EXPANSOES.length - 1 ? 'Escolher plano →' : 'Próxima expansão →'}
+      nextLabel={expAtual === EXPANSOES.length - 1 ? 'Continuar para pagamento →' : 'Próxima expansão →'}
     >
       <div className="space-y-6">
         {/* Indicador de progresso das expansões */}

@@ -154,23 +154,20 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     })
   }, [wizard])
 
-  // ── Etapa 6 — Plano: salva e vai pro checkout ─────────────────────────────
-  // NOTA (Fase 3): o disparo de `gerar-destino` (gate plano<2) vai migrar para
-  // DEPOIS da escolha do plano no checkout. Por ora mantém o comportamento atual
-  // (plano já salvo aqui), só centralizado e sem engolir erro.
-  const persistPlanoAndGoCheckout = useCallback(async (): Promise<void> => {
-    if (!wizard.presenteId) return
-    const d = wizard.data
-    const ok = await wizard.saveStep({
-      plano_tipo: d.plano_tipo,
-      addon_jornada: d.addon_jornada,
-      addon_ceu_estelar: d.addon_ceu_estelar,
-      addon_momento_final: d.addon_momento_final,
-    })
-    if (!ok) return
-
-    fireBackgroundGen('/api/gerar-destino', wizard.presenteId)
-    router.push(`/checkout?presenteId=${wizard.presenteId}`)
+  // ── Saída do wizard → /checkout ───────────────────────────────────────────
+  // Fase 3: o Plano deixou de ser um step do wizard — passou a ser escolhido no
+  // /checkout. Aqui só redirecionamos (a etapa de Expansões já persistiu os
+  // add-ons via persistExpansoes). O `plano_tipo` fica no default do DB até o
+  // criador escolher no checkout; o disparo de `gerar-destino` (gate plano<2)
+  // migrou para DEPOIS dessa escolha, no CheckoutClient — antes ele rodava aqui
+  // com o default 2 e gerava o destino mesmo p/ quem fosse escolher o plano 1.
+  const goToCheckout = useCallback(async (): Promise<void> => {
+    const id = wizard.presenteId
+    if (!id) {
+      console.warn('[wizard] goToCheckout sem presenteId — abortado')
+      return
+    }
+    router.push(`/checkout?presenteId=${id}`)
   }, [wizard, router])
 
   // ── "Salvar rascunho" manual (botão do WizardShell) ───────────────────────
@@ -201,7 +198,7 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     persistUniverso,
     persistConstrucao,
     persistExpansoes,
-    persistPlanoAndGoCheckout,
+    goToCheckout,
     saveSnapshot,
   }
 }
