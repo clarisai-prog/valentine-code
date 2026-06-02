@@ -1,4 +1,14 @@
-'use client'
+// Tipos e defaults do Wizard de criação (`app/criar`).
+//
+// NÃO marcar com 'use client': é um módulo puro de tipos + uma constante + uma
+// função pura. A diretiva forçaria o módulo (e tudo que ele importa) para o
+// bundle client e criaria uma fronteira server/client desnecessária.
+//
+// Estrutura: `WizardData` é o NÚCLEO v2 (o que o wizard coleta hoje). A leitura
+// de presentes/rascunhos v1 antigos é feita por `migrarWizardDataV1paraV2`, que
+// mapeia os campos legados para o núcleo v2 — então o núcleo não precisa carregar
+// os campos legados. O contrato de gravação no banco vive em `presenteCreateSchema`
+// / `PatchSchema` (rotas), não aqui.
 
 export type UniversoId =
   | 'viagem' | 'historias' | 'gamer' | 'musica' | 'evolucao'
@@ -48,6 +58,24 @@ export interface ChatEstado {
   encerrado?: boolean
 }
 
+export interface MetadadosCasal {
+  personalidades: string[]
+  hobbies: string[]
+  estilo_ambiente?: string
+  time_futebol?: string
+  nome_pet?: string
+  jogo_favorito?: string
+  anime_favorito?: string
+  veiculo?: string
+  artista_musical?: string
+  lugar_viagem?: string
+  // legado — mantido para compat de leitura
+  tipo_relacao?: 'namoro' | 'casamento' | 'amizade' | 'familia' | 'outro'
+  apelido?: string
+  chamada_diaria?: string
+}
+
+// ─── Núcleo v2 (o que o wizard coleta hoje) ──────────────────────────────────
 export interface WizardData {
   schema_version: 2
 
@@ -76,24 +104,10 @@ export interface WizardData {
     universo_principal: UniversoId | ''
     universos_secundarios: UniversoId[]
   }
-  metadados_casal: {
-    personalidades: string[]
-    hobbies: string[]
-    estilo_ambiente?: string
-    time_futebol?: string
-    nome_pet?: string
-    jogo_favorito?: string
-    anime_favorito?: string
-    veiculo?: string
-    artista_musical?: string
-    lugar_viagem?: string
-    // legado — mantido para compat
-    tipo_relacao?: 'namoro' | 'casamento' | 'amizade' | 'familia' | 'outro'
-    apelido?: string
-    chamada_diaria?: string
-  }
+  metadados_casal: MetadadosCasal
 
-  // Estado de conversação persistente (sobrevive a voltar/avancar)
+  // Estado de conversação persistente (sobrevive a voltar/avancar) —
+  // vive APENAS no envelope do rascunho em localStorage; não vai a schema de API.
   chat_estado?: {
     momento?: ChatEstado
     historia?: ChatEstado
@@ -118,9 +132,14 @@ export interface WizardData {
 
   // ETAPA 6 — Plano
   plano_tipo: 1 | 2 | 3
+}
 
-  // ── Compat v1 (mantidos para leitura de presentes antigos) ────────────────
-  tipo_presente?: 'relacionamento' | 'pedido_surpresa' | ''
+// ─── Compat v1 — apenas para LEITURA de rascunhos/presentes antigos ───────────
+// Forma parcial do dado v1. Consumido só por `migrarWizardDataV1paraV2`, que o
+// converte para o núcleo v2 acima. Nenhum step do wizard lê estes campos.
+export interface WizardLegacyCompat {
+  schema_version?: 1 | undefined
+  tipo_presente?: string
   email_destinatario?: string
   textos_abertos?: {
     como_conheceram?: string
@@ -131,56 +150,16 @@ export interface WizardData {
     apelido_personalizado?: string
   }
   addon_jogo?: boolean
-  carta_texto?: string          // legado → mapeado para carta_abertura_texto
-  carta_assinatura?: string     // legado → mapeado para carta_abertura_assinatura
-  proposta?: {
-    pergunta: string
-    label_sim: string
-    label_nao: string
-    msg_sucesso: string
-  }
-  modulos_ativos?: {
-    galeria: boolean
-    playlist: boolean
-    carta_final: { ativa: boolean; texto?: string; assinatura?: string }
-    flip_cards: boolean
-    curiosidades_data: boolean
-    linha_do_tempo: boolean
-    mapa_estrelas: boolean
-    conquistas: boolean
-    modo_destino?: boolean
-    pergunta_personalizada: {
-      ativa: boolean
-      pergunta: string
-      formato: 'sim_nao' | 'texto_livre' | 'multipla_escolha'
-      opcoes: { texto: string }[]
-      mensagem_pos: string
-    }
-    proposta: boolean
-  }
-  linha_tempo?: MarcoLinha[]
-  conquistas_personalizadas?: { titulo_conquista: string }[]
-}
-
-// ─── v1 para compatibilidade de leitura ──────────────────────────────────────
-interface WizardDataV1Partial {
-  schema_version?: 1 | undefined
-  tipo_presente?: string
-  email_destinatario?: string
-  textos_abertos?: {
-    como_conheceram?: string
-    momento_marcante?: string
-    ama_na_pessoa?: string
-  }
-  modulos_ativos?: Record<string, unknown>
-  proposta?: { pergunta?: string; label_sim?: string; label_nao?: string; msg_sucesso?: string }
-  addon_jogo?: boolean
   carta_texto?: string
   carta_assinatura?: string
+  proposta?: { pergunta?: string; label_sim?: string; label_nao?: string; msg_sucesso?: string }
+  modulos_ativos?: Record<string, unknown>
+  linha_tempo?: MarcoLinha[]
+  conquistas_personalizadas?: { titulo_conquista: string }[]
   [key: string]: unknown
 }
 
-export function migrarWizardDataV1paraV2(v1: WizardDataV1Partial): WizardData {
+export function migrarWizardDataV1paraV2(v1: WizardLegacyCompat): WizardData {
   return {
     ...DEFAULT_WIZARD,
     nome_criador: String(v1.nome_criador ?? ''),
@@ -261,34 +240,4 @@ export const DEFAULT_WIZARD: WizardData = {
 
   // Etapa 6
   plano_tipo: 2,
-
-  // Compat v1
-  tipo_presente: 'relacionamento',
-  email_destinatario: '',
-  textos_abertos: { como_conheceram: '' },
-  addon_jogo: false,
-  carta_texto: '',
-  carta_assinatura: '',
-  proposta: { pergunta: '', label_sim: 'Sim! 💖', label_nao: 'Ainda não...', msg_sucesso: '' },
-  modulos_ativos: {
-    galeria: true,
-    playlist: true,
-    carta_final: { ativa: true, texto: '', assinatura: '' },
-    flip_cards: true,
-    curiosidades_data: true,
-    linha_do_tempo: false,
-    mapa_estrelas: false,
-    conquistas: false,
-    modo_destino: true,
-    pergunta_personalizada: {
-      ativa: false,
-      pergunta: '',
-      formato: 'texto_livre',
-      opcoes: [],
-      mensagem_pos: '',
-    },
-    proposta: false,
-  },
-  linha_tempo: [],
-  conquistas_personalizadas: [],
 }
