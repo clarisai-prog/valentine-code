@@ -7,15 +7,16 @@ A **pessoa especial** é quem recebe o presente — nunca é quem preenche aqui.
 
 > Provedor de pagamento: **Mercado Pago é o único** (Brick em `/checkout`). Não há PagBank.
 
-## Fluxo de telas (`TOTAL_STEPS = 5` → 6 telas, 0–5)
+## Fluxo de telas (`TOTAL_STEPS = 4` → 5 telas, 0–4)
 `0 Abertura` → `1 Momento` → `2 História` *(1º save no DB via `createDraft`)* → `3 Universo`
-→ `4 Construção` *(Fotos · Playlist · Cartas)* → `5 Expansões` → **`/checkout`** (rota separada, **escolha do plano + pagamento**).
+→ `4 Construção` *(Fotos · Playlist · Cartas · Jornada)* → **`/checkout`** (rota separada, **escolha do plano + pagamento**).
 
-- Steps **0–3** são import *eager*; **4–5** são `dynamic()` (reduz bundle inicial).
-- Telas **conversacionais** (Momento, História, Universo) usam o chat do Ori; as de **ferramenta** (Construção, Expansões) são formulário.
+- Steps **0–3** são import *eager*; **4** é `dynamic()` (reduz bundle inicial).
+- Telas **conversacionais** (Momento, História, Universo) usam o chat do Ori; a de **ferramenta** (Construção) é formulário.
 - O **checkout NÃO é um step** — é a rota `/checkout`, para onde o wizard redireciona ao final (`/checkout?presenteId=…`). **O plano é escolhido lá**, não mais no wizard (Fase 3).
+- Os **3 add-ons** aparecem contextualmente (Fase 4 — não há mais `StepExpansoes`): **Céu do Primeiro Encontro** e **Momento Final** no Universo; **Jornada Jogável** como última sub-etapa da Construção.
 
-> ⚠️ **Refactor em andamento** (`notas/PLANOS/refactor-wizard-criar.md`): ✅ chat estilo WhatsApp (Fase 2) e ✅ Plano migrado pro `/checkout` (Fase 3). Pendente: distribuir os 3 upsells de Expansões pelas etapas (Fase 4). Este README descreve o estado **atual**; será atualizado ao fim do refactor.
+> ✅ **Refactor concluído** (`notas/PLANOS/refactor-wizard-criar.md`): chat estilo WhatsApp (Fase 2), Plano migrado pro `/checkout` (Fase 3) e 3 upsells distribuídos / Expansões dissolvido (Fase 4).
 
 ## Arquivos desta pasta
 
@@ -31,13 +32,15 @@ A **pessoa especial** é quem recebe o presente — nunca é quem preenche aqui.
 | `_components/steps/StepAbertura.tsx` | Step 0 — boas-vindas (sem coleta) |
 | `_components/steps/StepMomento.tsx` | Step 1 — tipo de momento (pedido especial / data / outro) |
 | `_components/steps/StepHistoria.tsx` | Step 2 — história do casal; primeiro save no banco |
-| `_components/steps/StepUniverso.tsx` | Step 3 — universo temático + metadados do casal |
-| `_components/steps/StepConstrucao.tsx` | Step 4 — orquestrador de fotos/cartas/playlist |
+| `_components/steps/StepUniverso.tsx` | Step 3 — universo temático + metadados do casal + upsells Céu Estelar / Momento Final |
+| `_components/steps/StepConstrucao.tsx` | Step 4 — orquestrador de fotos/playlist/cartas + sub-etapa Jornada; última etapa antes do checkout |
 | `_components/steps/StepConstrucaoFotos.tsx` · `...Playlist.tsx` · `...Cartas.tsx` | Sub-steps da Construção |
-| `_components/steps/StepExpansoes.tsx` | Step 5 — add-ons (Jornada Jogável, Céu do Primeiro Encontro, Momento Final); última etapa antes do checkout |
+| `_components/upsells/UpsellCard.tsx` · `UpsellPreview.tsx` · `MomentoFinalFields.tsx` | Add-ons contextuais (oferta + mockup + campos do Momento Final) |
+| `_data/upsells.ts` | Tabela dos 3 add-ons + `gerarPerguntaDefault` |
 | `_components/steps/PreviewVivo.tsx` | Preview em tempo real durante a Construção |
 
 > O **plano (1/2/3)** é escolhido no `/checkout` (`app/checkout/CheckoutClient.tsx`), não há mais `StepPlano` no wizard.
+> Os **add-ons** não têm mais tela própria (`StepExpansoes` dissolvido na Fase 4): vêm como ofertas contextuais.
 
 ## Depende de
 - `lib/presente/wizardtypes.ts` — `WizardData` + `DEFAULT_WIZARD` + migração v1→v2 (fonte dos tipos do wizard)
