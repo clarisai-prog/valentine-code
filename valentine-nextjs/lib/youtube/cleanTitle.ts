@@ -51,6 +51,25 @@ const PREFIXES_TO_REMOVE: RegExp[] = [
   /^\s*video\s*-\s*/i,
 ]
 
+/**
+ * Decodifica as HTML entities que a YouTube Data API devolve nos títulos/canais
+ * (ex.: "Matheus &amp; Kauan", "It&#39;s My Life", "&quot;…&quot;"). Sem isso o
+ * texto aparece com o código cru na UI. Numéricas/hex primeiro e `&amp;` por
+ * último, pra não decodificar duas vezes (ex.: "&amp;lt;" → "&lt;", não "<").
+ */
+export function decodeHtmlEntities(input: string): string {
+  if (!input) return input
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+}
+
 // Sufixos de canal — " - Topic" (auto-gerado), "VEVO", "Official", etc.
 const ARTIST_SUFFIXES = [' - Topic', 'VEVO', 'Official', 'Oficial', 'Music', 'Musica'] as const
 
@@ -81,8 +100,10 @@ export interface CleanedTitle {
  * - Limpa o nome do canal.
  */
 export function cleanTitle(rawTitle: string, channelTitle: string): CleanedTitle {
-  let title = rawTitle
-  let artist = channelTitle
+  // Decodifica entities ANTES de qualquer regex (senão "&amp;" vaza pra UI).
+  const decodedChannel = decodeHtmlEntities(channelTitle)
+  let title = decodeHtmlEntities(rawTitle)
+  let artist = decodedChannel
 
   for (const regex of SUFFIXES_TO_REMOVE) title = title.replace(regex, '')
   for (const regex of PREFIXES_TO_REMOVE) title = title.replace(regex, '')
@@ -92,7 +113,7 @@ export function cleanTitle(rawTitle: string, channelTitle: string): CleanedTitle
   if (dashMatch) {
     const possibleArtist = dashMatch[1].trim()
     const possibleTitle = dashMatch[2].trim()
-    const cleanChannel = cleanChannelName(channelTitle)
+    const cleanChannel = cleanChannelName(decodedChannel)
     const a = possibleArtist.toLowerCase()
     const c = cleanChannel.toLowerCase()
     if (c && (c.includes(a) || a.includes(c))) {

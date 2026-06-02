@@ -20,7 +20,7 @@ const csp = [
     ? "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com https://sdk.mercadopago.com https://http2.mlstatic.com"
     : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://sdk.mercadopago.com https://http2.mlstatic.com", // Turnstile widget + Next 15 hydration inline + MP SDK + MP Brick CDN
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabaseOrigin} https://api.qrserver.com https://res.cloudinary.com https://*.mercadolibre.com https://*.mercadolivre.com https://http2.mlstatic.com`,
+  `img-src 'self' data: blob: ${supabaseOrigin} https://api.qrserver.com https://res.cloudinary.com https://i.ytimg.com https://*.ytimg.com https://*.mercadolibre.com https://*.mercadolivre.com https://http2.mlstatic.com`,
   `media-src 'self' blob: ${supabaseOrigin} https://res.cloudinary.com`,
   "font-src 'self' https://fonts.gstatic.com data:",
   `connect-src 'self' ${supabaseOrigin} https://www.espacoamori.com https://espacoamori.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mercadolivre.com https://http2.mlstatic.com`,

@@ -1,5 +1,24 @@
 import { describe, it, expect } from 'vitest'
-import { cleanTitle, cleanChannelName } from '@/lib/youtube/cleanTitle'
+import { cleanTitle, cleanChannelName, decodeHtmlEntities } from '@/lib/youtube/cleanTitle'
+
+describe('decodeHtmlEntities', () => {
+  it('decodifica &amp; → &', () => {
+    expect(decodeHtmlEntities('Matheus &amp; Kauan')).toBe('Matheus & Kauan')
+  })
+  it('decodifica aspas e apóstrofo (numérica e nomeada)', () => {
+    expect(decodeHtmlEntities('It&#39;s My Life')).toBe("It's My Life")
+    expect(decodeHtmlEntities('&quot;Hello&quot;')).toBe('"Hello"')
+  })
+  it('decodifica hexadecimal', () => {
+    expect(decodeHtmlEntities('caf&#xe9;')).toBe('café')
+  })
+  it('não decodifica duas vezes (&amp;lt; → &lt;)', () => {
+    expect(decodeHtmlEntities('&amp;lt;')).toBe('&lt;')
+  })
+  it('preserva texto sem entities', () => {
+    expect(decodeHtmlEntities('Coldplay')).toBe('Coldplay')
+  })
+})
 
 describe('cleanChannelName', () => {
   it('remove " - Topic"', () => {
@@ -50,5 +69,12 @@ describe('cleanTitle', () => {
 
   it('marca cleaned=false quando nada muda', () => {
     expect(cleanTitle('Paradise', 'Coldplay').cleaned).toBe(false)
+  })
+
+  it('decodifica HTML entities no título e no canal', () => {
+    const r = cleanTitle('Matheus &amp; Kauan - As melhores', 'Matheus &amp; Kauan')
+    expect(r.titulo).not.toContain('&amp;')
+    expect(r.artista).toBe('Matheus & Kauan')
+    expect(r.cleaned).toBe(true)
   })
 })

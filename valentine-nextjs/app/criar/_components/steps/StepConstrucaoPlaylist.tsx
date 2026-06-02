@@ -36,6 +36,9 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
   const [jaBuscou, setJaBuscou] = useState(false)
   const [linkInput, setLinkInput] = useState('')
   const [linkErro, setLinkErro] = useState<string | null>(null)
+  // IDs cujas thumbs falharam ao carregar → mostra placeholder 🎵 em vez do
+  // ícone de imagem quebrada (defesa caso o host mude ou a thumb não exista).
+  const [brokenThumbs, setBrokenThumbs] = useState<Set<string>>(new Set())
   const abortRef = useRef<AbortController | null>(null)
 
   const cheio = faixas.length >= limite
@@ -192,11 +195,16 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
                 className="flex items-center gap-3 rounded-xl px-3 py-2"
                 style={{ background: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}
               >
-                {t.thumb_url ? (
+                {t.thumb_url && !brokenThumbs.has(t.youtube_id) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.thumb_url} alt="" className="w-16 h-10 rounded-md object-cover flex-shrink-0" />
+                  <img
+                    src={t.thumb_url}
+                    alt=""
+                    className="w-16 h-10 rounded-md object-cover flex-shrink-0"
+                    onError={() => setBrokenThumbs((s) => new Set(s).add(t.youtube_id))}
+                  />
                 ) : (
-                  <div className="w-16 h-10 rounded-md flex-shrink-0" style={{ background: 'var(--wiz-border)' }} />
+                  <div className="w-16 h-10 rounded-md flex-shrink-0 flex items-center justify-center text-base" style={{ background: 'var(--wiz-border)' }}>🎵</div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate" style={{ color: 'var(--wiz-text)' }}>{t.titulo}</div>
@@ -257,9 +265,14 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
               style={{ background: 'var(--wiz-rose-light)', border: '1px solid var(--wiz-border)' }}
             >
               <div className="flex items-center gap-3">
-                {f.thumb_url ? (
+                {f.thumb_url && !brokenThumbs.has(f.youtube_id) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.thumb_url} alt="" className="w-16 h-10 rounded-md object-cover flex-shrink-0" />
+                  <img
+                    src={f.thumb_url}
+                    alt=""
+                    className="w-16 h-10 rounded-md object-cover flex-shrink-0"
+                    onError={() => setBrokenThumbs((s) => new Set(s).add(f.youtube_id))}
+                  />
                 ) : (
                   <div className="w-16 h-10 rounded-md flex-shrink-0 flex items-center justify-center text-base" style={{ background: 'var(--wiz-border)' }}>🎵</div>
                 )}
