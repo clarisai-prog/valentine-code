@@ -11,7 +11,7 @@
 
 export type StepKey =
   | 'abertura' | 'momento' | 'historia' | 'universo'
-  | 'construcao' | 'expansoes' | 'plano'
+  | 'construcao' | 'expansoes'
 
 // Chaves dos métodos de persistência (em useWizardPersistence) acionados ao sair
 // de cada etapa. Etapas sem coleta de dados (abertura, momento) não persistem.
@@ -23,7 +23,11 @@ export interface WizardStepMeta {
   index: number
   /** Método de persistência rodado ao avançar (undefined = só navega). */
   persist?: PersistKey
-  /** Última etapa: avançar não é `next()`, é ir para o /checkout. */
+  /**
+   * Última etapa de dados: depois de persistir, avançar não é `next()` — é ir
+   * para o /checkout (onde o criador escolhe o plano e paga). Combina com
+   * `persist`: a etapa grava seus dados E redireciona.
+   */
   goesToCheckout?: boolean
   /** Telas conversacionais (chat do Ori). */
   conversa?: boolean
@@ -35,11 +39,12 @@ export const WIZARD_STEPS: WizardStepMeta[] = [
   { key: 'historia',   index: 2, conversa: true, persist: 'historia' },
   { key: 'universo',   index: 3, conversa: true, persist: 'universo' },
   { key: 'construcao', index: 4, persist: 'construcao' },
-  { key: 'expansoes',  index: 5, persist: 'expansoes' },
-  { key: 'plano',      index: 6, goesToCheckout: true },
+  // Fase 3: o Plano saiu do wizard (migrou pro /checkout). Expansões é a última
+  // etapa de dados: persiste os add-ons E redireciona pro pagamento.
+  { key: 'expansoes',  index: 5, persist: 'expansoes', goesToCheckout: true },
 ]
 
-// Índice máximo (0-based). 7 telas → 6. Fonte única; useWizard importa daqui.
+// Índice máximo (0-based). 6 telas → 5. Fonte única; useWizard importa daqui.
 export const TOTAL_STEPS = WIZARD_STEPS.length - 1
 
 export function stepByIndex(index: number): WizardStepMeta {

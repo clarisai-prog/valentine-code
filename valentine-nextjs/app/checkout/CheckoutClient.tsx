@@ -14,9 +14,17 @@ import CheckoutStatusScreen from './_components/CheckoutStatusScreen'
 const MpBrickContainer = dynamic(() => import('./_components/MpBrickContainer'), {
   ssr: false,
 })
-import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS, PLANO_LIMITE_FOTOS, PLANO_VALIDADE } from '@/lib/presente/presenteConfig'
 
 let mpInitialized = false
+
+// Seletor de plano no checkout (Fase 3 — o plano saiu do wizard). Tabela enxuta;
+// a comparação completa de features vive na landing/pricing.
+const PLANOS_CHECKOUT: { tipo: 1 | 2 | 3; destaque?: string; resumo: string }[] = [
+  { tipo: 1, resumo: `${PLANO_LIMITE_FOTOS[1]} fotos · link por ${PLANO_VALIDADE[1]}` },
+  { tipo: 2, destaque: 'Mais escolhido', resumo: `Universo temático · ${PLANO_LIMITE_FOTOS[2]} fotos · ${PLANO_VALIDADE[2]}` },
+  { tipo: 3, resumo: `Tudo + Proposta e Mapa das Estrelas · ${PLANO_LIMITE_FOTOS[3]} fotos · ${PLANO_VALIDADE[3]}` },
+]
 
 export interface CheckoutPresente {
   id: string
@@ -44,6 +52,10 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Plano agora é escolhido AQUI (saiu do wizard). Semente = o que está no DB
+  // (default 2 se nulo, coagido na page). O server recalcula o total a partir do
+  // DB ao cobrar, então gravamos a escolha antes de iniciar o pagamento.
+  const [planoTipo, setPlanoTipo] = useState<1 | 2 | 3>(presente.plano_tipo)
   const [metodo, setMetodo] = useState<'pix' | 'cartao'>('pix')
   const [cupomCodigo, setCupomCodigo] = useState('')
   const [descontoAplicado, setDescontoAplicado] = useState<number | null>(null)
@@ -59,6 +71,9 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   const [copiado, setCopiado] = useState(false)
   const [deviceSessionId, setDeviceSessionId] = useState<string | null>(null)
   const orderDataRef = useRef<OrderData | null>(null)
+  // gerar-destino dispara no máximo uma vez por sessão de checkout (idempotente
+  // no server, mas evita chamadas repetidas a cada tentativa de pagamento).
+  const destinoFiredRef = useRef(false)
 
   useEffect(() => {
     if (!mpInitialized && process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY) {
@@ -101,9 +116,9 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       ? presente.nome_destinatario
       : 'você'
 
-  // Preço
-  const base = PLANO_PRECOS[presente.plano_tipo] ?? PLANO_PRECOS[2]
-  const inclusos = PLANO_INCLUI_ADDONS[presente.plano_tipo] ?? []
+  // Preço (preview no cliente; o server recalcula a partir do DB ao cobrar)
+  const base = PLANO_PRECOS[planoTipo] ?? PLANO_PRECOS[2]
+  const inclusos = PLANO_INCLUI_ADDONS[planoTipo] ?? []
 
   const extras: { label: string; valor: number }[] = []
   if (presente.addon_jogo && !inclusos.includes('jornada'))
@@ -134,7 +149,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       setError(err.message ?? 'Erro no formulário de cartão')
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerEmail, metodo, cupomCodigo, descontoAplicado, presente.plano_tipo])
+  }, [customerEmail, metodo, cupomCodigo, descontoAplicado, planoTipo])
 
   // 3DS listener
   useEffect(() => {
@@ -196,6 +211,45 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderData?.paymentId ?? orderData?.orderId, startPolling])
 
+  // Troca de plano: muda o preço base → o cupom aplicado pode não valer mais,
+  // então zeramos o desconto. A gravação no DB acontece ao iniciar o pagamento
+  // (patchPlano), que é quando o valor cobrado é definido server-side.
+  function selectPlano(tipo: 1 | 2 | 3) {
+    if (tipo === planoTipo) return
+    setPlanoTipo(tipo)
+    setDescontoAplicado(null)
+    setCupomAplicadoMsg(null)
+  }
+
+  // Grava o plano escolhido no DB. O server (/api/mercadopago/checkout) recalcula
+  // o total a partir do DB e IGNORA o body por segurança (B2) — então o DB precisa
+  // refletir a escolha ANTES de cobrar.
+  async function patchPlano(tipo: 1 | 2 | 3): Promise<boolean> {
+    try {
+      const res = await fetch(`/api/presentes/${presente.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plano_tipo: tipo }),
+      })
+      return res.ok
+    } catch {
+      return false
+    }
+  }
+
+  // Dispara a leitura de destino (Modo Destino). Migrada do fim do wizard: antes
+  // rodava com o plano default 2 mesmo p/ quem fosse escolher o plano 1. Aqui só
+  // dispara depois da escolha (gate plano>=2 + idempotência no server cuidam do resto).
+  function fireDestinoOnce() {
+    if (destinoFiredRef.current) return
+    destinoFiredRef.current = true
+    fetch('/api/gerar-destino', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ presenteId: presente.id }),
+    }).catch((err) => console.warn('[checkout] gerar-destino falhou:', err))
+  }
+
   async function aplicarCupom() {
     setCupomAplicadoMsg(null)
     setDescontoAplicado(null)
@@ -204,7 +258,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       const res = await fetch('/api/cupom/validar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codigo: cupomCodigo.trim(), planoTipo: presente.plano_tipo, valorOriginal: subtotal }),
+        body: JSON.stringify({ codigo: cupomCodigo.trim(), planoTipo, valorOriginal: subtotal }),
       })
       const json = await res.json()
       if (!res.ok || !json.valido) {
@@ -239,12 +293,22 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
     setOrderData(null)
     setChallengeUrl(null)
     try {
+      // Grava o plano escolhido ANTES de cobrar — o server recalcula o total a
+      // partir do DB (fonte de verdade). Sem isto, cobraria o plano antigo.
+      const planoOk = await patchPlano(planoTipo)
+      if (!planoOk) {
+        setError('Não consegui salvar o plano escolhido. Tente novamente.')
+        return // o finally zera o loading
+      }
+      // Plano confirmado → dispara a leitura de destino (gate plano>=2 no server).
+      if (planoTipo >= 2) fireDestinoOnce()
+
       const res = await fetch('/api/mercadopago/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           presenteId: presente.id,
-          planoTipo: presente.plano_tipo,
+          planoTipo,
           addJornada: presente.addon_jogo,
           addCeuEstelar: presente.addon_ceu_estelar,
           addMomentoFinal: presente.addon_momento_final,
@@ -387,7 +451,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
               Resumo do pedido
             </p>
             <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-text)' }}>
-              <span>{PLANO_NOMES[presente.plano_tipo]}</span>
+              <span>{PLANO_NOMES[planoTipo]}</span>
               <span>R$ {base.toFixed(2)}</span>
             </div>
             {extras.map((e) => (
@@ -477,6 +541,55 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           {/* Formulário (antes de criar order) */}
           {!orderData && (
             <>
+              {/* Seleção de plano (migrada do wizard — Fase 3) */}
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
+                  Escolha seu plano
+                </p>
+                <div className="grid gap-2" role="radiogroup" aria-label="Plano do presente">
+                  {PLANOS_CHECKOUT.map((p) => {
+                    const selected = planoTipo === p.tipo
+                    return (
+                      <button
+                        key={p.tipo}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => selectPlano(p.tipo)}
+                        className="text-left rounded-xl border-2 p-3.5 transition-all flex items-center justify-between gap-3 hover:-translate-y-0.5"
+                        style={{
+                          borderColor: selected ? 'var(--wiz-rose)' : 'var(--wiz-border)',
+                          backgroundColor: selected ? 'rgba(201,122,142,0.08)' : 'var(--wiz-card)',
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+                              {PLANO_NOMES[p.tipo]}
+                            </span>
+                            {p.destaque && (
+                              <span
+                                className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                                style={{ backgroundColor: 'var(--wiz-rose)', color: '#FFFFFF' }}
+                              >
+                                {p.destaque}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{p.resumo}</p>
+                        </div>
+                        <span
+                          className="text-base font-bold whitespace-nowrap"
+                          style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
+                        >
+                          R$ {PLANO_PRECOS[p.tipo]}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--wiz-muted)' }}>
                   Seus dados
@@ -648,7 +761,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           )}
 
           <CheckoutTrustFooter
-            planName={PLANO_NOMES[presente.plano_tipo]}
+            planName={PLANO_NOMES[planoTipo]}
             planPrice={total}
             paymentMethod={metodo === 'cartao' ? 'card' : 'pix'}
             variant="full"
