@@ -16,6 +16,7 @@ import { useProfile } from '@/hooks/useProfile'
 import { calcularSigno } from '@/lib/astrologia/calcularSigno'
 import type { ConversationStep } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData } from '@/app/criar/_hooks/useWizard'
+import { hojeISO, isMarcoZeroFuturo, isHistoriaValida } from '@/app/criar/_data/historiaValidation'
 
 const MESES_BR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -80,11 +81,11 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
   }, [profile.loading, profile.fullName, profile.nascDiaMes])
 
   // #6 — marco zero não pode ser futuro, exceto em pedido de namoro.
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeISO()
   const namoroException = data.momento_tipo === 'pedido_especial' && data.momento_subtipo === 'namoro'
-  const marcoFuturo = !!data.marco_zero_data && !namoroException && data.marco_zero_data > hoje
+  const marcoFuturo = isMarcoZeroFuturo(data.marco_zero_data, data.momento_tipo, data.momento_subtipo, hoje)
 
-  const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0 && !marcoFuturo
+  const valid = isHistoriaValida(data, hoje)
 
   // Perguntas da conversa. A saudação é dobrada na 1ª pergunta (sem step "intro"
   // que dependia de auto-avanço). O "encerramento" é o fechamento sem input.
