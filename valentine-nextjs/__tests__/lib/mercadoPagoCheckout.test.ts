@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { MercadoPagoOrder, MercadoPagoPayment } from '@/lib/pagamento/mercadoPagoClient'
+import type { MercadoPagoOrder } from '@/lib/pagamento/mercadoPagoClient'
 
 describe('PIX order parsing', () => {
   it('extrai QR code base64 da resposta da order', () => {

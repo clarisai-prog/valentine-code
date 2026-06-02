@@ -11,7 +11,6 @@ type StepId =
 export function useOriReacoes(step: StepId, momentoTipo?: MomentoTipo | ''): string {
   return useMemo(
     () => getOriReacao(step, momentoTipo),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [step, momentoTipo],
   )
 }

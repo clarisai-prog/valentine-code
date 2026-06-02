@@ -55,6 +55,7 @@ function AdminLogo() {
   return (
     <div className="flex items-center gap-2">
       {LOGO_SRC ? (
+        // eslint-disable-next-line @next/next/no-img-element -- logo do painel admin (SVG/URL de env); next/image desnecessário
         <img
           src={LOGO_SRC}
           alt="Espaço AmOri"

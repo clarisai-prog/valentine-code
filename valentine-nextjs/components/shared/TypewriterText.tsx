@@ -43,6 +43,7 @@ export default function TypewriterText({ text, speed = 35, onComplete, className
     }, speed)
 
     return () => window.clearInterval(interval)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reinicia o efeito ao mudar text/speed; `skip` é lido só na 1ª execução
   }, [text, speed])
 
   return (

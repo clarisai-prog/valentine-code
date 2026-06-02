@@ -13,7 +13,7 @@ interface Props {
 
 interface FotoUploadItem { id: string; url: string }
 
-export default function StepConstrucaoFotos({ data, update, presenteId }: Props) {
+export default function StepConstrucaoFotos({ data, presenteId }: Props) {
   const limite = PLANO_LIMITE_FOTOS[data.plano_tipo] ?? 8
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +83,7 @@ export default function StepConstrucaoFotos({ data, update, presenteId }: Props)
         </label>
         {capa ? (
           <div className="relative rounded-xl overflow-hidden aspect-video" style={{ border: '2px solid var(--wiz-rose)' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- preview de upload (blob/URL dinâmica); next/image não agrega aqui */}
             <img src={capa.url} alt="Capa" className="w-full h-full object-cover" />
             <button
               onClick={() => remove(capa.id, 'capa')}
@@ -122,6 +123,7 @@ export default function StepConstrucaoFotos({ data, update, presenteId }: Props)
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           {galeria.map((f) => (
             <div key={f.id} className="relative aspect-square rounded-xl overflow-hidden group">
+              {/* eslint-disable-next-line @next/next/no-img-element -- preview de upload (blob/URL dinâmica); next/image não agrega aqui */}
               <img src={f.url} alt="" className="w-full h-full object-cover" />
               <button
                 onClick={() => remove(f.id, 'galeria')}

@@ -21,7 +21,7 @@ describe('getContadorTexto', () => {
   })
 
   it('retorna null para tipo inexistente', () => {
-    expect(getContadorTexto('viagem', 'tipo_inexistente' as any)).toBeNull()
+    expect(getContadorTexto('viagem', 'tipo_inexistente' as never)).toBeNull()
   })
 
   it('cobre todos os 12 universos', () => {

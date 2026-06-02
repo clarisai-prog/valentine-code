@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { NextRequest } from 'next/server'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { getPresenteById, updatePresente } from '@/lib/repositories/presenteRepository'
+import { getPresenteById } from '@/lib/repositories/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import type { Database } from '@/lib/db-types'
@@ -43,7 +43,7 @@ export const PATCH = withApi('presentes:personalizar', async (req: NextRequest, 
   // Atualizar presente (cartas)
   const { carta_texto, carta_final_texto, carta_final_assinatura, carta_assinatura, linha_tempo, conquistas, ...rest } = body
   if (Object.keys(rest).length > 0) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     void rest
   }
 

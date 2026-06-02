@@ -129,7 +129,6 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
   const onNextRef = useRef(onNext)
   useEffect(() => { onNextRef.current = onNext }, [onNext])
 
-  const valid = data.config_universo.universo_principal !== ''
   const principal = data.config_universo.universo_principal
 
   const m = data.metadados_casal ?? { personalidades: [], hobbies: [] }
@@ -236,7 +235,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
       return () => cancelAutoAdvance()
     }
     cancelAutoAdvance()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [principal, currentStepIndex, isTyping])
 
   function cancelAutoAdvance() {

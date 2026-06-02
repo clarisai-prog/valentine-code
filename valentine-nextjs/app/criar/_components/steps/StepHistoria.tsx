@@ -218,9 +218,6 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
     }
   }, [isTyping, currentStepIndex, isComplete])
 
-  // Validação global do step
-  const valid = data.nome_destinatario.trim().length >= 2 && data.marco_zero_data.trim().length > 0
-
   // Avanço automático no intro (sem input) — só se não havia estado salvo na montagem
   useEffect(() => {
     if (currentStepIndex === 0 && !isTyping && !initialSavedChat.current) {
@@ -228,7 +225,7 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
       return () => clearTimeout(timer)
     }
   // initialSavedChat.current é estável (ref) — não precisa estar nas deps
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [currentStepIndex, isTyping, goToNext])
 
   // Avanço automático no encerramento (último step, sem input)
@@ -250,6 +247,7 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
       advanceTimerRef.current = setTimeout(() => handleNext(), 1200)
     }
     return () => { if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dispara só na transição de isComplete; incluir handleNext/savedChat redispararia o avanço
   }, [isComplete])
 
   // Limpa timers pendentes ao desmontar

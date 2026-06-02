@@ -6,15 +6,15 @@
   "regions": ["gru1"],
   "github": { "silent": true },
   "functions": {
-    "app/api/upload/route.ts": { "maxDuration": 30 },
-    "app/api/presentes/[id]/fotos/route.ts": { "maxDuration": 30 },
-    "app/api/wizard/sugestao-carta/route.ts": { "maxDuration": 15 },
-    "app/api/mercadopago/webhook/route.ts": { "maxDuration": 30 },
-    "app/api/mercadopago/checkout/route.ts": { "maxDuration": 15 },
-    "app/api/crons/avisos-expiracao/route.ts": { "maxDuration": 60 },
-    "app/api/crons/rascunhos-abandonados/route.ts": { "maxDuration": 60 },
-    "app/api/crons/aniversario-destinatario/route.ts": { "maxDuration": 60 },
-    "app/api/crons/limpar-rascunhos/route.ts": { "maxDuration": 60 }
+    "app/api/**/upload/route.ts": { "maxDuration": 30 },
+    "app/api/**/fotos/route.ts": { "maxDuration": 30 },
+    "app/api/**/wizard/sugestao-carta/route.ts": { "maxDuration": 15 },
+    "app/api/**/mercadopago/webhook/route.ts": { "maxDuration": 30 },
+    "app/api/**/mercadopago/checkout/route.ts": { "maxDuration": 15 },
+    "app/api/**/crons/avisos-expiracao/route.ts": { "maxDuration": 60 },
+    "app/api/**/crons/rascunhos-abandonados/route.ts": { "maxDuration": 60 },
+    "app/api/**/crons/aniversario-destinatario/route.ts": { "maxDuration": 60 },
+    "app/api/**/crons/limpar-rascunhos/route.ts": { "maxDuration": 60 }
   },
   "redirects": [
     {

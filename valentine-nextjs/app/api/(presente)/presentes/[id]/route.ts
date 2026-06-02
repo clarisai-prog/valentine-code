@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import { NextRequest } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
-import { getPresenteById, updatePresente } from '@/lib/repositories/presenteRepository'
+import { getPresenteById, updatePresente, deletePresenteById } from '@/lib/repositories/presenteRepository'
 import { upsertPropostaSimNao } from '@/lib/presente/proposta'
 import { calcularSigno } from '@/lib/astrologia/calcularSigno'
 import { errors } from '@/lib/errors'
+import { cacheTags } from '@/lib/cacheTags'
 import type { Json } from '@/lib/db-types'
 
 const PatchSchema = z.object({
@@ -100,4 +102,18 @@ export const GET = withApi('presentes:get', async (_req: NextRequest, ctx) => {
   if (presente.usuario_id !== user.id) throw errors.forbidden()
 
   return jsonOk({ presente })
+})
+
+export const DELETE = withApi('presentes:delete', async (_req: NextRequest, ctx) => {
+  const user = await requireUser()
+  const { id } = ctx.params as { id: string }
+
+  const presente = await getPresenteById(id)
+  if (!presente) throw errors.notFound('Presente não encontrado')
+  if (presente.usuario_id !== user.id) throw errors.forbidden()
+
+  await deletePresenteById(id, user.id)
+
+  if (presente.link_hash) revalidateTag(cacheTags.project(presente.link_hash))
+  return jsonOk()
 })

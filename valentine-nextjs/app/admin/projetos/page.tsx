@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { AdminBadge } from '@/components/admin/ui/AdminBadge'
 import { AdminButton } from '@/components/admin/ui/AdminButton'
