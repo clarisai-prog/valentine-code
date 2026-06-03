@@ -121,6 +121,13 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
             <span className="capitalize">{universo}</span>
             <span>·</span>
             <span className="font-mono text-xs">{presente.link_hash ?? 'sem link'}</span>
+            <span>·</span>
+            <span className="font-mono text-xs">
+              código:{' '}
+              <span className="text-[var(--color-text)]">
+                {presente.codigo_protecao ?? 'sem código'}
+              </span>
+            </span>
             {presente.link_hash && (
               <AdminButton
                 href={`/p/${presente.link_hash}`}
