@@ -60,7 +60,8 @@ export default function PersonalizarDrawer({ presenteId, nomeDestinatario, onClo
       ])
 
       if (resPresente?.presente) {
-        setCartaAbertura(resPresente.presente.carta_texto ?? '')
+        // v2 canônico; fallback v1 só enquanto houver presentes não backfillados.
+        setCartaAbertura(resPresente.presente.carta_abertura_texto ?? resPresente.presente.carta_texto ?? '')
         setCartaFinal(resPresente.presente.carta_final_texto ?? '')
       }
 
@@ -98,7 +99,7 @@ export default function PersonalizarDrawer({ presenteId, nomeDestinatario, onClo
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          carta_texto: cartaAbertura,
+          carta_abertura_texto: cartaAbertura,
           carta_final_texto: cartaFinal,
           linha_tempo: marcos.map((m, i) => ({
             data_marco: m.data_marco,

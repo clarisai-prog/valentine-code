@@ -127,8 +127,8 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
 
   const auth = Buffer.from(`${appId}:${appSecret}`).toString('base64')
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
-  // Cidade: o wizard grava na coluna flat; metadados_casal é fallback. Lê dos dois.
-  const cidade = meta.cidade_encontro || presente.cidade_encontro || ''
+  // Cidade: canônico = coluna flat; metadados_casal é fallback (legado v1).
+  const cidade = presente.cidade_encontro || meta.cidade_encontro || ''
 
   // Geocodifica cidade — fallback para São Paulo se não informada
   let latitude = -23.5505

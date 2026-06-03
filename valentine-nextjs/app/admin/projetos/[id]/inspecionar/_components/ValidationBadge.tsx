@@ -15,13 +15,15 @@ const CAMPO: Record<FieldStatus, { variant: BadgeVariant; label: string }> = {
   descartado: { variant: 'inactive', label: 'Descartado' },
 }
 
-/** Status geral do report + estado do contrato Zod. */
+/** Status geral do report + selos "Contrato OK" e "Pronto p/ publicar". */
 export function ValidationBadge({
   status,
   contratoOk,
+  prontoParaPublicar,
 }: {
   status: InspectionReport['statusGeral']
   contratoOk: boolean
+  prontoParaPublicar?: boolean
 }) {
   const g = GERAL[status]
   return (
@@ -30,6 +32,11 @@ export function ValidationBadge({
       <AdminBadge variant={contratoOk ? 'active' : 'failed'}>
         {contratoOk ? 'Contrato OK' : 'Contrato quebrado'}
       </AdminBadge>
+      {prontoParaPublicar !== undefined && (
+        <AdminBadge variant={prontoParaPublicar ? 'active' : 'warning'}>
+          {prontoParaPublicar ? 'Pronto p/ publicar' : 'Falta obrigatório'}
+        </AdminBadge>
+      )}
     </div>
   )
 }

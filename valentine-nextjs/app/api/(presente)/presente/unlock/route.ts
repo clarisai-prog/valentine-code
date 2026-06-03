@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { sendE2DestinatarioAbriu } from '@/lib/email/email'
+import { SELECT_UNLOCK } from '@/lib/presente/colunasUnlock'
 
 const Schema = z.object({
   link_hash: z.string().min(1).max(20),
@@ -31,7 +32,6 @@ interface PresenteUnlock {
   signo_criador: string | null
   modulos_ativos: Record<string, unknown>
   destino_resultado: Record<string, unknown> | null
-  carta_texto: string | null
   carta_abertura_texto: string | null
   carta_abertura_assinatura: string | null
   carta_final_texto: string | null
@@ -54,38 +54,7 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
 
   const { data: rawPresente } = await db
     .from('presentes')
-    .select(`
-      id,
-      nome_destinatario,
-      nome_criador,
-      status_ativo,
-      expira_em,
-      primeiro_acesso_em,
-      config_universo,
-      textos_abertos,
-      metadados_casal,
-      como_conheceram,
-      cidade_encontro,
-      addon_momento_final,
-      momento_final_pergunta,
-      momento_final_label_sim,
-      momento_final_label_nao,
-      addon_ceu_estelar,
-      signo_criador,
-      modulos_ativos,
-      destino_resultado,
-      carta_texto,
-      carta_abertura_texto,
-      carta_abertura_assinatura,
-      carta_final_texto,
-      carta_final_assinatura,
-      plano_tipo,
-      data_entrega,
-      marco_zero_data,
-      signo_destinatario,
-      mapa_estrelas_url,
-      progresso_jogo
-    `)
+    .select(SELECT_UNLOCK)
     .eq('link_hash', body.link_hash)
     .maybeSingle()
 
@@ -163,7 +132,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     signo_criador: presente.signo_criador,
     modulos_ativos: presente.modulos_ativos,
     destino_resultado: presente.destino_resultado,
-    carta_texto: presente.carta_texto,
     carta_abertura_texto: presente.carta_abertura_texto,
     carta_abertura_assinatura: presente.carta_abertura_assinatura,
     carta_final_texto: presente.carta_final_texto,

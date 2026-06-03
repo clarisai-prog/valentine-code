@@ -41,9 +41,9 @@ const PatchSchema = z.object({
   momento_final_pergunta: z.string().max(300).nullable().optional(),
   momento_final_label_sim: z.string().max(100).nullable().optional(),
   momento_final_label_nao: z.string().max(100).nullable().optional(),
-  data_especial: z.string().nullable().optional(),
-  data_especial_tipo: z.enum(['tornamos_casal', 'aniversario_casamento', 'data_especial', 'pedido_namoro', 'pedido_casamento']).nullable().optional(),
-  data_especial_motivo: z.string().max(200).nullable().optional(),
+  // (F5) data_especial* (v1) REMOVIDO: vocabulário legado, nunca escrito pelo
+  // wizard (que usa momento_tipo/subtipo v2) nem lido pela experiência. Canônico
+  // = momento_tipo/subtipo + marco_zero_data. Drop das colunas = F10.
   tipo_presente: z.enum(['relacionamento', 'pedido_surpresa']).nullable().optional(),
   titulo_presente: z.string().max(200).nullable().optional(),
   frase_especial: z.string().max(500).nullable().optional(),
@@ -65,9 +65,17 @@ export const PATCH = withApi('presentes:update', async (req: NextRequest, ctx) =
   if (presente.status_ativo) throw errors.badRequest('Presente já ativado não pode ser editado')
 
   const parsed = PatchSchema.parse(await req.json())
-  // addon_jornada é o nome do campo no wizard (WizardData); a coluna DB é addon_jogo
-  const { addon_jornada, ...rest } = parsed
+  // addon_jornada é o nome do campo no wizard (WizardData); a coluna DB é addon_jogo.
+  // carta_texto/carta_assinatura (v1) saem do payload e são MAPEADOS p/ v2 abaixo —
+  // esta rota nunca persiste o legado (família B / F1).
+  const { addon_jornada, carta_texto: cartaTextoV1, carta_assinatura: cartaAssinaturaV1, ...rest } = parsed
   const body = addon_jornada !== undefined ? { ...rest, addon_jogo: addon_jornada } : { ...rest }
+  if (cartaTextoV1 !== undefined && body.carta_abertura_texto === undefined) {
+    body.carta_abertura_texto = cartaTextoV1
+  }
+  if (cartaAssinaturaV1 !== undefined && body.carta_abertura_assinatura === undefined) {
+    body.carta_abertura_assinatura = cartaAssinaturaV1
+  }
 
   // Materializa o signo a partir do aniversário (server-authoritative). O wizard
   // só calculava pro chip e NUNCA salvava → signo_* ficava sempre null no banco.

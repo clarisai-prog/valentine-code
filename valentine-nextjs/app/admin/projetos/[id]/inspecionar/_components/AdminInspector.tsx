@@ -44,7 +44,7 @@ export function AdminInspector({
             <span>gerado {new Date(report.geradoEm).toLocaleString('pt-BR')}</span>
           </p>
         </div>
-        <ValidationBadge status={report.statusGeral} contratoOk={report.contratoOk} />
+        <ValidationBadge status={report.statusGeral} contratoOk={report.contratoOk} prontoParaPublicar={report.prontoParaPublicar} />
       </div>
 
       {/* Contadores */}

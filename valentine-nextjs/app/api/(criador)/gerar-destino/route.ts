@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { env } from '@/lib/env'
 import { compatibilidade, ELEMENTO_LABEL } from '@/lib/astrologia/compatibilidade'
+import { perfilParaPrompt } from '@/lib/presente/perfilCasal'
 import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'
@@ -48,10 +49,11 @@ export const POST = withApi('gerar-destino', async (req: NextRequest) => {
   if (apiKey) {
     const universo =
       ((presente.config_universo as Record<string, unknown> | null)?.universo_principal as string) ?? 'romântico'
+    const perfil = perfilParaPrompt(presente.metadados_casal)
     const prompt = `Escreva uma leitura curta (máximo 60 palavras), calorosa e SEMPRE positiva, sobre a compatibilidade deste casal pelos signos. NÃO mencione números, percentuais nem nada negativo.
 Criador: ${presente.nome_criador} — signo ${signoCri}${elementoCriador ? ` (elemento ${ELEMENTO_LABEL[elementoCriador]})` : ''}
 Destinatário: ${presente.nome_destinatario} — signo ${signoDest}${elementoDestinatario ? ` (elemento ${ELEMENTO_LABEL[elementoDestinatario]})` : ''}
-Tom do universo: ${universo}.
+Tom do universo: ${universo}.${perfil.length ? `\n${perfil.join('\n')}` : ''}
 Escreva só o texto da leitura, em português brasileiro, romântico e afirmativo.`
     try {
       const res = await fetch(env.OLLAMA_BASE_URL, {

@@ -11,8 +11,11 @@ function makeUnlockPayload(overrides: Record<string, unknown> = {}) {
       nome_criador: 'Ana',
       nome_destinatario: 'Beto',
       config_universo: { universo_principal: 'gamer' },
-      textos_abertos: { como_conheceram: 'numa LAN house' },
-      metadados_casal: { cidade_encontro: 'Recife' },
+      // história canônica nas colunas flat (pós read-switch); jsonb aposentado
+      como_conheceram: 'numa LAN house',
+      cidade_encontro: 'Recife',
+      textos_abertos: {},
+      metadados_casal: {},
       carta_abertura_texto: 'meu amor',
       carta_abertura_assinatura: 'Ana',
       carta_final_texto: 'pra sempre',
@@ -105,21 +108,21 @@ describe('normalizePresente — correção dos bugs de chave', () => {
     expect(ctx.playlist.items[0].youtubeId).toBeNull()
   })
 
-  it('história lê como_conheceram/cidade dos jsonb (não coluna flat)', () => {
+  it('história lê das colunas flat (canônico)', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(ctx.historia.comoConheceram).toBe('numa LAN house')
     expect(ctx.historia.cidade).toBe('Recife')
   })
 
-  it('história cai no fallback das colunas flat quando o jsonb está vazio (wizard grava flat)', () => {
+  it('história IGNORA o jsonb homônimo (read-switch: flat-only, jsonb aposentado)', () => {
     const { ctx } = normalizePresente(
       makeUnlockPayload({
         presente: {
           ...makeUnlockPayload().presente,
-          textos_abertos: {},
-          metadados_casal: {},
           como_conheceram: 'no parquinho',
           cidade_encontro: 'Olinda',
+          textos_abertos: { como_conheceram: 'IGNORAR jsonb' },
+          metadados_casal: { cidade_encontro: 'IGNORAR jsonb' },
         },
       }),
     )
@@ -308,5 +311,42 @@ describe('normalizePresente — report de inspeção', () => {
     expect(report.ausentes).toContain('linhaTempo[].titulo')
     expect(report.ausentes).toContain('conquistas[].titulo')
     expect(report.ausentes).toContain('playlist.items')
+  })
+})
+
+describe('normalizePresente — F9: guarda de prontidão (R1/R2)', () => {
+  it('prontoParaPublicar=true mesmo com descartado, se obrigatórios presentes (selos separados)', () => {
+    const { report } = normalizePresente(makeUnlockPayload())
+    expect(report.contratoOk).toBe(true)
+    expect(report.statusGeral).toBe('parcial') // mapaEstrelas descartado
+    expect(report.prontoParaPublicar).toBe(true) // mas todos obrigatórios presentes
+  })
+
+  it('(R1) obrigatório ausente rebaixa p/ parcial e bloqueia publicação', () => {
+    const { report } = normalizePresente(
+      makeUnlockPayload({
+        presente: { ...makeUnlockPayload().presente, carta_abertura_texto: '', carta_texto: '' },
+      }),
+    )
+    expect(report.prontoParaPublicar).toBe(false)
+    expect(report.statusGeral).not.toBe('valido')
+  })
+
+  it('(R2) universo musica exige playlist.items', () => {
+    const base = makeUnlockPayload({
+      presente: { ...makeUnlockPayload().presente, config_universo: { universo_principal: 'musica' } },
+    })
+    // com playlist → pronto
+    expect(normalizePresente(base).report.prontoParaPublicar).toBe(true)
+    // sem playlist → bloqueia (obrigatório do universo)
+    const semPlaylist = normalizePresente({ ...base, playlist: null })
+    expect(semPlaylist.report.prontoParaPublicar).toBe(false)
+    expect(semPlaylist.report.ausentes).toContain('playlist.items')
+  })
+
+  it('contrato inválido → prontoParaPublicar false', () => {
+    const { report } = normalizePresente({ foo: 'bar' })
+    expect(report.contratoOk).toBe(false)
+    expect(report.prontoParaPublicar).toBe(false)
   })
 })

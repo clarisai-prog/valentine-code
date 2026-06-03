@@ -8,6 +8,7 @@ import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { env } from '@/lib/env'
+import { perfilParaPrompt } from '@/lib/presente/perfilCasal'
 
 export const runtime = 'nodejs'
 
@@ -47,9 +48,9 @@ export const POST = withApi('gerar-linha-do-tempo', async (req: NextRequest) => 
     return jsonOk({ gerado: false, reason: 'ja_existe' })
   }
 
-  // Insumo: o wizard grava como_conheceram na coluna flat; jsonb é fallback.
+  // Insumo: o wizard grava como_conheceram na coluna flat; jsonb é fallback (legado).
   const textos = (presente.textos_abertos as Record<string, unknown>) ?? {}
-  const comoConheceram = String(textos?.como_conheceram ?? presente.como_conheceram ?? '')
+  const comoConheceram = String(presente.como_conheceram ?? textos?.como_conheceram ?? '')
   const momentoMarcante = String(textos?.momento_marcante ?? '')
 
   if (!comoConheceram) {
@@ -63,12 +64,14 @@ export const POST = withApi('gerar-linha-do-tempo', async (req: NextRequest) => 
     return jsonOk({ gerado: false })
   }
 
+  const perfil = perfilParaPrompt(presente.metadados_casal)
   const prompt = `Com base na história do casal abaixo, crie entre ${MIN_MARCOS} e ${MAX_MARCOS} marcos para uma linha do tempo do relacionamento.
 Nome do criador: ${presente.nome_criador}
 Nome do destinatário: ${presente.nome_destinatario}
 Data de início: ${presente.marco_zero_data ?? 'não informado'}
 Como se conheceram: ${comoConheceram}
 ${momentoMarcante ? `Momento marcante: ${momentoMarcante}` : ''}
+${perfil.join('\n')}
 
 Retorne APENAS um JSON válido (sem markdown, sem explicações) com esta estrutura:
 [
@@ -110,9 +113,25 @@ Crie entre ${MIN_MARCOS} e ${MAX_MARCOS} marcos cronológicos plausíveis basead
     ordem: i,
   }))
 
-  await supabaseAdmin().from('linha_tempo').delete().eq('presente_id', presenteId)
-  await supabaseAdmin().from('linha_tempo').insert(rows)
+  const { error: delErr } = await supabaseAdmin()
+    .from('linha_tempo')
+    .delete()
+    .eq('presente_id', presenteId)
+  if (delErr) {
+    log.error('linha_do_tempo_delete_err', { presenteId, err: delErr.message })
+    return jsonOk({ gerado: false })
+  }
 
-  log.info('linha_do_tempo_gerada', { presenteId, count: rows.length, provider: 'ollama' })
-  return jsonOk({ gerado: true, count: rows.length })
+  const { error: insErr, count: insCount } = await supabaseAdmin()
+    .from('linha_tempo')
+    .insert(rows, { count: 'exact' })
+  if (insErr) {
+    // Antes este erro era engolido e logávamos sucesso mesmo sem persistir.
+    log.error('linha_do_tempo_insert_err', { presenteId, err: insErr.message })
+    return jsonOk({ gerado: false })
+  }
+
+  const inseridos = insCount ?? rows.length
+  log.info('linha_do_tempo_gerada', { presenteId, count: inseridos, provider: 'ollama' })
+  return jsonOk({ gerado: true, count: inseridos })
 })

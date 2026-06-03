@@ -21,9 +21,13 @@ const ConquistaSchema = z.object({
 })
 
 const PersonalizarSchema = z.object({
-  carta_texto: z.string().max(5000).nullable().optional(),
+  // Canônico v2 (família B). A abertura é carta_abertura_texto.
+  carta_abertura_texto: z.string().max(5000).nullable().optional(),
+  carta_abertura_assinatura: z.string().max(100).nullable().optional(),
   carta_final_texto: z.string().max(5000).nullable().optional(),
   carta_final_assinatura: z.string().max(100).nullable().optional(),
+  // Legado v1 — ainda aceito p/ compat, mas MAPEADO para v2 (nunca grava v1).
+  carta_texto: z.string().max(5000).nullable().optional(),
   carta_assinatura: z.string().max(100).nullable().optional(),
   linha_tempo: z.array(MarcoSchema).max(12).optional(),
   conquistas: z.array(ConquistaSchema).max(8).optional(),
@@ -40,18 +44,24 @@ export const PATCH = withApi('presentes:personalizar', async (req: NextRequest, 
   const body = PersonalizarSchema.parse(await req.json())
   const db = supabaseAdmin()
 
-  // Atualizar presente (cartas)
-  const { carta_texto, carta_final_texto, carta_final_assinatura, carta_assinatura, linha_tempo, conquistas, ...rest } = body
-  if (Object.keys(rest).length > 0) {
-     
-    void rest
-  }
+  // Atualizar presente (cartas) — sempre em v2 (família B).
+  const {
+    carta_abertura_texto, carta_abertura_assinatura,
+    carta_final_texto, carta_final_assinatura,
+    carta_texto, carta_assinatura, // legado v1 → mapeado para v2
+    linha_tempo, conquistas,
+  } = body
+
+  // Abertura: prefere v2; cai no v1 só quando v2 não veio (compat). `undefined`
+  // explícito preserva o null (limpar) sem confundir com "campo ausente".
+  const aberturaTexto = carta_abertura_texto !== undefined ? carta_abertura_texto : carta_texto
+  const aberturaAssinatura = carta_abertura_assinatura !== undefined ? carta_abertura_assinatura : carta_assinatura
 
   const updatePayload: Partial<Database['public']['Tables']['presentes']['Update']> = {}
-  if (carta_texto !== undefined) updatePayload.carta_texto = carta_texto
+  if (aberturaTexto !== undefined) updatePayload.carta_abertura_texto = aberturaTexto
+  if (aberturaAssinatura !== undefined) updatePayload.carta_abertura_assinatura = aberturaAssinatura
   if (carta_final_texto !== undefined) updatePayload.carta_final_texto = carta_final_texto
   if (carta_final_assinatura !== undefined) updatePayload.carta_final_assinatura = carta_final_assinatura
-  if (carta_assinatura !== undefined) updatePayload.carta_assinatura = carta_assinatura
 
   if (Object.keys(updatePayload).length > 0) {
     const { error: updErr } = await db.from('presentes').update(updatePayload).eq('id', id)

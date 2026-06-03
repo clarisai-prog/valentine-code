@@ -19,7 +19,7 @@
  */
 import type { PresenteContext } from './context'
 import type { FieldJourney, InspectionReport, FieldStatus } from './inspection'
-import { isConsumidoPelaTela } from './inspection'
+import { isConsumidoPelaTela, obrigatoriosPara } from './inspection'
 import { unlockPayloadSchema, type PlaylistConfig } from './unlockSchema'
 
 function asString(v: unknown): string {
@@ -116,6 +116,12 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   const conquistasRows = (Array.isArray(data.conquistas) ? data.conquistas : []) as Array<
     Record<string, unknown>
   >
+  // Proposta = Momento Final (sim/não), tabela `propostas` — fonte canônica da
+  // resposta (família H). NÃO confundir com `data.respostas_pergunta`: essa é de
+  // OUTRA feature (pergunta_personalizada, formatos sim_nao/texto_livre/multipla),
+  // mutuamente exclusiva com a proposta (ver wizard/etapa-1-5/modulos). O unlock
+  // devolve as duas porque um presente pode ter UMA ou OUTRA; aqui o motor só
+  // materializa a proposta. (Não unificar nem dropar — são features distintas.)
   const proposta = (data.proposta ?? null) as Record<string, unknown> | null
 
   const journeys: FieldJourney[] = []
@@ -167,7 +173,27 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     chegouAoCtx: true, // ctx sempre tem (default 'viagem' quando vazio)
     status: universoRaw ? 'ok' : 'ausente',
   })
-  const cartaTexto = asString(presente.carta_abertura_texto || presente.carta_texto)
+
+  // ── Perfil do casal (família D): personalidades/hobbies/estilo do metadados_casal ──
+  // (F3) Antes hardcoded [] no ctx → invisível à matriz E aos prompts da IA.
+  // Extração inline (sem catálogo) p/ não inchar o bundle da experiência; a
+  // tradução id→label fica no helper server-side perfilCasal.ts (só nos prompts).
+  const metaPerfil = (presente.metadados_casal as Record<string, unknown> | null) ?? {}
+  const toStrArray = (v: unknown): string[] =>
+    Array.isArray(v) ? v.map(asString).filter(Boolean) : []
+  const personalidades = toStrArray(metaPerfil.personalidades)
+  const hobbies = toStrArray(metaPerfil.hobbies)
+  const estiloAmbiente = pickJsonString(metaPerfil, 'estilo_ambiente')
+  const temPerfil = personalidades.length > 0 || hobbies.length > 0 || !!estiloAmbiente
+  track('universo.perfil', 'metadados_casal.{personalidades,hobbies,estilo_ambiente} (jsonb)', {
+    existeNoBanco: temPerfil,
+    chegouAoUnlock: temPerfil,
+    chegouAoCtx: temPerfil,
+    status: temPerfil ? 'ok' : 'ausente',
+    observacao: 'perfil do casal — alimenta os prompts da IA (linha do tempo, cartas, destino)',
+  })
+  // Read-switch: canônico v2 puro (carta_texto v1 backfillado em 030, 0 divergências).
+  const cartaTexto = asString(presente.carta_abertura_texto)
   track('carta.texto', 'presentes.carta_abertura_texto', {
     existeNoBanco: !!cartaTexto,
     chegouAoUnlock: !!cartaTexto,
@@ -203,26 +229,24 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     status: marcoZero ? 'ok' : 'ausente',
   })
 
-  // ── História: lê do jsonb (CORRIGIDO — era coluna flat) ───────────────────
-  const comoConheceram =
-    pickJsonString(presente.textos_abertos, 'como_conheceram') ||
-    asString(presente.como_conheceram)
-  const cidade =
-    pickJsonString(presente.metadados_casal, 'cidade_encontro') ||
-    asString(presente.cidade_encontro)
-  track('historia.comoConheceram', 'textos_abertos.como_conheceram (jsonb) | como_conheceram (flat)', {
+  // ── História: canônico = coluna flat (read-switch) ────────────────────────
+  // (F2 + read-switch) O wizard grava nas colunas flat; o jsonb homônimo era
+  // resíduo v1, já backfillado em 031 (0 divergências) → fallback removido.
+  const comoConheceram = asString(presente.como_conheceram)
+  const cidade = asString(presente.cidade_encontro)
+  track('historia.comoConheceram', 'presentes.como_conheceram (flat)', {
     existeNoBanco: !!comoConheceram,
     chegouAoUnlock: !!comoConheceram,
     chegouAoCtx: !!comoConheceram,
     status: comoConheceram ? 'ok' : 'ausente',
-    observacao: 'lê jsonb textos_abertos; fallback coluna flat como_conheceram (wizard grava flat)',
+    observacao: 'lê a coluna flat como_conheceram (jsonb legado aposentado)',
   })
-  track('historia.cidade', 'metadados_casal.cidade_encontro (jsonb) | cidade_encontro (flat)', {
+  track('historia.cidade', 'presentes.cidade_encontro (flat)', {
     existeNoBanco: !!cidade,
     chegouAoUnlock: !!cidade,
     chegouAoCtx: !!cidade,
     status: cidade ? 'ok' : 'ausente',
-    observacao: 'lê jsonb metadados_casal; fallback coluna flat cidade_encontro (wizard grava flat)',
+    observacao: 'lê a coluna flat cidade_encontro (jsonb legado aposentado)',
   })
 
   // ── Galeria (key correta hoje: url_storage) ───────────────────────────────
@@ -317,6 +341,23 @@ export function normalizePresente(raw: unknown): NormalizeResult {
         : 'ainda não gerado (dashboard dispara /api/mapa-estrelas)',
   })
 
+  // ── Jogo (Love Quest, add-on; gate canônico: addon_jogo) ──────────────────
+  // (F4) Fonte ÚNICA = coluna addon_jogo (o wizard grava via addon_jornada).
+  // NÃO é modulos_ativos.jogo (essa chave nunca é escrita — phantom).
+  // A ATIVAÇÃO da TelaJogo depende da Etapa 3 da integração iframe (passar ?u= +
+  // handshake do bridge — ver love-game/notas/PENDENCIAS.md); por isso o ctx
+  // mantém jogo.ativo:false mesmo quando o add-on foi comprado.
+  const addonJogo = presente.addon_jogo === true
+  track('extras.jogo', 'presentes.addon_jogo (gate: add-on Jornada Jogável)', {
+    existeNoBanco: addonJogo,
+    chegouAoUnlock: addonJogo,
+    chegouAoCtx: false, // tela ainda não ativada (Etapa 3 pendente)
+    status: addonJogo ? 'descartado' : 'ausente',
+    observacao: addonJogo
+      ? 'add-on comprado; TelaJogo pendente da Etapa 3 (integração iframe) → inativo'
+      : 'add-on Jornada Jogável não comprado',
+  })
+
   // ── Proposta / Momento Final (gate: addon_momento_final) ──────────────────
   // Conteúdo na tabela propostas; fallback pras colunas flat momento_final_*
   // (presentes legados). Só ATIVA quando o add-on Momento Final foi comprado.
@@ -339,7 +380,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   const ctx: PresenteContext = {
     criador: { nome: asString(presente.nome_criador), nascDiaMes: null },
     destinatario: { nome: asString(presente.nome_destinatario), apelido: null },
-    universo: { principal: universoPrincipal, personalidades: [], hobbies: [] },
+    universo: { principal: universoPrincipal, personalidades, hobbies, estiloAmbiente },
     historia: {
       marcaZero: asString(presente.marco_zero_data) || new Date().toISOString(),
       dataEntrega: null,
@@ -348,8 +389,8 @@ export function normalizePresente(raw: unknown): NormalizeResult {
       momentoTipo: null,
     },
     carta: {
-      texto: asString(presente.carta_abertura_texto || presente.carta_texto),
-      assinatura: asString(presente.carta_abertura_assinatura),
+      texto: cartaTexto, // read-switch: v2 puro (já rastreado/computado acima)
+      assinatura: cartaAssinatura,
     },
     cartaFinal: {
       texto: asString(presente.carta_final_texto),
@@ -374,7 +415,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
         starUrl: ceuStarUrl,
         moonUrl: ceuMoonUrl,
       },
-      jogo: { ativo: false },
+      jogo: { ativo: false }, // gate canônico = addon_jogo (addonJogo); ativar a tela = Etapa 3 (love-game PENDENCIAS)
       proposta: {
         ativo: addonMomentoFinal && !!perguntaFinal,
         texto: perguntaFinal || null,
@@ -391,24 +432,30 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     },
   }
 
+  const camposObrigatorios = obrigatoriosPara(universoPrincipal)
   const obrigatorios = journeys.filter((j) =>
-    ['carta.texto', 'galeria.fotos', 'historia.marcaZero', 'universo.principal'].some((k) =>
-      j.campo.startsWith(k),
-    ),
+    camposObrigatorios.some((k) => j.campo.startsWith(k)),
   )
   const ausentes = journeys.filter((j) => j.status === 'ausente').map((j) => j.campo)
+  // (R1) Um OBRIGATÓRIO ausente impede publicar e rebaixa o status geral —
+  // antes só 'vazio'/'descartado' rebaixavam, então um presente sem carta podia
+  // aparecer como 'valido'.
+  const obrigatorioAusente = obrigatorios.some((j) => j.status === 'ausente')
 
   const statusGeral: InspectionReport['statusGeral'] = !contratoOk
     ? 'invalido'
-    : journeys.some((j) => j.status === 'vazio' || j.status === 'descartado')
+    : obrigatorioAusente || journeys.some((j) => j.status === 'vazio' || j.status === 'descartado')
       ? 'parcial'
       : 'valido'
+
+  const prontoParaPublicar = contratoOk && !obrigatorioAusente
 
   const report: InspectionReport = {
     presenteId: ctx.meta.hash,
     universo: universoPrincipal,
     statusGeral,
     contratoOk,
+    prontoParaPublicar,
     errosContrato,
     obrigatorios,
     derivados: [],
