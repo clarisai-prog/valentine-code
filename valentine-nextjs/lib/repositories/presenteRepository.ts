@@ -46,9 +46,17 @@ export function gerarLinkHash(): string {
 // ─── CRUD ────────────────────────────────────────────────────────────────────
 
 export async function createPresente(data: PresenteInsert): Promise<PresenteRow> {
+  // link_hash + codigo_protecao nascem AQUI: todo presente já vem com link.
+  // A ativação (pagamento/aprovação/admin) só faz flip de status_ativo — o
+  // conteúdo segue protegido, pois o unlock recusa presente inativo.
+  const insertData: PresenteInsert = {
+    ...data,
+    link_hash: data.link_hash ?? gerarLinkHash(),
+    codigo_protecao: data.codigo_protecao ?? gerarCodigoProtecao(),
+  }
   const { data: row, error } = await supabaseAdmin()
     .from('presentes')
-    .insert(data)
+    .insert(insertData)
     .select()
     .single()
   if (error) throw error

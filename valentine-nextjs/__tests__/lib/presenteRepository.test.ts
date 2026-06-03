@@ -20,6 +20,15 @@ describe('presenteRepository helpers', () => {
     expect(/^[a-z0-9]+$/.test(hash)).toBe(true)
   })
 
+  it('link hash sempre casa com a regex de slug aceita por /p/[slug]', () => {
+    // A página `/p/[slug]` e o generateMetadata só aceitam /^[a-z0-9]{12}$/.
+    // Se o gerador divergir desse contrato, todo link gerado vira 404.
+    const slugRegex = /^[a-z0-9]{12}$/
+    for (let i = 0; i < 200; i++) {
+      expect(slugRegex.test(gerarLinkHash())).toBe(true)
+    }
+  })
+
   it('calcula expiração corretamente para cada plano', () => {
     const now = new Date()
     const exp1 = calcularExpiracao(1)

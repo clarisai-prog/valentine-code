@@ -2,6 +2,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireAdmin } from '@/lib/auth/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
+import { gerarLinkHash, gerarCodigoProtecao } from '@/lib/repositories/presenteRepository'
 import { z } from 'zod'
 
 export const runtime = 'nodejs'
@@ -58,9 +59,23 @@ export const PATCH = withApi<Params>('admin.projetos.update', async (req, { para
 
   const db = supabaseAdmin()
 
+  // Ao ativar, garante link_hash + codigo_protecao. Cobre registros legados
+  // criados antes de o link nascer na criação — sem isto, "Publicar" ativaria
+  // sem gerar link (continuaria "sem link"). Só preenche o que estiver nulo.
+  const extra: { link_hash?: string; codigo_protecao?: string } = {}
+  if (payload.status_ativo === true) {
+    const { data: atual } = await db
+      .from('presentes')
+      .select('link_hash, codigo_protecao')
+      .eq('id', params.id)
+      .single()
+    if (!atual?.link_hash) extra.link_hash = gerarLinkHash()
+    if (!atual?.codigo_protecao) extra.codigo_protecao = gerarCodigoProtecao()
+  }
+
   const { data, error } = await db
     .from('presentes')
-    .update({ ...payload, updated_at: new Date().toISOString() })
+    .update({ ...payload, ...extra, updated_at: new Date().toISOString() })
     .eq('id', params.id)
     .select('id, link_hash, status_ativo')
     .single()
