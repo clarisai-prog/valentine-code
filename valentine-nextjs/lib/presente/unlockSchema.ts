@@ -10,6 +10,7 @@
  * quando o SHAPE está errado (ex.: presente ausente).
  */
 import { z } from 'zod'
+import { COLUNAS_CONTRATO } from './colunasUnlock'
 
 const jsonRecord = z.record(z.unknown()).nullable()
 
@@ -23,7 +24,6 @@ export const presenteUnlockSchema = z.object({
   config_universo: jsonRecord,
   textos_abertos: jsonRecord,
   metadados_casal: jsonRecord,
-  carta_texto: z.string().nullable().optional(),
   carta_abertura_texto: z.string().nullable().optional(),
   carta_abertura_assinatura: z.string().nullable().optional(),
   carta_final_texto: z.string().nullable().optional(),
@@ -101,6 +101,15 @@ export const unlockPayloadSchema = z.object({
   proposta: propostaRowSchema.nullable().default(null),
   respostas_pergunta: z.record(z.unknown()).nullable().default(null),
 })
+
+// Guard de drift: toda coluna do contrato (colunasUnlock.ts) precisa ter uma
+// chave correspondente neste schema. Se alguém adicionar coluna no contrato e
+// esquecer aqui, o tsc quebra.
+type _CoberturaContrato =
+  ColunaContratoNome extends keyof z.infer<typeof presenteUnlockSchema> ? true : never
+type ColunaContratoNome = (typeof COLUNAS_CONTRATO)[number]
+const _coberturaContrato: _CoberturaContrato = true
+void _coberturaContrato
 
 export type UnlockPayload = z.infer<typeof unlockPayloadSchema>
 export type PlaylistConfig =

@@ -6,6 +6,7 @@ import { getPresenteById } from '@/lib/repositories/presenteRepository'
 import { errors } from '@/lib/errors'
 import { env } from '@/lib/env'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
+import { perfilParaPrompt } from '@/lib/presente/perfilCasal'
 
 const Schema = z.object({
   presente_id: z.string().uuid(),
@@ -31,15 +32,19 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
 
   const textos = (presente.textos_abertos as Record<string, unknown>) ?? {}
   const universo = (presente.config_universo as Record<string, unknown>) ?? {}
+  // como_conheceram: canônico = coluna flat; jsonb é fallback (legado v1).
+  // Antes lia só o jsonb → vinha vazio em presentes do wizard (que grava flat).
+  const comoConheceram = presente.como_conheceram ?? textos.como_conheceram ?? ''
 
   const contexto = [
     `Criador: ${presente.nome_criador}`,
     `Destinatário: ${presente.nome_destinatario}`,
     presente.marco_zero_data ? `Juntos desde: ${presente.marco_zero_data}` : null,
     universo.universo_principal ? `Universo: ${universo.universo_principal}` : null,
-    textos.como_conheceram ? `Como se conheceram: ${textos.como_conheceram}` : null,
+    comoConheceram ? `Como se conheceram: ${comoConheceram}` : null,
     textos.momento_marcante ? `Momento marcante: ${textos.momento_marcante}` : null,
     textos.ama_na_pessoa ? `O que ama na pessoa: ${textos.ama_na_pessoa}` : null,
+    ...perfilParaPrompt(presente.metadados_casal),
   ].filter(Boolean).join('\n')
 
   const prompt = body.tipo === 'final'

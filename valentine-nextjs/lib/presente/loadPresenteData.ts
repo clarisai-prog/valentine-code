@@ -1,5 +1,6 @@
 import 'server-only'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { SELECT_INSPECAO } from '@/lib/presente/colunasUnlock'
 
 /**
  * Payload cru de um presente no MESMO shape que /api/presente/unlock devolve
@@ -17,41 +18,10 @@ export interface RawPresentePayload {
   respostas_pergunta: Record<string, unknown> | null
 }
 
-// Espelha o select de app/api/presente/unlock/route.ts + link_hash/created_at
-// (que o report usa em meta/presenteId). NUNCA inclui codigo_protecao/usuario_id.
-const PRESENTE_COLUMNS = `
-  id,
-  link_hash,
-  created_at,
-  nome_destinatario,
-  nome_criador,
-  status_ativo,
-  primeiro_acesso_em,
-  config_universo,
-  textos_abertos,
-  metadados_casal,
-  como_conheceram,
-  cidade_encontro,
-  addon_momento_final,
-  momento_final_pergunta,
-  momento_final_label_sim,
-  momento_final_label_nao,
-  addon_ceu_estelar,
-  signo_criador,
-  modulos_ativos,
-  destino_resultado,
-  carta_texto,
-  carta_abertura_texto,
-  carta_abertura_assinatura,
-  carta_final_texto,
-  carta_final_assinatura,
-  plano_tipo,
-  data_entrega,
-  marco_zero_data,
-  signo_destinatario,
-  mapa_estrelas_url,
-  progresso_jogo
-` as const
+// Whitelist canônica (lib/presente/colunasUnlock.ts) — espelha o unlock +
+// link_hash/created_at (que o report usa em meta/presenteId). NUNCA inclui
+// codigo_protecao/usuario_id.
+const PRESENTE_COLUMNS = SELECT_INSPECAO
 
 /**
  * Carrega o payload cru de um presente por id, fora do fluxo de desbloqueio
@@ -73,12 +43,15 @@ export async function loadPresenteRaw(id: string): Promise<RawPresentePayload | 
 
   if (!presente) return null
 
-  const [fotosRes, playlistRes, linhaTempoRes, conquistasRes, propostasRes] = await Promise.all([
+  const [fotosRes, playlistRes, linhaTempoRes, conquistasRes, propostasRes, respostasRes] = await Promise.all([
     db.from('fotos').select('*').eq('presente_id', id).order('ordem'),
     db.from('playlist_items').select('*').eq('presente_id', id).order('ordem'),
     db.from('linha_tempo').select('*').eq('presente_id', id).order('ordem'),
     db.from('conquistas').select('*').eq('presente_id', id),
     db.from('propostas').select('*').eq('presente_id', id).maybeSingle(),
+    // Espelha o unlock: a resposta da pessoa (sim/não/texto) também vive aqui.
+    // Sem isto, a inspeção nunca via respostas_pergunta (divergia do contrato).
+    db.from('respostas_pergunta').select('resposta').eq('presente_id', id).maybeSingle(),
   ])
 
   return {
@@ -88,6 +61,6 @@ export async function loadPresenteRaw(id: string): Promise<RawPresentePayload | 
     linha_tempo: (linhaTempoRes.data ?? []) as unknown as Record<string, unknown>[],
     conquistas: (conquistasRes.data ?? []) as unknown as Record<string, unknown>[],
     proposta: (propostasRes.data ?? null) as unknown as Record<string, unknown> | null,
-    respostas_pergunta: null,
+    respostas_pergunta: (respostasRes.data ?? null) as unknown as Record<string, unknown> | null,
   }
 }

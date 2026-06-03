@@ -32,13 +32,28 @@ export interface InspectionReport {
   presenteId: string
   universo: string
   statusGeral: 'valido' | 'parcial' | 'invalido'
-  contratoOk: boolean // o payload passou no schema Zod?
+  contratoOk: boolean // o payload passou no schema Zod? (selo "Contrato OK")
+  prontoParaPublicar: boolean // contratoOk E nenhum OBRIGATÓRIO ausente (selo "Pronto p/ publicar")
   errosContrato: string[] // mensagens do Zod quando contratoOk = false
   obrigatorios: FieldJourney[]
   derivados: FieldJourney[]
   entregaveis: FieldJourney[] // os módulos, em nível macro
   ausentes: string[] // campos com status 'ausente'
   geradoEm: string
+}
+
+/**
+ * Campos OBRIGATÓRIOS para um presente ser publicável — base (todo universo) +
+ * extras por universo. Usado pelo `statusGeral`/`prontoParaPublicar`.
+ * (R2) Ex.: o universo `musica` exige a playlist; sem ela o presente não fecha.
+ * Estender aqui conforme a regra de produto de cada universo.
+ */
+const OBRIGATORIOS_BASE = ['carta.texto', 'galeria.fotos', 'historia.marcaZero', 'universo.principal']
+const OBRIGATORIOS_POR_UNIVERSO: Record<string, string[]> = {
+  musica: ['playlist.items'],
+}
+export function obrigatoriosPara(universo: string): string[] {
+  return [...OBRIGATORIOS_BASE, ...(OBRIGATORIOS_POR_UNIVERSO[universo] ?? [])]
 }
 
 /**
