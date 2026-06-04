@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Copy, Check, Timer, CreditCard, Tag, History, FileText, Loader2 } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
-import { PLANO_PRECOS, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
+import { apiFetch } from '@/lib/apiClient'
 import DashboardPagamentoHistorico from './DashboardPagamentoHistorico'
 import DashboardSolicitacaoModal from './DashboardSolicitacaoModal'
 import CardPaymentBrick, { type CardFormData } from './CardPaymentBrick'
@@ -44,6 +45,10 @@ const MP_PUBLIC_KEY = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY ?? ''
 
 export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatario, onClose, onPaid, initialAprovado, addonJornada, addonCeuEstelar, addonMomentoFinal }: Props) {
   const [metodo, setMetodo] = useState<'pix' | 'cartao'>('pix')
+  // Plano selecionado (trocável antes de pagar). O checkout usa o plano_tipo do banco
+  // como fonte de verdade → ao trocar, persistimos via PATCH antes de cobrar.
+  const [plano, setPlano] = useState<1 | 2 | 3>((planoTipo ?? 2) as 1 | 2 | 3)
+  const [trocandoPlano, setTrocandoPlano] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [cupomCodigo, setCupomCodigo] = useState('')
@@ -59,14 +64,32 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   const [tab, setTab] = useState<'pagar' | 'historico' | 'solicitacoes'>('pagar')
   const [solicitacaoModal, setSolicitacaoModal] = useState<{ open: boolean; tipo: 'cancelamento' | 'reembolso' } | null>(null)
 
-  const inclusos = PLANO_INCLUI_ADDONS[planoTipo || 2] ?? []
+  const inclusos = PLANO_INCLUI_ADDONS[plano] ?? []
   const addonExtras =
     ((addonJornada && !inclusos.includes('jornada')) ? ADDON_PRECOS.jornada : 0) +
     ((addonCeuEstelar && !inclusos.includes('ceu_estelar')) ? ADDON_PRECOS.ceu_estelar : 0) +
     ((addonMomentoFinal && !inclusos.includes('momento_final')) ? ADDON_PRECOS.momento_final : 0)
-  const valorOriginal = (PLANO_PRECOS[planoTipo || 2] ?? 0) + addonExtras
+  const valorOriginal = (PLANO_PRECOS[plano] ?? 0) + addonExtras
   const valorFinal = cupom?.valorFinal ?? valorOriginal
   const desconto = cupom?.valorDesconto ?? 0
+
+  // Troca de plano antes de pagar — persiste no banco (fonte de verdade do checkout).
+  async function trocarPlano(novo: 1 | 2 | 3) {
+    if (novo === plano || trocandoPlano) return
+    const anterior = plano
+    setPlano(novo)
+    setTrocandoPlano(true)
+    setError(null)
+    try {
+      await apiFetch(`/api/presentes/${presenteId}/plano`, { method: 'PATCH', body: { plano_tipo: novo } })
+      setCupom(null) // recalcular cupom no novo valor
+    } catch (err) {
+      setPlano(anterior)
+      setError(err instanceof Error ? err.message : 'Não foi possível trocar o plano.')
+    } finally {
+      setTrocandoPlano(false)
+    }
+  }
 
   const handleValidarCupom = async () => {
     if (!cupomCodigo.trim()) return
@@ -79,7 +102,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         body: JSON.stringify({
           codigo: cupomCodigo.trim(),
           valorOriginal,
-          planoTipo: planoTipo || 2,
+          planoTipo: plano,
         }),
       })
       const json = await res.json()
@@ -109,7 +132,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     try {
       const body: Record<string, unknown> = {
         presenteId,
-        planoTipo: planoTipo || 2,
+        planoTipo: plano,
         metodo: 'pix',
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
@@ -149,7 +172,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     try {
       const body: Record<string, unknown> = {
         presenteId,
-        planoTipo: planoTipo || 2,
+        planoTipo: plano,
         metodo: 'cartao',
         customerEmail: cardData.payer.email,
         cardToken: cardData.token,
@@ -198,7 +221,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
     } finally {
       setLoading(false)
     }
-  }, [presenteId, planoTipo, addonJornada, addonCeuEstelar, addonMomentoFinal, cupom, valorFinal, onPaid])
+  }, [presenteId, plano, addonJornada, addonCeuEstelar, addonMomentoFinal, cupom, valorFinal, onPaid])
 
   const handleCardError = useCallback((err: { message: string }) => {
     setError(err.message)
@@ -433,6 +456,35 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                             </p>
                           </div>
                         </div>
+
+                        {/* Trocar plano (antes de pagar) */}
+                        {!aprovado && (
+                          <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}>
+                            <p className="text-xs font-semibold mb-2" style={{ color: 'var(--wiz-muted)' }}>Plano</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {([1, 2, 3] as const).map((p) => {
+                                const sel = plano === p
+                                return (
+                                  <button
+                                    key={p}
+                                    onClick={() => trocarPlano(p)}
+                                    disabled={trocandoPlano}
+                                    className="rounded-lg px-2 py-2 text-center transition disabled:opacity-50"
+                                    style={{
+                                      border: `1.5px solid ${sel ? 'var(--wiz-rose)' : 'var(--wiz-border)'}`,
+                                      backgroundColor: sel ? 'var(--wiz-rose-light)' : 'transparent',
+                                    }}
+                                  >
+                                    <span className="block text-[11px] font-semibold" style={{ color: sel ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>
+                                      {PLANO_NOMES[p]}
+                                    </span>
+                                    <span className="block text-[11px]" style={{ color: 'var(--wiz-muted)' }}>R$ {PLANO_PRECOS[p]}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Resumo de valores */}
                         <div className="rounded-xl p-3 space-y-1.5" style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}>
