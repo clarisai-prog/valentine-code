@@ -3,6 +3,8 @@
  * admin e persistida na tabela `universo_mapa_config`. Fallback p/ defaults no código
  * se a linha/tabela não existir (tolera rodar antes da migration).
  */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/db-types'
 import type { SkyThemeName } from './skyTheme'
 
 export interface UniversoMapaConfig {
@@ -39,35 +41,22 @@ export function defaultConfig(universo?: string | null): UniversoMapaConfig {
   return { ...BASE, corDestinatario: (universo && COR_UNIVERSO[universo]) || BASE.corDestinatario }
 }
 
-// Tipo mínimo do client (aceitamos `unknown` e casteamos: a tabela ainda não está
-// nos db-types gerados, o que faz o client tipado recusar o nome).
-interface MinimalDb {
-  from: (t: string) => {
-    select: (c: string) => {
-      eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: unknown; error: unknown }> }
-    }
-  }
-}
-
-interface ConfigRow {
-  tema?: string | null
-  cor_criador?: string | null
-  cor_destinatario?: string | null
-  mag_digital?: number | null
-  mag_impressao?: number | null
-}
-
 const THEMES = new Set<SkyThemeName>(['noite', 'espaco', 'creme', 'rose'])
 
 /** Lê o config do universo (admin) com fallback p/ defaults. Nunca lança. */
-export async function getUniversoMapaConfig(dbRaw: unknown, universo?: string | null): Promise<UniversoMapaConfig> {
+export async function getUniversoMapaConfig(
+  db: SupabaseClient<Database>,
+  universo?: string | null
+): Promise<UniversoMapaConfig> {
   const fallback = defaultConfig(universo)
   if (!universo) return fallback
   try {
-    const db = dbRaw as MinimalDb
-    const { data, error } = await db.from('universo_mapa_config').select('*').eq('universo', universo).maybeSingle()
-    if (error || !data) return fallback
-    const row = data as ConfigRow
+    const { data: row, error } = await db
+      .from('universo_mapa_config')
+      .select('*')
+      .eq('universo', universo)
+      .maybeSingle()
+    if (error || !row) return fallback
     const tema = row.tema && THEMES.has(row.tema as SkyThemeName) ? (row.tema as SkyThemeName) : fallback.tema
     return {
       tema,

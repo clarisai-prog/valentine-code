@@ -764,6 +764,35 @@ export type Database = {
         }
         Relationships: []
       }
+      universo_mapa_config: {
+        Row: {
+          universo: string
+          tema: string
+          cor_criador: string
+          cor_destinatario: string
+          mag_digital: number
+          mag_impressao: number
+          updated_at: string
+        }
+        Insert: {
+          universo: string
+          tema?: string
+          cor_criador?: string
+          cor_destinatario?: string
+          mag_digital?: number
+          mag_impressao?: number
+          updated_at?: string
+        }
+        Update: {
+          tema?: string
+          cor_criador?: string
+          cor_destinatario?: string
+          mag_digital?: number
+          mag_impressao?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {

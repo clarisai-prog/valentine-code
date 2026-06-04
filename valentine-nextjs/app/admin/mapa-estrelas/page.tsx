@@ -1,27 +1,18 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import type { Database } from '@/lib/db-types'
 import { UNIVERSOS } from '@/lib/universos/universos-dados'
 import { defaultConfig, type UniversoMapaConfig } from '@/lib/astro/universoMapaConfig'
 import AdminMapaUniversosForm, { type UniversoRow } from './_components/AdminMapaUniversosForm'
 
 export const dynamic = 'force-dynamic'
 
-interface ConfigRow {
-  universo: string
-  tema?: string | null
-  cor_criador?: string | null
-  cor_destinatario?: string | null
-  mag_digital?: number | null
-  mag_impressao?: number | null
-}
+type ConfigRow = Database['public']['Tables']['universo_mapa_config']['Row']
 
 export default async function AdminMapaEstrelas() {
   // Lê os configs salvos (tabela pode não existir ainda → cai nos defaults).
   let saved: Record<string, ConfigRow> = {}
   try {
-    const db = supabaseAdmin() as unknown as {
-      from: (t: string) => { select: (c: string) => Promise<{ data: ConfigRow[] | null }> }
-    }
-    const { data } = await db.from('universo_mapa_config').select('*')
+    const { data } = await supabaseAdmin().from('universo_mapa_config').select('*')
     saved = Object.fromEntries((data ?? []).map((r) => [r.universo, r]))
   } catch {
     saved = {}
