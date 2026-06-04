@@ -12,8 +12,22 @@ import PagamentoDrawer from './PagamentoDrawer'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
-  Timer, CreditCard, History, ClipboardCheck,
+  Timer, CreditCard, History, ClipboardCheck, Download,
 } from 'lucide-react'
+
+type SkyTheme = 'noite' | 'espaco' | 'creme' | 'rose'
+const SKY_THEME_OPTIONS: { key: SkyTheme; label: string; dot: string }[] = [
+  { key: 'noite', label: 'Noite', dot: '#2E2B5E' },
+  { key: 'espaco', label: 'Espaço', dot: '#0a0b14' },
+  { key: 'creme', label: 'Papel', dot: '#EFE7D7' },
+  { key: 'rose', label: 'Rosé', dot: '#D18A9E' },
+]
+const PRINT_FORMAT_OPTIONS: { key: string; label: string }[] = [
+  { key: 'a4', label: 'A4' },
+  { key: 'a3', label: 'A3' },
+  { key: 'poster', label: 'Pôster' },
+  { key: 'quadrado', label: 'Quadrado' },
+]
 
 interface PresenteCardData {
   id: string
@@ -109,14 +123,18 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   const [ceuStar, setCeuStar] = useState<string | null>(null)
   const [ceuMoon, setCeuMoon] = useState<string | null>(null)
   const [ceuError, setCeuError] = useState<string | null>(null)
+  const [ceuTheme, setCeuTheme] = useState<SkyTheme>('noite')
+  const [showDownload, setShowDownload] = useState(false)
 
-  // Gera (ou recupera do cache) o mapa do céu — salva no banco; a experiência lê de lá.
-  async function gerarCeu() {
+  // Gera/atualiza o mapa do céu — salva no banco; a experiência lê de lá.
+  // force=1 regenera mesmo em cache (necessário ao trocar de tema).
+  async function gerarCeu(opts?: { force?: boolean; theme?: SkyTheme }) {
+    const theme = opts?.theme ?? ceuTheme
     setCeuLoading(true)
     setCeuError(null)
     try {
       const res = await apiFetch<{ starUrl: string | null; moonUrl: string | null }>(
-        `/api/mapa-estrelas?presente_id=${data.id}`,
+        `/api/mapa-estrelas?presente_id=${data.id}&theme=${theme}${opts?.force ? '&force=1' : ''}`,
         { timeoutMs: 35000 },
       )
       setCeuStar(res.starUrl ?? null)
@@ -127,6 +145,11 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
     } finally {
       setCeuLoading(false)
     }
+  }
+
+  function trocarTema(t: SkyTheme) {
+    setCeuTheme(t)
+    if (ceuStar) void gerarCeu({ force: true, theme: t }) // regera no novo tema se já existe
   }
   const [showPagamento, setShowPagamento] = useState(false)
   const [showCodigo, setShowCodigo] = useState(false)
@@ -412,7 +435,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 Céu Estelar
               </p>
               <button
-                onClick={gerarCeu}
+                onClick={() => gerarCeu({ force: true })}
                 disabled={ceuLoading}
                 className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
                 style={{ backgroundColor: temaColor }}
@@ -421,6 +444,30 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 {ceuLoading ? 'Gerando…' : ceuStar ? 'Atualizar meu céu' : 'Gerar meu céu'}
               </button>
             </div>
+
+            {/* Seletor de tema (assado no mapa salvo) */}
+            <div className="flex items-center gap-2 mb-3">
+              {SKY_THEME_OPTIONS.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => trocarTema(t.key)}
+                  disabled={ceuLoading}
+                  title={t.label}
+                  aria-label={`Tema ${t.label}`}
+                  aria-pressed={ceuTheme === t.key}
+                  className="w-6 h-6 rounded-full border-2 transition disabled:opacity-50"
+                  style={{
+                    backgroundColor: t.dot,
+                    borderColor: ceuTheme === t.key ? temaColor : 'var(--wiz-border)',
+                    transform: ceuTheme === t.key ? 'scale(1.12)' : 'scale(1)',
+                  }}
+                />
+              ))}
+              <span className="text-[10px] ml-1" style={{ color: 'var(--wiz-muted)' }}>
+                {SKY_THEME_OPTIONS.find((t) => t.key === ceuTheme)?.label}
+              </span>
+            </div>
+
             {ceuError && <p className="text-xs mb-2" style={{ color: '#C94A4A' }}>{ceuError}</p>}
             {ceuStar ? (
               <div className="flex gap-3 items-start">
@@ -435,6 +482,43 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
                 Gere o mapa do céu da noite em que tudo começou — ele aparece dentro do presente.
               </p>
+            )}
+
+            {/* Download para impressão (PDF vetor / PNG 300dpi) */}
+            <button
+              onClick={() => setShowDownload((v) => !v)}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80"
+              style={{ color: temaColor }}
+            >
+              <Download size={13} />
+              Baixar para imprimir
+            </button>
+            {showDownload && (
+              <div className="mt-2 rounded-xl p-3 space-y-2" style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}>
+                <p className="text-[10px]" style={{ color: 'var(--wiz-muted)' }}>
+                  Tema <strong>{SKY_THEME_OPTIONS.find((t) => t.key === ceuTheme)?.label}</strong> · alta resolução (300dpi)
+                </p>
+                {PRINT_FORMAT_OPTIONS.map((f) => (
+                  <div key={f.key} className="flex items-center justify-between gap-2">
+                    <span className="text-xs" style={{ color: 'var(--wiz-text)' }}>{f.label}</span>
+                    <span className="flex gap-2">
+                      <a
+                        href={`/api/mapa-estrelas/export?presente_id=${data.id}&format=${f.key}&type=pdf&theme=${ceuTheme}`}
+                        className="text-[11px] px-2.5 py-1 rounded-full font-semibold transition hover:opacity-90"
+                        style={{ backgroundColor: temaColor, color: '#fff' }}
+                      >PDF</a>
+                      <a
+                        href={`/api/mapa-estrelas/export?presente_id=${data.id}&format=${f.key}&type=png&theme=${ceuTheme}`}
+                        className="text-[11px] px-2.5 py-1 rounded-full font-semibold transition hover:opacity-90"
+                        style={{ border: `1px solid ${temaColor}`, color: temaColor }}
+                      >PNG</a>
+                    </span>
+                  </div>
+                ))}
+                <p className="text-[10px] pt-1" style={{ color: 'var(--wiz-muted)' }}>
+                  Dica: para imprimir gastando menos tinta, escolha o tema <strong>Papel</strong>.
+                </p>
+              </div>
             )}
           </div>
         )}

@@ -8,15 +8,18 @@ import TelaPlaylist from './TelaPlaylist'
 import TelaLinhaTempo from './TelaLinhaTempo'
 import TelaContador from './TelaContador'
 import TelaCeuEstelar from './TelaCeuEstelar'
+import TelaConexaoCelestial from './TelaConexaoCelestial'
 import TelaDestino from './TelaDestino'
 import TelaFim from './TelaFim'
 
 interface Props {
   ctx: PresenteContext
   callbacks: TemplateCallbacks
+  /** URL da Conexão Celestial (server-side; threaded do unlock, fora do normalize) */
+  conexaoUrl?: string | null
 }
 
-export default function MvpExperience({ ctx, callbacks }: Props) {
+export default function MvpExperience({ ctx, callbacks, conexaoUrl }: Props) {
   return (
     <div className="relative">
       <TelaAbertura ctx={ctx} />
@@ -26,6 +29,7 @@ export default function MvpExperience({ ctx, callbacks }: Props) {
       <TelaLinhaTempo ctx={ctx} />
       <TelaContador ctx={ctx} />
       <TelaCeuEstelar ctx={ctx} />
+      <TelaConexaoCelestial conexaoUrl={conexaoUrl} />
       <TelaDestino ctx={ctx} />
       <TelaFim ctx={ctx} callbacks={callbacks} />
     </div>

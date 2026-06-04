@@ -26,6 +26,7 @@
     "@hookform/resolvers": "^5.4.0",
     "@marsidev/react-turnstile": "^1.5.2",
     "@mercadopago/sdk-react": "^1.0.7",
+    "@resvg/resvg-js": "^2.6.2",
     "@sentry/nextjs": "^10.53.1",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.35.0",
@@ -39,6 +40,7 @@
     "lucide-react": "^1.16.0",
     "nanoid": "^5.0.7",
     "next": "^15.5.18",
+    "pdfkit": "^0.18.0",
     "phaser": "^4.1.0",
     "postcss": "^8.5.14",
     "react": "^19.2.3",
@@ -46,6 +48,7 @@
     "react-hook-form": "^7.76.1",
     "recharts": "^3.8.1",
     "resend": "^6.12.3",
+    "svg-to-pdfkit": "^0.1.8",
     "tailwind-merge": "^2.3.0",
     "tailwindcss": "^3.4.0",
     "zod": "^3.23.0"

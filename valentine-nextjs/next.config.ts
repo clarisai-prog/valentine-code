@@ -86,6 +86,15 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['framer-motion'],
   },
+  // Deps server-side que não devem ser empacotadas pelo bundler:
+  // @resvg/resvg-js tem binário nativo; pdfkit carrega dados de fonte via fs.
+  serverExternalPackages: ['@resvg/resvg-js', 'pdfkit'],
+  // Garante que as fontes Cardo (lidas via fs no export do mapa) entrem no deploy.
+  // (route group (criador) não aparece na URL → declaramos as duas variantes.)
+  outputFileTracingIncludes: {
+    '/api/mapa-estrelas/export': ['./lib/astro/fonts/**'],
+    '/api/(criador)/mapa-estrelas/export': ['./lib/astro/fonts/**'],
+  },
 }
 
 export default withSentryConfig(nextConfig, {

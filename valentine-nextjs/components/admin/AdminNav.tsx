@@ -16,6 +16,7 @@ import {
   Receipt,
   Bell,
   HelpCircle,
+  Sparkles,
 } from 'lucide-react'
 
 interface NavItem {
@@ -40,6 +41,7 @@ const links: NavItem[] = [
       { href: '/admin/pagamentos/solicitacoes', label: 'Solicitações', icon: HelpCircle },
     ],
   },
+  { href: '/admin/mapa-estrelas', label: 'Mapa Estrelas', icon: Sparkles },
   { href: '/admin/configuracoes', label: 'Config', icon: Settings },
 ]
 

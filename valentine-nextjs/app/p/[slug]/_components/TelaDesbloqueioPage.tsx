@@ -16,12 +16,25 @@ interface Props {
   } | null
 }
 
+// Extrai a URL da Conexão Celestial do mapa_estrelas_url (JSON {stars, conexao, ...}).
+// Feito aqui (não no normalize) p/ não conflitar com o branch de schema.
+function parseConexaoUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  try {
+    const p = JSON.parse(raw) as { conexao?: unknown }
+    return typeof p?.conexao === 'string' ? p.conexao : null
+  } catch {
+    return null
+  }
+}
+
 export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
   const [codigo, setCodigo] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ctx, setCtx] = useState<PresenteContext | null>(null)
   const [presenteId, setPresenteId] = useState<string | null>(null)
+  const [conexaoUrl, setConexaoUrl] = useState<string | null>(null)
 
   const universoKey = (teaser?.config_universo?.universo_principal ?? 'viagem') as keyof typeof UNIVERSOS
   const config = UNIVERSOS[universoKey] ?? UNIVERSOS['viagem']
@@ -42,6 +55,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
       }
       const { ctx: parsed } = normalizePresente(json)
       setPresenteId((json?.presente?.id as string) ?? null)
+      setConexaoUrl(parseConexaoUrl(json?.presente?.mapa_estrelas_url))
       setCtx(parsed)
     } catch {
       setError('Erro ao acessar o presente. Tente novamente.')
@@ -68,6 +82,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
     return (
       <TemplateRouter
         ctx={ctx}
+        conexaoUrl={conexaoUrl}
         callbacks={{
           onAceitar: () => responderProposta('sim'),
           onRecusar: () => responderProposta('nao'),

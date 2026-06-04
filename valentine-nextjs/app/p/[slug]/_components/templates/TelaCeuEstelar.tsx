@@ -15,9 +15,12 @@ function fmtData(iso: string | null): string | null {
 }
 
 /**
- * Céu Estelar (add-on). Renderiza o mapa das estrelas + fase da lua da data em
- * que tudo começou. Auto-gated: só aparece quando `addon_ceu_estelar` está ativo
- * e a imagem já foi gerada (ver normalize → extras.mapaEstrelas).
+ * Céu Estelar (add-on). Mostra o mapa das estrelas da data em que tudo começou.
+ * `starUrl` agora é um SVG vetorial gerado por nós (inclui a fase da lua e a
+ * constelação do signo) — ver lib/astro/renderSkySvg + /api/mapa-estrelas.
+ * `moonUrl` é fallback legado (presentes da AstronomyAPI, antes da migração F4).
+ * Auto-gated: só aparece com `addon_ceu_estelar` ativo e imagem já gerada
+ * (ver normalize → extras.mapaEstrelas).
  */
 export default function TelaCeuEstelar({ ctx }: Props) {
   const { ativo, data, starUrl, moonUrl } = ctx.extras.mapaEstrelas

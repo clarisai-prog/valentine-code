@@ -59,9 +59,8 @@ const envSchema = z.object({
   OLLAMA_MODEL: z.string().default('gemma3:27b'),
   OLLAMA_BASE_URL: z.string().url().default('https://ollama.com/api/chat'),
 
-  // Serviços premium
-  ASTRONOMY_APP_ID: z.string().optional(),
-  ASTRONOMY_APP_SECRET: z.string().optional(),
+  // (Mapa de Estrelas v2 não usa mais a AstronomyAPI — gerado em SVG vetorial
+  //  server-side via lib/astro. As envs ASTRONOMY_* foram removidas.)
 
   // YouTube Data API v3 — busca de músicas no wizard (server-side, NUNCA no client).
   // Sem ela, a rota /api/youtube/search responde 501 e o wizard cai no fallback "colar link".
