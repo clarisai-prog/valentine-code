@@ -15,6 +15,9 @@ export const runtime = 'nodejs'
 const CheckoutBodySchema = z.object({
   presenteId: z.string().uuid(),
   planoTipo: z.number().int().min(1).max(3),
+  // Upgrade pós-pago: cobra o delta e sobe para planoDestino (via trigger no webhook).
+  upgrade: z.boolean().default(false),
+  planoDestino: z.number().int().min(1).max(3).optional(),
   addJornada: z.boolean().default(false),
   addCeuEstelar: z.boolean().default(false),
   addMomentoFinal: z.boolean().default(false),
@@ -73,22 +76,40 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
 
   if (presenteErr || !presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden('Acesso negado')
-  if (presente.status_ativo) throw errors.conflict('Presente já está ativo')
-  log.info('checkout.step6_presente_ok', { presenteId: presente.id, status: presente.status_ativo })
+  // Valor a partir do DB (fonte de verdade; ignora body para segurança).
+  const planoAtual = (presente.plano_tipo ?? 2) as 1 | 2 | 3
+  const isUpgrade = body.upgrade === true
 
-  // Calcular valor usando dados do DB como fonte de verdade (ignora body para segurança)
-  const planoTipo = (presente.plano_tipo ?? 2) as 1 | 2 | 3
-  const base = PLANO_PRECOS[planoTipo] ?? PLANO_PRECOS[2]
-  const inclusos = PLANO_INCLUI_ADDONS[planoTipo] ?? []
+  let total: number
+  let tipoPagamento: 'plano' | 'upgrade' = 'plano'
+  let planoDestino: 1 | 2 | 3 | null = null
+  let planoTipo: 1 | 2 | 3 = planoAtual
 
-  let total = base
-  if (presente.addon_jogo && !inclusos.includes('jornada')) total += ADDON_PRECOS.jornada
-  if (presente.addon_ceu_estelar && !inclusos.includes('ceu_estelar')) total += ADDON_PRECOS.ceu_estelar
-  if (presente.addon_momento_final && !inclusos.includes('momento_final')) total += ADDON_PRECOS.momento_final
+  if (isUpgrade) {
+    // Upgrade só faz sentido em presente já pago; cobra o delta e bloqueia downgrade.
+    if (!presente.status_ativo) throw errors.badRequest('Presente ainda não foi pago — use a troca de plano')
+    const destino = body.planoDestino as 1 | 2 | 3 | undefined
+    if (!destino) throw errors.badRequest('planoDestino é obrigatório no upgrade')
+    const delta = (PLANO_PRECOS[destino] ?? 0) - (PLANO_PRECOS[planoAtual] ?? 0)
+    if (delta <= 0) throw errors.badRequest('Upgrade inválido: escolha um plano superior ao atual')
+    total = delta
+    tipoPagamento = 'upgrade'
+    planoDestino = destino
+    planoTipo = destino
+  } else {
+    if (presente.status_ativo) throw errors.conflict('Presente já está ativo')
+    const base = PLANO_PRECOS[planoAtual] ?? PLANO_PRECOS[2]
+    const inclusos = PLANO_INCLUI_ADDONS[planoAtual] ?? []
+    total = base
+    if (presente.addon_jogo && !inclusos.includes('jornada')) total += ADDON_PRECOS.jornada
+    if (presente.addon_ceu_estelar && !inclusos.includes('ceu_estelar')) total += ADDON_PRECOS.ceu_estelar
+    if (presente.addon_momento_final && !inclusos.includes('momento_final')) total += ADDON_PRECOS.momento_final
+  }
+  log.info('checkout.step6_presente_ok', { presenteId: presente.id, upgrade: isUpgrade })
 
   let desconto = 0
   let cupomId: string | null = null
-  if (body.cupomCodigo) {
+  if (body.cupomCodigo && !isUpgrade) {
     const aplicado = await aplicarCupom(body.cupomCodigo, total, planoTipo, presente.usuario_id)
     if (aplicado) {
       desconto = aplicado.valorDesconto
@@ -112,7 +133,8 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     .from('pagamentos_presentes')
     .insert({
       presente_id: presente.id,
-      tipo: 'plano',
+      tipo: tipoPagamento,
+      plano_destino: planoDestino,
       valor: total,
       metodo: body.metodo === 'pix' ? 'mercadopago_pix' : 'mercadopago_cartao',
       status: 'pendente',
@@ -151,11 +173,11 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       notificationUrl,
       idempotencyKey,
       deviceSessionId: body.deviceSessionId,
-      description: `Plano AmOri — ${PLANO_NOMES[planoTipo]} (Presente ${presente.id})`,
+      description: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${PLANO_NOMES[planoTipo]} (Presente ${presente.id})`,
       additionalInfo: {
         items: [{
           id: presente.id,
-          title: `Plano AmOri — ${PLANO_NOMES[planoTipo]}`,
+          title: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${PLANO_NOMES[planoTipo]}`,
           description: `Presente digital para ${presente.nome_destinatario || 'destinatário'}`,
           quantity: 1,
           unit_price: total,

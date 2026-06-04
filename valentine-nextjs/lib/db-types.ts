@@ -530,7 +530,8 @@ export type Database = {
         Row: {
           id: string
           presente_id: string
-          tipo: 'plano' | 'addon_jogo'
+          tipo: 'plano' | 'addon_jogo' | 'upgrade'
+          plano_destino: number | null
           transacao_id: string | null
           valor: number
           metodo: 'pix' | 'cartao' | 'infinitepay' | 'mercadopago_pix' | 'mercadopago_cartao' | null
@@ -561,7 +562,8 @@ export type Database = {
         Insert: {
           id?: string
           presente_id: string
-          tipo: 'plano' | 'addon_jogo'
+          tipo: 'plano' | 'addon_jogo' | 'upgrade'
+          plano_destino?: number | null
           transacao_id?: string | null
           valor: number
           metodo?: 'pix' | 'cartao' | 'infinitepay' | 'mercadopago_pix' | 'mercadopago_cartao' | null

@@ -49,6 +49,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   // como fonte de verdade → ao trocar, persistimos via PATCH antes de cobrar.
   const [plano, setPlano] = useState<1 | 2 | 3>((planoTipo ?? 2) as 1 | 2 | 3)
   const [trocandoPlano, setTrocandoPlano] = useState(false)
+  // Upgrade pós-pago: quando setado, o formulário de pagamento cobra só o delta.
+  const [upgradeDestino, setUpgradeDestino] = useState<1 | 2 | 3 | null>(null)
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [cupomCodigo, setCupomCodigo] = useState('')
@@ -72,6 +74,13 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   const valorOriginal = (PLANO_PRECOS[plano] ?? 0) + addonExtras
   const valorFinal = cupom?.valorFinal ?? valorOriginal
   const desconto = cupom?.valorDesconto ?? 0
+
+  // Upgrade: cobra o delta entre o plano atual (pago) e o destino. Bloqueia downgrade.
+  const planoAtual = (planoTipo ?? 2) as 1 | 2 | 3
+  const upgradeDelta = upgradeDestino
+    ? Math.max(0, (PLANO_PRECOS[upgradeDestino] ?? 0) - (PLANO_PRECOS[planoAtual] ?? 0))
+    : 0
+  const amountToPay = upgradeDestino ? upgradeDelta : valorFinal
 
   // Troca de plano antes de pagar — persiste no banco (fonte de verdade do checkout).
   async function trocarPlano(novo: 1 | 2 | 3) {
@@ -133,6 +142,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       const body: Record<string, unknown> = {
         presenteId,
         planoTipo: plano,
+        ...(upgradeDestino ? { upgrade: true, planoDestino: upgradeDestino } : {}),
         metodo: 'pix',
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
@@ -157,7 +167,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         qrCode: json.qrCode ?? null,
         qrCodeBase64: json.qrCodeBase64 ?? null,
         ticketUrl: json.ticketUrl ?? null,
-        total: json.total ?? valorFinal,
+        total: json.total ?? amountToPay,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
@@ -173,6 +183,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       const body: Record<string, unknown> = {
         presenteId,
         planoTipo: plano,
+        ...(upgradeDestino ? { upgrade: true, planoDestino: upgradeDestino } : {}),
         metodo: 'cartao',
         customerEmail: cardData.payer.email,
         cardToken: cardData.token,
@@ -203,6 +214,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
       }
 
       if (['approved', 'processed', 'accredited'].includes(json.status)) {
+        setUpgradeDestino(null)
         setAprovado(true)
         onPaid?.()
         return
@@ -214,14 +226,14 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         qrCode: null,
         qrCodeBase64: null,
         ticketUrl: null,
-        total: json.total ?? valorFinal,
+        total: json.total ?? amountToPay,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao processar pagamento')
     } finally {
       setLoading(false)
     }
-  }, [presenteId, plano, addonJornada, addonCeuEstelar, addonMomentoFinal, cupom, valorFinal, onPaid])
+  }, [presenteId, plano, upgradeDestino, amountToPay, addonJornada, addonCeuEstelar, addonMomentoFinal, cupom, onPaid])
 
   const handleCardError = useCallback((err: { message: string }) => {
     setError(err.message)
@@ -259,6 +271,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
           setOrderData((prev) => prev ? { ...prev, status: newStatus } : null)
           if (['approved', 'processed', 'accredited'].includes(newStatus)) {
             clearInterval(timer)
+            setUpgradeDestino(null)
             setAprovado(true)
             onPaid?.()
           } else if (['rejected', 'cancelled', 'failed'].includes(newStatus)) {
@@ -341,7 +354,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
         <div className="px-5 py-5">
           <AnimatePresence mode="wait">
             {/* ── Estado: Sucesso ── */}
-            {aprovado && (
+            {aprovado && !upgradeDestino && (
               <motion.div
                 key="success"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -360,6 +373,24 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                 <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
                   Seu presente para {nomeDestinatario} está ativo.
                 </p>
+                {planoAtual < 3 && (
+                  <div className="w-full rounded-xl p-3 text-left" style={{ border: '1px solid var(--wiz-border)' }}>
+                    <p className="text-xs font-semibold mb-2" style={{ color: 'var(--wiz-muted)' }}>Fazer upgrade de plano</p>
+                    <div className="flex flex-col gap-2">
+                      {([2, 3] as const).filter((p) => p > planoAtual).map((p) => (
+                        <button
+                          key={p}
+                          onClick={() => { setUpgradeDestino(p); setOrderData(null); setError(null) }}
+                          className="flex items-center justify-between rounded-lg px-3 py-2 text-sm transition hover:opacity-90"
+                          style={{ border: '1.5px solid var(--wiz-rose)', color: 'var(--wiz-rose-dark)' }}
+                        >
+                          <span>Subir para {PLANO_NOMES[p]}</span>
+                          <span className="font-semibold">+ R$ {(PLANO_PRECOS[p] - PLANO_PRECOS[planoAtual]).toFixed(2)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <button
                   onClick={onClose}
                   className="w-full py-3 rounded-xl font-semibold text-sm text-white"
@@ -370,8 +401,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
               </motion.div>
             )}
 
-            {/* ── Tabs: pagar / historico / solicitacoes ── */}
-            {!aprovado && (
+            {/* ── Tabs: pagar / historico / solicitacoes (também o form de upgrade) ── */}
+            {(!aprovado || upgradeDestino) && (
               <motion.div
                 key={tab}
                 initial={{ opacity: 0, x: 8 }}
@@ -447,14 +478,21 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                         {/* Banner */}
                         <div className="flex items-center gap-3 p-3 rounded-xl" style={{ backgroundColor: 'var(--wiz-rose-light)', border: '1px solid var(--wiz-rose)' }}>
                           <TildaIcon name="present" size={24} className="text-rose-400 flex-shrink-0" />
-                          <div>
-                            <p className="text-sm font-semibold" style={{ color: 'var(--wiz-rose-dark)' }}>Ativar presente</p>
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold" style={{ color: 'var(--wiz-rose-dark)' }}>
+                              {upgradeDestino ? `Upgrade → ${PLANO_NOMES[upgradeDestino]}` : 'Ativar presente'}
+                            </p>
                             <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
-                              {metodo === 'pix'
-                                ? 'Escaneie o QR code PIX para liberar a surpresa'
-                                : 'Pague com cartão de crédito em até 12x'}
+                              {upgradeDestino
+                                ? `Você paga só a diferença: R$ ${upgradeDelta.toFixed(2)}`
+                                : metodo === 'pix'
+                                  ? 'Escaneie o QR code PIX para liberar a surpresa'
+                                  : 'Pague com cartão de crédito em até 12x'}
                             </p>
                           </div>
+                          {upgradeDestino && (
+                            <button onClick={() => { setUpgradeDestino(null); setOrderData(null) }} className="text-xs underline self-start" style={{ color: 'var(--wiz-muted)' }}>voltar</button>
+                          )}
                         </div>
 
                         {/* Trocar plano (antes de pagar) */}
@@ -489,8 +527,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                         {/* Resumo de valores */}
                         <div className="rounded-xl p-3 space-y-1.5" style={{ backgroundColor: 'var(--wiz-input-bg)', border: '1px solid var(--wiz-border)' }}>
                           <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-muted)' }}>
-                            <span>Subtotal</span>
-                            <span>R$ {valorOriginal.toFixed(2)}</span>
+                            <span>{upgradeDestino ? 'Diferença do upgrade' : 'Subtotal'}</span>
+                            <span>R$ {(upgradeDestino ? upgradeDelta : valorOriginal).toFixed(2)}</span>
                           </div>
                           {desconto > 0 && (
                             <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-rose)' }}>
@@ -500,7 +538,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           )}
                           <div className="flex justify-between text-base font-bold pt-1 border-t" style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-text)' }}>
                             <span>Total</span>
-                            <span>R$ {valorFinal.toFixed(2)}</span>
+                            <span>R$ {amountToPay.toFixed(2)}</span>
                           </div>
                         </div>
 
@@ -619,7 +657,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                               ) : (
                                 <>
                                   <CreditCard size={16} />
-                                  Gerar PIX — R$ {valorFinal.toFixed(2)}
+                                  Gerar PIX — R$ {amountToPay.toFixed(2)}
                                 </>
                               )}
                             </button>
@@ -636,9 +674,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                             )}
                             {MP_PUBLIC_KEY ? (
                               <CardPaymentBrick
-                                key={`brick-${valorFinal}`}
+                                key={`brick-${amountToPay}`}
                                 publicKey={MP_PUBLIC_KEY}
-                                amount={valorFinal}
+                                amount={amountToPay}
                                 payerEmail={customerEmail || undefined}
                                 onSubmit={handleCardPay}
                                 onError={handleCardError}
