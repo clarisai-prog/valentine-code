@@ -43,6 +43,16 @@ describe('projection — fundação validada', () => {
     expect(h.alt).toBeCloseTo(90, 0)
   })
 
+  it('não retorna NaN no zênite nem em latitude polar (clamp)', () => {
+    const zen = equatorialToHorizontal(0, SP.lat, 0, SP.lat) // estrela no zênite (HA=0, dec=lat)
+    expect(Number.isNaN(zen.alt)).toBe(false)
+    expect(Number.isNaN(zen.az)).toBe(false)
+    expect(zen.alt).toBeCloseTo(90, 0)
+    const polo = equatorialToHorizontal(123, 45, 200, 90) // observador no polo
+    expect(Number.isNaN(polo.alt)).toBe(false)
+    expect(Number.isNaN(polo.az)).toBe(false)
+  })
+
   it('projeção azimutal: zênite no centro, horizonte na borda', () => {
     const zenite = projectAzimuthal(90, 0, 430)
     expect(zenite.x).toBeCloseTo(0, 6)

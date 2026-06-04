@@ -9,6 +9,8 @@ export const DEG = Math.PI / 180
 export const toRad = (d: number): number => d * DEG
 export const toDeg = (r: number): number => r / DEG
 export const norm360 = (x: number): number => ((x % 360) + 360) % 360
+/** Limita a [-1,1] — protege asin/acos de NaN por arredondamento/divisão por ~0. */
+const clamp1 = (x: number): number => (x > 1 ? 1 : x < -1 ? -1 : x)
 
 /**
  * A data do evento é LOCAL do observador → converte local→UTC antes do JD.
@@ -57,10 +59,9 @@ export function equatorialToHorizontal(
   const ha = toRad(norm360(lstDeg - raDeg))
   const dec = toRad(decDeg)
   const lat = toRad(latDeg)
-  const alt = Math.asin(Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha))
-  let az = toDeg(
-    Math.acos((Math.sin(dec) - Math.sin(lat) * Math.sin(alt)) / (Math.cos(lat) * Math.cos(alt)))
-  )
+  const alt = Math.asin(clamp1(Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha)))
+  const denom = Math.cos(lat) * Math.cos(alt)
+  let az = denom === 0 ? 0 : toDeg(Math.acos(clamp1((Math.sin(dec) - Math.sin(lat) * Math.sin(alt)) / denom)))
   if (Math.sin(ha) > 0) az = 360 - az
   return { alt: toDeg(alt), az }
 }

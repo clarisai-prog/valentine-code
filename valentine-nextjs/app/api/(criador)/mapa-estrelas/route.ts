@@ -11,9 +11,10 @@ import { signoToConstelacao } from '@/lib/astro/signos'
 import { getUniversoMapaConfig } from '@/lib/astro/universoMapaConfig'
 import { SKY_THEMES, type SkyThemeName } from '@/lib/astro/skyTheme'
 import {
+  SP_FALLBACK,
+  geocodeCidade,
   isSvgCache,
   parseSkyCache,
-  resolveCoords,
   storagePathFromPublicUrl,
   type SkyCache,
 } from '@/lib/astro/skyData'
@@ -99,7 +100,9 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
 
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
   const cidade = meta.cidade_encontro || presente.cidade_encontro || ''
-  const { lat, lon } = await resolveCoords(cache, cidade)
+  // Geocodifica a cidade ATUAL (não reusa cache) → regenerar reflete troca de cidade.
+  const geo = cidade ? await geocodeCidade(cidade) : null
+  const { lat, lon } = geo ?? SP_FALLBACK
 
   // 1) Mapa do céu (digital)
   const { svg } = renderSkySvg(

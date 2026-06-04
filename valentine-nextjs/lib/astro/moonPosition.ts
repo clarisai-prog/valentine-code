@@ -86,6 +86,7 @@ export function moonPosition(jd: number): Equatorial {
   const eps = rad(23.4392911 - 0.0130042 * T)
 
   const ra = Math.atan2(Math.sin(lambda) * Math.cos(eps) - Math.tan(beta) * Math.sin(eps), Math.cos(lambda))
-  const dec = Math.asin(Math.sin(beta) * Math.cos(eps) + Math.cos(beta) * Math.sin(eps) * Math.sin(lambda))
+  const sinDec = Math.sin(beta) * Math.cos(eps) + Math.cos(beta) * Math.sin(eps) * Math.sin(lambda)
+  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)))
   return { ra: norm360(deg(ra)), dec: deg(dec) }
 }
