@@ -1,0 +1,680 @@
+<div class="tl-timeline">
+  <style>
+    .tl-timeline,
+    .tl-timeline * { box-sizing: border-box; }
+    .tl-timeline input,
+    .tl-timeline textarea,
+    .tl-timeline select { font: inherit; }
+
+    .tl-timeline {
+      --tl-accent: #00f0ff;
+      --tl-accent-dim: rgba(0, 240, 255, 0.15);
+      --tl-accent-glow: rgba(0, 240, 255, 0.4);
+      --tl-bg-deep: #080c14;
+      --tl-bg-card: rgba(14, 21, 35, 0.85);
+      --tl-border: rgba(0, 240, 255, 0.2);
+      --tl-text-primary: #e8f4f8;
+      --tl-text-secondary: rgba(200, 220, 230, 0.7);
+
+      background: var(--tl-bg-deep);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(100, 0, 255, 0.06) 0%, transparent 50%);
+      padding: 80px 0 60px;
+      font-family: var(--t-text-font);
+      color: var(--tl-text-primary);
+      overflow: hidden;
+    }
+
+    .tl-timeline__container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .tl-timeline__header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .tl-timeline__eyebrow {
+      font-family: var(--t-headline-font);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--tl-accent);
+      margin-bottom: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tl-timeline__eyebrow::before,
+    .tl-timeline__eyebrow::after {
+      content: '';
+      width: 30px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--tl-accent));
+    }
+
+    .tl-timeline__eyebrow::after {
+      background: linear-gradient(90deg, var(--tl-accent), transparent);
+    }
+
+    .tl-timeline__title {
+      font-family: var(--t-headline-font);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0 0 20px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--tl-accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tl-timeline__subtitle {
+      font-family: var(--t-text-font);
+      font-size: clamp(16px, 2vw, 18px);
+      color: var(--tl-text-secondary);
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Scroll wrapper */
+    .tl-timeline__scroll-wrapper {
+      position: relative;
+      margin: 0 -20px;
+      padding: 0 20px;
+    }
+
+    .tl-timeline__track {
+      display: flex;
+      gap: 40px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 40px 20px 40px 0;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .tl-timeline__track::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Timeline line */
+    .tl-timeline__line {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: 115px;
+      height: 2px;
+      background: linear-gradient(90deg, 
+        var(--tl-accent-dim) 0%, 
+        var(--tl-border) 10%, 
+        var(--tl-border) 90%, 
+        var(--tl-accent-dim) 100%
+      );
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @media (min-width: 960px) {
+      .tl-timeline__line {
+        left: 60px;
+        right: 60px;
+      }
+    }
+
+    /* Card */
+    .tl-timeline__card {
+      flex: 0 0 280px;
+      scroll-snap-align: start;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .tl-timeline__card.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tl-timeline__card:nth-child(1) { transition-delay: 0.1s; }
+    .tl-timeline__card:nth-child(2) { transition-delay: 0.2s; }
+    .tl-timeline__card:nth-child(3) { transition-delay: 0.3s; }
+    .tl-timeline__card:nth-child(4) { transition-delay: 0.4s; }
+    .tl-timeline__card:nth-child(5) { transition-delay: 0.5s; }
+    .tl-timeline__card:nth-child(6) { transition-delay: 0.6s; }
+    .tl-timeline__card:nth-child(7) { transition-delay: 0.7s; }
+    .tl-timeline__card:nth-child(8) { transition-delay: 0.8s; }
+
+    @media (min-width: 960px) {
+      .tl-timeline__card {
+        flex: 0 0 260px;
+      }
+    }
+
+    /* Dot on timeline */
+    .tl-timeline__dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--tl-bg-deep);
+      border: 2px solid var(--tl-accent);
+      margin: 0 auto 30px;
+      position: relative;
+      box-shadow: 0 0 0 4px var(--tl-bg-deep), 0 0 20px var(--tl-accent-glow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .tl-timeline__card:hover .tl-timeline__dot {
+      transform: scale(1.2);
+      box-shadow: 0 0 0 4px var(--tl-bg-deep), 0 0 30px var(--tl-accent-glow), 0 0 60px rgba(0, 240, 255, 0.2);
+    }
+
+    .tl-timeline__dot::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      background: var(--tl-accent);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Card content */
+    .tl-timeline__card-inner {
+      background: var(--tl-bg-card);
+      border: 1px solid var(--tl-border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+    .tl-timeline__card:hover .tl-timeline__card-inner {
+      border-color: rgba(0, 240, 255, 0.4);
+      box-shadow: 0 8px 40px rgba(0, , 0, 0.4), 0 0 40px rgba(0, 240, 255, 0.08);
+      transform: translateY(-4px);
+    }
+
+    .tl-timeline__week {
+      display: inline-block;
+      font-family: var(--t-headline-font);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--tl-accent);
+      background: var(--tl-accent-dim);
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+
+    .tl-timeline__icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--tl-accent-dim), rgba(0, 240, 255, 0.05));
+      border-radius: 12px;
+      border: 1px solid var(--tl-border);
+    }
+
+    .tl-timeline__icon img {
+      width: 24px;
+      height: 24px;
+      filter: brightness(0) invert(1) sepia(1) saturate(5) hue-rotate(160deg);
+    }
+
+    .tl-timeline__card-title {
+      font-family: var(--t-headline-font);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 12px;
+      color: var(--tl-text-primary);
+    }
+
+    .tl-timeline__card-desc {
+      font-family: var(--t-text-font);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--tl-text-secondary);
+      margin: 0 0 20px;
+    }
+
+    .tl-timeline__duration {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--t-text-font);
+      font-size: 12px;
+      color: var(--tl-text-secondary);
+      padding-top: 16px;
+      border-top: 1px solid var(--tl-border);
+      width: 100%;
+    }
+
+    .tl-timeline__duration svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.6;
+    }
+
+    /* Scroll indicator */
+    .tl-timeline__scroll-hint {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+
+    @media (min-width: 960px) {
+      .tl-timeline__scroll-hint {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 8px;
+        background: linear-gradient(90deg, transparent, rgba(, 240, 255, 0.1));
+        border-radius: 0 8px 8px 0;
+      }
+    }
+
+    .tl-timeline__scroll-hint-text {
+      font-family: var(--t-text-font);
+      font-size: 11px;
+      color: var(--tl-accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    .tl-timeline__scroll-hint-icon {
+      width: 24px;
+      height: 24px;
+      animation: scrollBounce 2s ease-in-out infinite;
+    }
+
+    @keyframes scrollBounce {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(6px); }
+    }
+
+    /* Gradient fade on edges */
+    .tl-timeline__fade-left,
+    .tl-timeline__fade-right {
+      position: absolute;
+      top: 40px;
+      bottom: 40px;
+      width: 60px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .tl-timeline__fade-left {
+      left: 0;
+      background: linear-gradient(90deg, var(--tl-bg-deep), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .tl-timeline__fade-right {
+      right: 0;
+      background: linear-gradient(270deg, var(--tl-bg-deep), transparent);
+    }
+
+    .tl-timeline__fade-left.is-visible {
+      opacity: 1;
+    }
+
+    /* CTA section */
+    .tl-timeline__cta {
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    .tl-timeline__cta-text {
+      font-family: var(--t-text-font);
+      font-size: 16px;
+      color: var(--tl-text-secondary);
+      margin-bottom: 24px;
+    }
+
+    /* Mobile */
+    @media (max-width: 640px) {
+      .tl-timeline {
+        padding: 50px 0 40px;
+      }
+
+      .tl-timeline__header {
+        margin-bottom: 40px;
+      }
+
+      .tl-timeline__track {
+        flex-direction: column;
+        gap: 30px;
+        overflow-x: visible;
+        padding: 0;
+      }
+
+      .tl-timeline__card {
+        flex: 0 0 auto;
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+
+      .tl-timeline__line {
+        left: 36px;
+        right: auto;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        height: auto;
+        background: linear-gradient(180deg, 
+          var(--tl-accent-dim) 0%, 
+          var(--tl-border) 10%, 
+          var(--tl-border) 90%, 
+          var(--tl-accent-dim) 100%
+        );
+      }
+
+      .tl-timeline__card {
+        padding-left: 50px;
+      }
+
+      .tl-timeline__dot {
+        position: absolute;
+        left: 29px;
+        margin: 0;
+      }
+
+      .tl-timeline__scroll-wrapper {
+        position: relative;
+      }
+
+      .tl-timeline__fade-right,
+      .tl-timeline__fade-left,
+      .tl-timeline__scroll-hint {
+        display: none !important;
+      }
+
+      .tl-timeline__scroll-track {
+        display: none;
+      }
+    }
+  </style>
+
+  <div class="tl-timeline__container">
+    <!-- Header -->
+    <header class="tl-timeline__header">
+      <div class="tl-timeline__eyebrow">Full-Stack Curriculum</div>
+      <h2 class="tl-timeline__title">16 Weeks to Full-Stack Developer</h2>
+      <p class="tl-timeline__subtitle">From HTML fundamentals to production deployment — a structured learning path designed to take you from beginner to job-ready.</p>
+    </header>
+
+    <!-- Timeline -->
+    <div class="tl-timeline__scroll-wrapper">
+      <div class="tl-timeline__line"></div>
+      <div class="tl-timeline__fade-left"></div>
+      <div class="tl-timeline__fade-right"></div>
+
+      <div class="tl-timeline__track" id="timelineTrack">
+        <!-- Card 1: HTML & CSS -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 1–2</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/site_code_coding.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">HTML & CSS Foundations</h3>
+            <p class="tl-timeline__card-desc">Master semantic markup, Flexbox, Grid, and responsive design patterns. Build your first portfolio site.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              40 hours · 8 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: JavaScript -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 3–4</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/site_code_coding.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">JavaScript Essentials</h3>
+            <p class="tl-timeline__card-desc">ES6+, DOM manipulation, async/await, fetch API, and functional programming paradigms.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              45 hours · 10 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Databases -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 5–6</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/structure_map.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">Databases & SQL</h3>
+            <p class="tl-timeline__card-desc">Relational design, normalization, complex queries, and intro to NoSQL with MongoDB.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              35 hours · 7 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 4: APIs -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 7–8</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/app_application_mobile_code_tag.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">API Development</h3>
+            <p class="tl-timeline__card-desc">RESTful design, authentication, rate limiting, and documenting with OpenAPI/Swagger.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              40 hours · 8 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 5: Backend -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 9–10</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/tech_tuning_support.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">Backend Frameworks</h3>
+            <p class="tl-timeline__card-desc">Node.js + Express. Middleware, routing, error handling, and real-time with WebSockets.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              45 hours · 9 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 6: Frontend Architecture -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 11–12</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/design_vector_anchor_point_design_vector_anchor_point.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">Frontend Architecture</h3>
+            <p class="tl-timeline__card-desc">Component-based patterns, state management, and building a full SPA with modern tooling.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              50 hours · 10 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 7: Testing -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 13–14</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/ab_test_lead_landing_page.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">Testing & QA</h3>
+            <p class="tl-timeline__card-desc">Unit, integration, and E2E testing. TDD workflow, mocking, and CI test pipelines.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              35 hours · 7 lessons
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 8: Deployment -->
+        <article class="tl-timeline__card">
+          <div class="tl-timeline__dot"></div>
+          <div class="tl-timeline__card-inner">
+            <span class="tl-timeline__week">Week 15–16</span>
+            <div class="tl-timeline__icon">
+              <img src="https://static.tildacdn.com/lib/icons/tilda/startup_company_rocket.svg" alt="" aria-hidden="true">
+            </div>
+            <h3 class="tl-timeline__card-title">DevOps & Deployment</h3>
+            <p class="tl-timeline__card-desc">Docker, CI/CD pipelines, cloud platforms, monitoring, and shipping your capstone project.</p>
+            <div class="tl-timeline__duration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              40 hours · 8 lessons
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Scroll hint -->
+      <div class="tl-timeline__scroll-hint">
+        <span class="tl-timeline__scroll-hint-text">Scroll</span>
+        <svg class="tl-timeline__scroll-hint-icon" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="tl-timeline__cta">
+      <p class="tl-timeline__cta-text">Ready to start your journey?</p>
+      <a href="#order:Full-Stack Course=990" class="t-btnflex t-btnflex_lg t-btnflex_modern">
+        <span class="t-btnflex__text">Enroll Now — $990</span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      const track = document.getElementById('timelineTrack');
+      const cards = track.querySelectorAll('.tl-timeline__card');
+      const fadeLeft = document.querySelector('.tl-timeline__fade-left');
+      const wrapper = document.querySelector('.tl-timeline__scroll-wrapper');
+
+      // Intersection Observer for card reveal
+      let observerOptions;
+
+      function setupObserver() {
+        // On mobile, cards are stacked - just show them all
+        if (window.innerWidth < 640) {
+          cards.forEach(function(card) {
+            card.classList.add('is-visible');
+          });
+          return;
+        }
+
+        observerOptions = {
+          root: track,
+          rootMargin: '0px 50px',
+          threshold: 0.1
+        };
+
+        var observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            }
+          });
+        }, observerOptions);
+
+        cards.forEach(function(card) {
+          observer.observe(card);
+        });
+
+        // Show first 4 cards immediately
+        var initialCards = Array.from(cards).slice(0, 4);
+        initialCards.forEach(function(card) {
+          card.classList.add('is-visible');
+        });
+      }
+
+      // Update left fade based on scroll position
+      function updateFade() {
+        if (window.innerWidth < 640) return;
+
+        var scrollLeft = track.scrollLeft;
+        if (scrollLeft > 20) {
+          fadeLeft.classList.add('is-visible');
+        } else {
+          fadeLeft.classList.remove('is-visible');
+        }
+      }
+
+      // Keyboard navigation
+      function handleKeydown(e) {
+        if (window.innerWidth < 640) return;
+
+        if (e.key === 'ArrowRight') {
+          track.scrollBy({ left: 300, behavior: 'smooth' });
+        } else if (e.key === 'ArrowLeft') {
+          track.scrollBy({ left: -300, behavior: 'smooth' });
+        }
+      }
+
+      // Initialize
+      setupObserver();
+      updateFade();
+
+      track.addEventListener('scroll', updateFade);
+      document.addEventListener('keydown', handleKeydown);
+
+      // Re-setup on resize
+      var resizeTimer;
+      window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(setupObserver, 250);
+      });
+    })();
+  </script>
+</div>

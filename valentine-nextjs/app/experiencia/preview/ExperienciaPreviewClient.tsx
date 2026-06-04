@@ -1,6 +1,6 @@
 'use client'
 
-import TemplateRouter from '@/app/p/[slug]/_components/templateRouter'
+import TemplateRouter from '@/app/p/[slug]/_components/TemplateRouter_universo'
 import type { PresenteContext } from '@/lib/presente/context'
 
 export default function ExperienciaPreviewClient({ ctx }: { ctx: PresenteContext }) {
