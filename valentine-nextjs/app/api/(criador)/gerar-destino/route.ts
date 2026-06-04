@@ -7,7 +7,7 @@ import { errors } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { env } from '@/lib/env'
-import { compatibilidade, ELEMENTO_LABEL } from '@/lib/astrologia/compatibilidade'
+import { compatibilidade, ELEMENTO_LABEL } from '@/lib/astro/compatibilidade'
 import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'

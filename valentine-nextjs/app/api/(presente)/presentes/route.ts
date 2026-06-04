@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { createPresente, getPresentesByUsuario } from '@/lib/repositories/presenteRepository'
 import { presenteCreateSchema } from '@/lib/validations'
-import { calcularSigno } from '@/lib/astrologia/calcularSigno'
+import { calcularSigno } from '@/lib/astro/calcularSigno'
 
 export const POST = withApi('presentes:create', async (req: NextRequest) => {
   const user = await requireUser()

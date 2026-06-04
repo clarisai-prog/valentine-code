@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calcularSigno } from '@/lib/astrologia/calcularSigno'
+import { calcularSigno } from '@/lib/astro/calcularSigno'
 
 describe('calcularSigno', () => {
   it('retorna Áries para 03-21', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { compatibilidade, elementoDoSigno } from '@/lib/astrologia/compatibilidade'
+import { compatibilidade, elementoDoSigno } from '@/lib/astro/compatibilidade'
 
 describe('compatibilidade — Modo Destino', () => {
   it('mapeia signo → elemento', () => {
