@@ -87,17 +87,19 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
   const theme: SkyThemeName = themeOverride ?? cfg.tema
 
   const cache = parseSkyCache(presente.mapa_estrelas_url)
+  const signoDest = signoToConstelacao(presente.signo_destinatario)
+  const signoCri = signoToConstelacao(presente.signo_criador)
+  const wantsConexao = !!(signoCri && signoDest) // Conexão só existe com os 2 signos
 
-  // Cache hit: SVG nosso, não-forçado, MESMO tema e com Conexão já gerada.
-  if (!force && isSvgCache(cache) && (cache.theme ?? 'noite') === theme && cache.conexao) {
-    return NextResponse.json({ starUrl: cache.stars, conexaoUrl: cache.conexao, moonUrl: null })
+  // Cache hit: SVG nosso, não-forçado, MESMO tema; exige a Conexão só quando ela é possível
+  // (senão presentes com 1 signo regenerariam a cada chamada).
+  if (!force && isSvgCache(cache) && (cache.theme ?? 'noite') === theme && (!wantsConexao || cache.conexao)) {
+    return NextResponse.json({ starUrl: cache.stars, conexaoUrl: cache.conexao ?? null, moonUrl: null })
   }
 
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
   const cidade = meta.cidade_encontro || presente.cidade_encontro || ''
   const { lat, lon } = await resolveCoords(cache, cidade)
-  const signoDest = signoToConstelacao(presente.signo_destinatario)
-  const signoCri = signoToConstelacao(presente.signo_criador)
 
   // 1) Mapa do céu (digital)
   const { svg } = renderSkySvg(
