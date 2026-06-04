@@ -28,12 +28,12 @@ export default function TelaConexaoCelestial({ conexaoUrl }: Props) {
         transition={{ duration: 0.9 }}
         className="max-w-3xl w-full"
       >
+        {/* PNG transparente (2 discos flutuam, sem caixa) — ver /api/mapa-estrelas */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={conexaoUrl}
           alt="Conexão celestial — as constelações dos signos do casal"
-          className="w-full rounded-2xl"
-          style={{ boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}
+          className="w-full"
         />
       </motion.div>
     </section>

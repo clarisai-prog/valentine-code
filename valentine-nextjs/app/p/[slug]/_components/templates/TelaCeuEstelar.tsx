@@ -50,12 +50,12 @@ export default function TelaCeuEstelar({ ctx }: Props) {
           <p className="text-sm" style={{ color: '#ffffff90' }}>{dataFmt}</p>
         )}
 
+        {/* PNG transparente (disco flutua, sem caixa) — ver /api/mapa-estrelas */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={starUrl}
           alt="Mapa das estrelas da noite em que vocês se conheceram"
-          className="w-full rounded-2xl"
-          style={{ boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}
+          className="w-full"
         />
 
         {moonUrl && (

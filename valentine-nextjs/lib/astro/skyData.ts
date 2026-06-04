@@ -33,9 +33,13 @@ export function parseSkyCache(raw: string | null | undefined): SkyCache | null {
   return null
 }
 
-/** Cache-hit só p/ o SVG novo (URLs antigas da AstronomyAPI/placeholder = miss → regeram). */
-export function isSvgCache(cache: SkyCache | null): cache is SkyCache & { stars: string } {
-  return !!cache?.stars && cache.stars.includes('.svg')
+/**
+ * Cache-hit só p/ o nosso formato v3 (tem `theme`), independente da extensão
+ * (.svg antigo ou .png transparente novo). URLs antigas da AstronomyAPI/placeholder
+ * (sem `theme`) = miss → regeram no formato atual.
+ */
+export function isV3Cache(cache: SkyCache | null): cache is SkyCache & { stars: string } {
+  return !!cache?.stars && cache.theme != null
 }
 
 export async function geocodeCidade(cidade: string): Promise<{ lat: number; lon: number } | null> {

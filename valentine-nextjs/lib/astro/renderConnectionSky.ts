@@ -32,6 +32,8 @@ export interface ConnectionSkyOptions {
   corA?: string
   /** cor da constelação do destinatário (disco B). Default theme.accent. */
   corB?: string
+  /** false = opaco · 'page' = sem a caixa (discos ficam) · 'full' = discos transparentes também */
+  transparent?: false | 'page' | 'full'
 }
 
 // Centro da constelação via média vetorial (evita wrap em RA).
@@ -76,7 +78,7 @@ interface Disc {
   clipId: string
 }
 
-function drawDisc(disc: Disc, signId: string, label: string, t: SkyTheme, magLimit: number, accent: string): string {
+function drawDisc(disc: Disc, signId: string, label: string, t: SkyTheme, magLimit: number, accent: string, transp: false | 'page' | 'full'): string {
   const { cx, cy, R, ra0, dec0, scale, clipId } = disc
   const proj = makeProjection(ra0, dec0, scale, cx, cy)
   const inDisc = (x: number, y: number): boolean => (x - cx) ** 2 + (y - cy) ** 2 <= R * R
@@ -84,7 +86,7 @@ function drawDisc(disc: Disc, signId: string, label: string, t: SkyTheme, magLim
   const out: string[] = []
 
   out.push(`<clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath>`)
-  out.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#disc)"/>`)
+  if (transp !== 'full') out.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#disc)"/>`)
   out.push(`<g clip-path="url(#${clipId})">`)
 
   // Via Láctea (contornos ol1..ol5, opacidade crescente)
@@ -156,6 +158,7 @@ export function renderConnectionSky(
   const theme = { ...SKY_THEMES[options.theme ?? 'noite'], ...options.colors }
   const fov = options.fovDeg ?? 46
   const magLimit = options.magLimit ?? 6.5
+  const transp = options.transparent ?? false
 
   const R = 320
   const margin = 70
@@ -177,9 +180,9 @@ export function renderConnectionSky(
   out.push(`<radialGradient id="disc" cx="50%" cy="50%" r="50%">${theme.disk.map((c, i) => `<stop offset="${Math.round((i / (theme.disk.length - 1)) * 100)}%" stop-color="${c}"/>`).join('')}</radialGradient>`)
   if (theme.glow) out.push(GLOW_DEF)
   out.push('</defs>')
-  out.push(`<rect width="${W}" height="${H}" fill="url(#page)"/>`)
-  out.push(drawDisc(discA, signA.id, signA.label, theme, magLimit, options.corA ?? theme.accent))
-  out.push(drawDisc(discB, signB.id, signB.label, theme, magLimit, options.corB ?? theme.accent))
+  if (transp === false) out.push(`<rect width="${W}" height="${H}" fill="url(#page)"/>`)
+  out.push(drawDisc(discA, signA.id, signA.label, theme, magLimit, options.corA ?? theme.accent, transp))
+  out.push(drawDisc(discB, signB.id, signB.label, theme, magLimit, options.corB ?? theme.accent, transp))
   out.push(`<text x="${W / 2}" y="${H - 50}" fill="${theme.name}" font-size="22" text-anchor="middle" letter-spacing="5">CONEXÃO CELESTIAL</text>`)
   out.push(`<text x="${W / 2}" y="${H - 22}" fill="${theme.sub}" font-size="15" text-anchor="middle" font-style="italic">Dois caminhos cruzados sob o mesmo céu</text>`)
   out.push('</svg>')
