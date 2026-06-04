@@ -41,6 +41,9 @@ interface PresenteCardData {
   totalMusicas: number
   dataEntrega: string | null
   marcaZeroData: string | null
+  cidadeEncontro: string | null
+  comoConheceram: string | null
+  mapaCeuUrl: string | null
   pagamentoId: string | null
   addonJornada: boolean
   addonCeuEstelar: boolean
@@ -114,10 +117,50 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   const [showShare, setShowShare] = useState(false)
   const [showPersonalizar, setShowPersonalizar] = useState(false)
   const [ceuLoading, setCeuLoading] = useState(false)
-  const [ceuStar, setCeuStar] = useState<string | null>(null)
+  // Inicia com o mapa JÁ salvo (vem do banco via dashboard) → exibe na hora,
+  // sem chamar a API nem regerar. "Atualizar meu céu" (force) só sob clique.
+  const [ceuStar, setCeuStar] = useState<string | null>(data.mapaCeuUrl ?? null)
   const [ceuMoon, setCeuMoon] = useState<string | null>(null)
   const [ceuError, setCeuError] = useState<string | null>(null)
   const [showDownload, setShowDownload] = useState(false)
+
+  // "A história de vocês" — campos que alimentam o Céu (cidade/marco) + como se conheceram.
+  const marcoZeroInit = (data.marcaZeroData ?? '').slice(0, 10)
+  const [hist, setHist] = useState({
+    comoConheceram: data.comoConheceram ?? '',
+    cidadeEncontro: data.cidadeEncontro ?? '',
+    marcoZero: marcoZeroInit,
+  })
+  const [histSaving, setHistSaving] = useState(false)
+  const [histSaved, setHistSaved] = useState(false)
+  const [histError, setHistError] = useState<string | null>(null)
+  const histDirty =
+    hist.comoConheceram !== (data.comoConheceram ?? '') ||
+    hist.cidadeEncontro !== (data.cidadeEncontro ?? '') ||
+    hist.marcoZero !== marcoZeroInit
+
+  async function salvarHistoria() {
+    setHistSaving(true)
+    setHistError(null)
+    setHistSaved(false)
+    try {
+      await apiFetch(`/api/presentes/${data.id}/personalizar`, {
+        method: 'PATCH',
+        body: {
+          como_conheceram: hist.comoConheceram || null,
+          cidade_encontro: hist.cidadeEncontro || null,
+          marco_zero_data: hist.marcoZero || null,
+        },
+      })
+      setHistSaved(true)
+      setTimeout(() => setHistSaved(false), 2500)
+      onRefresh()
+    } catch (err) {
+      setHistError(err instanceof ApiClientError ? err.message : 'Erro ao salvar a história.')
+    } finally {
+      setHistSaving(false)
+    }
+  }
 
   // Gera/atualiza o mapa do céu — salva no banco; a experiência lê de lá.
   // Tema/cores/densidade vêm do config do universo (admin). force=1 regenera.
@@ -411,6 +454,71 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               <History size={12} />
               Pagamento
             </button>
+          </div>
+        </div>
+
+        {/* ── A história de vocês (alimenta o Céu) ──────────────── */}
+        <div className="px-5 py-4 border-t" style={{ borderColor: 'var(--wiz-border)' }}>
+          <p className="text-[10px] font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--wiz-muted)' }}>
+            A história de vocês
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[10px] uppercase tracking-wide mb-1" style={{ color: 'var(--wiz-muted)' }}>
+                Como se conheceram
+              </label>
+              <textarea
+                value={hist.comoConheceram}
+                onChange={(e) => setHist((h) => ({ ...h, comoConheceram: e.target.value }))}
+                rows={2}
+                maxLength={2000}
+                className="w-full rounded-lg px-3 py-2 text-sm resize-y"
+                style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] uppercase tracking-wide mb-1" style={{ color: 'var(--wiz-muted)' }}>
+                  Cidade do encontro
+                </label>
+                <input
+                  value={hist.cidadeEncontro}
+                  onChange={(e) => setHist((h) => ({ ...h, cidadeEncontro: e.target.value }))}
+                  maxLength={200}
+                  placeholder="Ex.: São Paulo, SP"
+                  className="w-full rounded-lg px-3 py-2 text-sm"
+                  style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-wide mb-1" style={{ color: 'var(--wiz-muted)' }}>
+                  Marco inicial
+                </label>
+                <input
+                  type="date"
+                  value={hist.marcoZero}
+                  onChange={(e) => setHist((h) => ({ ...h, marcoZero: e.target.value }))}
+                  className="w-full rounded-lg px-3 py-2 text-sm"
+                  style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}
+                />
+              </div>
+            </div>
+            {histError && <p className="text-xs" style={{ color: '#C94A4A' }}>{histError}</p>}
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                onClick={salvarHistoria}
+                disabled={!histDirty || histSaving}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+                style={{ backgroundColor: temaColor }}
+              >
+                {histSaving ? 'Salvando…' : histSaved ? 'Salvo ✓' : 'Salvar história'}
+              </button>
+              {data.addonCeuEstelar && (histDirty || histSaved) && (
+                <span className="text-[11px]" style={{ color: 'var(--wiz-muted)' }}>
+                  Depois clique “Atualizar meu céu” para o mapa refletir a nova cidade/data.
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

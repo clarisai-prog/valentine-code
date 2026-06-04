@@ -25,6 +25,10 @@ const PersonalizarSchema = z.object({
   carta_final_texto: z.string().max(5000).nullable().optional(),
   carta_final_assinatura: z.string().max(100).nullable().optional(),
   carta_assinatura: z.string().max(100).nullable().optional(),
+  // "A história de vocês" — cidade/marco alimentam o Céu Estelar.
+  como_conheceram: z.string().max(2000).nullable().optional(),
+  cidade_encontro: z.string().max(200).nullable().optional(),
+  marco_zero_data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data inválida').nullable().optional(),
   linha_tempo: z.array(MarcoSchema).max(12).optional(),
   conquistas: z.array(ConquistaSchema).max(8).optional(),
 })
@@ -40,10 +44,14 @@ export const PATCH = withApi('presentes:personalizar', async (req: NextRequest, 
   const body = PersonalizarSchema.parse(await req.json())
   const db = supabaseAdmin()
 
-  // Atualizar presente (cartas)
-  const { carta_texto, carta_final_texto, carta_final_assinatura, carta_assinatura, linha_tempo, conquistas, ...rest } = body
+  // Atualizar presente (cartas + história)
+  const {
+    carta_texto, carta_final_texto, carta_final_assinatura, carta_assinatura,
+    como_conheceram, cidade_encontro, marco_zero_data,
+    linha_tempo, conquistas, ...rest
+  } = body
   if (Object.keys(rest).length > 0) {
-     
+
     void rest
   }
 
@@ -52,6 +60,9 @@ export const PATCH = withApi('presentes:personalizar', async (req: NextRequest, 
   if (carta_final_texto !== undefined) updatePayload.carta_final_texto = carta_final_texto
   if (carta_final_assinatura !== undefined) updatePayload.carta_final_assinatura = carta_final_assinatura
   if (carta_assinatura !== undefined) updatePayload.carta_assinatura = carta_assinatura
+  if (como_conheceram !== undefined) updatePayload.como_conheceram = como_conheceram
+  if (cidade_encontro !== undefined) updatePayload.cidade_encontro = cidade_encontro
+  if (marco_zero_data !== undefined) updatePayload.marco_zero_data = marco_zero_data
 
   if (Object.keys(updatePayload).length > 0) {
     const { error: updErr } = await db.from('presentes').update(updatePayload).eq('id', id)

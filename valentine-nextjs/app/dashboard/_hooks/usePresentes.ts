@@ -21,6 +21,9 @@ export interface PresenteSummary {
   totalFotos: number
   totalMusicas: number
   marcaZeroData: string | null
+  cidadeEncontro: string | null
+  comoConheceram: string | null
+  mapaCeuUrl: string | null
   dataEntrega: string | null
   pagamentoId: string | null
   addonJornada: boolean
@@ -48,6 +51,9 @@ interface DashboardResponse {
     expira_em: string | null
     codigo_protecao: string | null
     marco_zero_data: string | null
+    cidade_encontro: string | null
+    como_conheceram: string | null
+    mapa_ceu_url: string | null
     data_entrega: string | null
     foto_capa: string | null
     total_fotos: number
@@ -97,6 +103,9 @@ export function usePresentes() {
         totalFotos: entry.total_fotos ?? 0,
         totalMusicas: entry.total_musicas ?? 0,
         marcaZeroData: entry.marco_zero_data ?? null,
+        cidadeEncontro: entry.cidade_encontro ?? null,
+        comoConheceram: entry.como_conheceram ?? null,
+        mapaCeuUrl: entry.mapa_ceu_url ?? null,
         dataEntrega: entry.data_entrega ?? null,
         pagamentoId: entry.pagamento_id ?? null,
         addonJornada: entry.addon_jogo ?? false,

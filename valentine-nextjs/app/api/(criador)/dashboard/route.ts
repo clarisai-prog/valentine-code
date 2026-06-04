@@ -2,6 +2,7 @@ import { withApi, jsonOk } from '@/lib/apiHandler'
 import { requireUser } from '@/lib/auth/auth'
 import { supabaseServer } from '@/lib/supabase/server'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
+import { parseSkyCache } from '@/lib/astro/skyData'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,9 @@ interface DashboardEntry {
   expira_em: string | null
   codigo_protecao: string | null
   marco_zero_data: string | null
+  cidade_encontro: string | null
+  como_conheceram: string | null
+  mapa_ceu_url: string | null
   data_entrega: string | null
   foto_capa: string | null
   total_fotos: number
@@ -55,6 +59,9 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       expira_em,
       codigo_protecao,
       marco_zero_data,
+      cidade_encontro,
+      como_conheceram,
+      mapa_estrelas_url,
       data_entrega,
       created_at,
       addon_jogo,
@@ -121,6 +128,9 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       expira_em: p.expira_em ?? null,
       codigo_protecao: p.codigo_protecao ?? null,
       marco_zero_data: p.marco_zero_data ?? null,
+      cidade_encontro: (p as Record<string, unknown>).cidade_encontro as string | null ?? null,
+      como_conheceram: (p as Record<string, unknown>).como_conheceram as string | null ?? null,
+      mapa_ceu_url: parseSkyCache((p as Record<string, unknown>).mapa_estrelas_url as string | null)?.stars ?? null,
       data_entrega: (p as Record<string, unknown>).data_entrega as string | null ?? null,
       foto_capa: fotos[0]?.url_storage ?? null,
       total_fotos: fotos.length,
