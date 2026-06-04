@@ -8,6 +8,7 @@ import { RefreshCw, Heart } from 'lucide-react'
 import PresenteAtelierCard from '@/app/dashboard/_components/PresenteAtelierCard'
 import JornadaCard from '@/app/dashboard/_components/JornadaCard'
 import AccountSettings from '@/app/dashboard/_components/AccountSettings'
+import GaleriaView from '@/app/dashboard/_components/GaleriaView'
 import DashboardSidebarV2 from '@/app/dashboard/_components/DashboardSidebarV2'
 
 const POLL_INTERVAL_MS = 60_000
@@ -17,7 +18,7 @@ export default function DashboardPage() {
   const { authenticated, loading: authLoading } = useAuth()
   const { presentes, loading, refreshing, error, refresh } = usePresentes()
   const timerRef = useRef<number | null>(null)
-  const [activeTab, setActiveTab] = useState<'projetos' | 'conta'>('projetos')
+  const [activeTab, setActiveTab] = useState<'projetos' | 'conta' | 'galeria'>('projetos')
   const [impersonate, setImpersonate] = useState<{ userId: string; email: string } | null>(null)
 
   useEffect(() => {
@@ -188,6 +189,9 @@ export default function DashboardPage() {
               )}
             </>
           )}
+
+          {/* ── Tab: Galeria ───────────────────────────────────────────────── */}
+          {activeTab === 'galeria' && <GaleriaView presentes={presentes} />}
 
           {/* ── Tab: Minha Conta ───────────────────────────────────────────── */}
           {activeTab === 'conta' && (

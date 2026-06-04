@@ -9,8 +9,8 @@ import TildaIcon from '@/components/ui/TildaIcon'
 const LANDING_URL = process.env.NEXT_PUBLIC_LANDING_URL || 'https://espacoamori.com'
 
 interface Props {
-  activeTab: 'projetos' | 'conta'
-  setActiveTab: (tab: 'projetos' | 'conta') => void
+  activeTab: 'projetos' | 'conta' | 'galeria'
+  setActiveTab: (tab: 'projetos' | 'conta' | 'galeria') => void
 }
 
 function SidebarContent({
@@ -19,8 +19,8 @@ function SidebarContent({
   onCloseMobile,
   onLogout,
 }: {
-  activeTab: 'projetos' | 'conta'
-  setActiveTab: (tab: 'projetos' | 'conta') => void
+  activeTab: 'projetos' | 'conta' | 'galeria'
+  setActiveTab: (tab: 'projetos' | 'conta' | 'galeria') => void
   onCloseMobile: () => void
   onLogout: () => void
 }) {
@@ -77,9 +77,8 @@ function SidebarContent({
         <NavItem
           icon={<TildaIcon name="lovecard" size={20} />}
           label="Galeria"
-          active={false}
-          onClick={onCloseMobile}
-          disabled
+          active={activeTab === 'galeria'}
+          onClick={() => { setActiveTab('galeria'); onCloseMobile() }}
         />
       </div>
 

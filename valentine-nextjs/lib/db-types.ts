@@ -349,6 +349,7 @@ export type Database = {
           tipo: 'capa' | 'playlist' | 'galeria'
           ordem: number
           legenda: string | null
+          data_foto: string | null
           created_at: string
         }
         Insert: {
@@ -358,6 +359,7 @@ export type Database = {
           tipo: 'capa' | 'playlist' | 'galeria'
           ordem?: number
           legenda?: string | null
+          data_foto?: string | null
           created_at?: string
         }
         Update: {
@@ -365,6 +367,7 @@ export type Database = {
           tipo?: 'capa' | 'playlist' | 'galeria'
           ordem?: number
           legenda?: string | null
+          data_foto?: string | null
         }
         Relationships: []
       }
