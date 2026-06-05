@@ -22,12 +22,6 @@ export const PLANO_LIMITE_PLAYLIST: Record<number, number> = {
   3: 20,
 }
 
-export const PLANO_PERMANENTE: Record<number, boolean> = {
-  1: false,  // 3 meses
-  2: false,  // 6 meses
-  3: true,   // 1 ano
-}
-
 export const PLANO_VALIDADE: Record<number, string> = {
   1: '3 meses',
   2: '6 meses',
@@ -39,8 +33,6 @@ export const ADDON_PRECOS = {
   ceu_estelar:   19,
   momento_final: 27,
 } as const
-
-export const JOGO_PRECOS: Record<number, number> = { 1: 27, 2: 19, 3: 14 }
 
 // Jornada e Céu Estelar já incluídos no Universo; tudo incluído no Amor Eterno
 export const PLANO_INCLUI_ADDONS: Record<number, (keyof typeof ADDON_PRECOS)[]> = {

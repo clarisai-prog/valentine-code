@@ -10,6 +10,7 @@ import ShareSheet from './ShareSheet'
 import PersonalizarDrawer from './PersonalizarDrawer'
 import PagamentoDrawer from './PagamentoDrawer'
 import CityField from '@/app/criar/_components/fields/CityField'
+import { PLANO_NOMES } from '@/lib/presente/presenteConfig'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
@@ -730,7 +731,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               <div>
                 <p className="text-[10px]" style={{ color: 'var(--wiz-muted)' }}>Plano</p>
                 <p className="text-xs font-semibold" style={{ color: 'var(--wiz-text)' }}>
-                  {data.planoTipo ? ['', 'Ori', 'Ori+', 'Legado'][data.planoTipo] : 'Rascunho'}
+                  {data.planoTipo ? PLANO_NOMES[data.planoTipo] : 'Rascunho'}
                 </p>
               </div>
             </div>

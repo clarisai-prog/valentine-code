@@ -106,6 +106,96 @@ export type Database = {
         }
         Relationships: []
       }
+      planos: {
+        Row: {
+          tipo: number
+          nome: string
+          preco: number
+          limite_fotos: number
+          limite_playlist: number
+          validade_meses: number
+          ativo: boolean
+          ordem: number
+          updated_at: string
+        }
+        Insert: {
+          tipo: number
+          nome: string
+          preco: number
+          limite_fotos: number
+          limite_playlist: number
+          validade_meses: number
+          ativo?: boolean
+          ordem?: number
+          updated_at?: string
+        }
+        Update: {
+          tipo?: number
+          nome?: string
+          preco?: number
+          limite_fotos?: number
+          limite_playlist?: number
+          validade_meses?: number
+          ativo?: boolean
+          ordem?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recursos: {
+        Row: {
+          key: string
+          nome: string
+          preco_upsell: number
+          descricao: string | null
+        }
+        Insert: {
+          key: string
+          nome: string
+          preco_upsell?: number
+          descricao?: string | null
+        }
+        Update: {
+          key?: string
+          nome?: string
+          preco_upsell?: number
+          descricao?: string | null
+        }
+        Relationships: []
+      }
+      plano_recursos: {
+        Row: {
+          plano_tipo: number
+          recurso: string
+          modo: 'off' | 'incluido' | 'upsell'
+        }
+        Insert: {
+          plano_tipo: number
+          recurso: string
+          modo?: 'off' | 'incluido' | 'upsell'
+        }
+        Update: {
+          plano_tipo?: number
+          recurso?: string
+          modo?: 'off' | 'incluido' | 'upsell'
+        }
+        Relationships: []
+      }
+      presente_addons: {
+        Row: {
+          presente_id: string
+          recurso: string
+        }
+        Insert: {
+          presente_id: string
+          recurso: string
+        }
+        Update: {
+          presente_id?: string
+          recurso?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           id: string

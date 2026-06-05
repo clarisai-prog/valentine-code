@@ -3,7 +3,6 @@ import {
   PLANO_PRECOS,
   PLANO_NOMES,
   PLANO_LIMITE_FOTOS,
-  PLANO_PERMANENTE,
   ADDON_PRECOS,
   PLANO_INCLUI_ADDONS,
 } from '@/lib/presente/presenteConfig'
@@ -23,12 +22,6 @@ describe('presenteConfig', () => {
 
   it('PLANO_LIMITE_FOTOS cresce com o plano', () => {
     expect(PLANO_LIMITE_FOTOS[1]).toBeLessThan(PLANO_LIMITE_FOTOS[2])
-  })
-
-  it('PLANO_PERMANENTE: plano 3 é permanente', () => {
-    expect(PLANO_PERMANENTE[1]).toBe(false)
-    expect(PLANO_PERMANENTE[2]).toBe(false)
-    expect(PLANO_PERMANENTE[3]).toBe(true)
   })
 
   it('ADDON_PRECOS tem valores fixos', () => {
