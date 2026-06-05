@@ -37,11 +37,15 @@ function FotoCard({
 
   async function salvar() {
     setSaving(true); setErr(null); setSaved(false)
+    // Envia só o que mudou: editar SÓ a legenda não toca em `data_foto` → funciona
+    // mesmo sem a migration 034 (a coluna `data_foto` só é exigida ao editar a data).
+    const patch: Record<string, string | null> = {}
+    if (legenda !== (foto.legenda ?? '')) patch.legenda = legenda || null
+    if (dataFoto !== (foto.data_foto ?? '').slice(0, 10)) patch.data_foto = dataFoto || null
     try {
-      await apiFetch(`/api/presentes/${presenteId}/fotos/${foto.id}`, {
-        method: 'PATCH',
-        body: { legenda: legenda || null, data_foto: dataFoto || null },
-      })
+      if (Object.keys(patch).length > 0) {
+        await apiFetch(`/api/presentes/${presenteId}/fotos/${foto.id}`, { method: 'PATCH', body: patch })
+      }
       foto.legenda = legenda || null
       foto.data_foto = dataFoto || null
       setSaved(true); setTimeout(() => setSaved(false), 2000)

@@ -542,7 +542,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           </div>
                         </div>
 
-                        {/* Cupom */}
+                        {/* Cupom — escondido no upgrade: lá a cobrança é só o delta e o
+                            servidor ignora cupom; exibir o campo só confundiria. */}
+                        {!upgradeDestino && (<>
                         <div className="flex gap-2">
                           <div className="flex-1 relative">
                             <Tag size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--wiz-muted)' }} />
@@ -580,6 +582,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                             Cupom <strong>{cupom.cupom.codigo}</strong> aplicado{cupom.cupom.descricao ? ` — ${cupom.cupom.descricao}` : ''}
                           </p>
                         )}
+                        </>)}
 
                         {/* Toggle PIX / Cartão */}
                         <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: 'var(--wiz-border)' }}>
