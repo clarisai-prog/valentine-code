@@ -194,6 +194,57 @@ export function migrarWizardDataV1paraV2(v1: WizardLegacyCompat): WizardData {
   }
 }
 
+// Mapeia uma linha de `presentes` (snake_case, vinda do GET /api/presentes/[id])
+// de volta para o WizardData — usado para RETOMAR um rascunho do servidor
+// (ex.: em outro navegador, onde o localStorage não tem o envelope). É o inverso
+// das gravações de `useWizardPersistence`. Campos só de localStorage (chat_estado,
+// playlist, fotos) não vêm daqui — o servidor já guarda fotos/playlist em tabelas
+// próprias; o chat reinicia (sem transcript) com os dados já preenchidos.
+export function presenteRowToWizardData(row: Record<string, unknown>): WizardData {
+  const s = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v))
+  const d10 = (v: unknown): string => s(v).slice(0, 10) // YYYY-MM-DD
+  const semPlaceholder = (v: unknown): string => { const t = s(v); return t === '_rascunho_' ? '' : t }
+  const cfg = (row.config_universo as WizardData['config_universo'] | null) ?? null
+  const meta = (row.metadados_casal as Partial<WizardData['metadados_casal']> | null) ?? null
+  return {
+    ...DEFAULT_WIZARD,
+    momento_tipo: s(row.momento_tipo) as WizardData['momento_tipo'],
+    momento_subtipo: s(row.momento_subtipo),
+    momento_outro_texto: s(row.momento_outro_texto),
+    nome_criador: semPlaceholder(row.nome_criador),
+    nasc_criador: s(row.nasc_criador),
+    signo_criador: s(row.signo_criador),
+    nome_destinatario: semPlaceholder(row.nome_destinatario),
+    apelido_destinatario: s(row.apelido_destinatario),
+    nasc_destinatario: s(row.nasc_destinatario),
+    signo_destinatario: s(row.signo_destinatario),
+    marco_zero_data: d10(row.marco_zero_data),
+    data_entrega: d10(row.data_entrega),
+    cidade_encontro: s(row.cidade_encontro),
+    como_conheceram: s(row.como_conheceram),
+    config_universo: {
+      universo_principal: (cfg?.universo_principal ?? '') as WizardData['config_universo']['universo_principal'],
+      universos_secundarios: Array.isArray(cfg?.universos_secundarios) ? cfg.universos_secundarios : [],
+    },
+    metadados_casal: {
+      ...(meta ?? {}),
+      personalidades: Array.isArray(meta?.personalidades) ? meta.personalidades : [],
+      hobbies: Array.isArray(meta?.hobbies) ? meta.hobbies : [],
+    },
+    carta_abertura_texto: s(row.carta_abertura_texto),
+    carta_abertura_assinatura: s(row.carta_abertura_assinatura),
+    carta_final_texto: s(row.carta_final_texto),
+    carta_final_assinatura: s(row.carta_final_assinatura),
+    addon_jornada: Boolean(row.addon_jogo),
+    addon_ceu_estelar: Boolean(row.addon_ceu_estelar),
+    addon_momento_final: Boolean(row.addon_momento_final),
+    momento_final_pergunta: s(row.momento_final_pergunta),
+    momento_final_label_sim: s(row.momento_final_label_sim) || 'Sim',
+    momento_final_label_nao: s(row.momento_final_label_nao) || 'Não',
+    plano_tipo: ([1, 2, 3].includes(row.plano_tipo as number) ? (row.plano_tipo as number) : 2) as 1 | 2 | 3,
+  }
+}
+
 export const DEFAULT_WIZARD: WizardData = {
   schema_version: 2,
 

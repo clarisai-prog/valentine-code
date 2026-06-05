@@ -9,6 +9,7 @@ import TildaIcon from '@/components/ui/TildaIcon'
 import ShareSheet from './ShareSheet'
 import PersonalizarDrawer from './PersonalizarDrawer'
 import PagamentoDrawer from './PagamentoDrawer'
+import CityField from '@/app/criar/_components/fields/CityField'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
@@ -78,7 +79,7 @@ function getTimeline(statusAtivo: boolean, accepted: boolean) {
   ]
 }
 
-function Countdown({ targetDate }: { targetDate: string }) {
+function Countdown({ targetDate, label }: { targetDate: string; label?: string }) {
   const [remaining, setRemaining] = useState(() => getRemaining(targetDate))
 
   useEffect(() => {
@@ -99,7 +100,7 @@ function Countdown({ targetDate }: { targetDate: string }) {
       }}
     >
       <Timer size={12} />
-      {days > 0 ? `${days}d ` : ''}{hours}h restantes
+      {label ? `${label}: ` : ''}{days > 0 ? `${days}d ` : ''}{hours}h restantes
     </div>
   )
 }
@@ -326,10 +327,13 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                     Rascunho
                   </span>
                 )}
-                {/* Cronômetro de contagem regressiva */}
-                {!data.statusAtivo && (data.dataEntrega || data.marcaZeroData) && (
-                  <Countdown targetDate={data.dataEntrega || data.marcaZeroData || ''} />
-                )}
+                {/* Cronômetro: entrega (sempre que houver data futura, ativo ou não);
+                    marco inicial só como fallback enquanto é rascunho. */}
+                {data.dataEntrega ? (
+                  <Countdown targetDate={data.dataEntrega} label="Entrega" />
+                ) : (!data.statusAtivo && data.marcaZeroData) ? (
+                  <Countdown targetDate={data.marcaZeroData} />
+                ) : null}
               </div>
             </div>
 
@@ -412,20 +416,34 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               {copied ? <Check size={13} /> : <LinkIcon size={13} />}
               {copied ? 'Copiado!' : 'Copiar link'}
             </button>
-            <button
-              onClick={() => data.statusAtivo && setShowPersonalizar(true)}
-              disabled={!data.statusAtivo}
-              title={!data.statusAtivo ? 'Finalize o pagamento para editar' : undefined}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80 disabled:opacity-40"
-              style={{
-                borderColor: 'var(--wiz-rose-light)',
-                color: 'var(--wiz-rose-dark)',
-                backgroundColor: 'var(--wiz-rose-light)',
-              }}
-            >
-              <Pencil size={12} />
-              Editar
-            </button>
+            {data.statusAtivo ? (
+              <button
+                onClick={() => setShowPersonalizar(true)}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+                style={{
+                  borderColor: 'var(--wiz-rose-light)',
+                  color: 'var(--wiz-rose-dark)',
+                  backgroundColor: 'var(--wiz-rose-light)',
+                }}
+              >
+                <Pencil size={12} />
+                Editar
+              </button>
+            ) : (
+              // Rascunho: retoma o assistente preenchido (mesmo em outro navegador).
+              <a
+                href={`/criar?id=${encodeURIComponent(data.id)}`}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+                style={{
+                  borderColor: 'var(--wiz-rose-light)',
+                  color: 'var(--wiz-rose-dark)',
+                  backgroundColor: 'var(--wiz-rose-light)',
+                }}
+              >
+                <Pencil size={12} />
+                Continuar rascunho
+              </a>
+            )}
             <button
               onClick={() => setShowShare(true)}
               className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white transition hover:opacity-90"
@@ -481,13 +499,11 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 <label className="block text-[10px] uppercase tracking-wide mb-1" style={{ color: 'var(--wiz-muted)' }}>
                   Cidade do encontro
                 </label>
-                <input
+                <CityField
                   value={hist.cidadeEncontro}
-                  onChange={(e) => setHist((h) => ({ ...h, cidadeEncontro: e.target.value }))}
-                  maxLength={200}
+                  onChange={(v) => setHist((h) => ({ ...h, cidadeEncontro: v }))}
+                  ariaLabel="Cidade do encontro"
                   placeholder="Ex.: São Paulo, SP"
-                  className="w-full rounded-lg px-3 py-2 text-sm"
-                  style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}
                 />
               </div>
               <div>

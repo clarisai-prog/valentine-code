@@ -9,6 +9,7 @@ import { safeNextPath } from '@/lib/safeRedirect'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { Check, Mail, KeyRound, Sparkles, ArrowRight } from 'lucide-react'
 import { Turnstile } from '@marsidev/react-turnstile'
+import BirthdayPicker from '@/app/criar/_components/fields/BirthdayPicker'
 type Mode = 'login' | 'register' | 'forgot'
 type Status = 'idle' | 'loading' | 'login_success' | 'register_success' | 'forgot_success'
 
@@ -153,6 +154,7 @@ function AuthForm() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
   const [nome, setNome] = useState('')
   const [telefone, setTelefone] = useState('')
+  const [nascDiaMes, setNascDiaMes] = useState('') // MM-DD (aniversário do usuário)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(
     erro === 'link-expirado' ? 'O link expirou ou já foi usado. Solicite um novo abaixo.' : null
@@ -167,6 +169,7 @@ function AuthForm() {
     setAcceptedPrivacy(false)
     setNome('')
     setTelefone('')
+    setNascDiaMes('')
     setTurnstileToken(null)
     if (info) setInfoMessage(info)
   }
@@ -213,6 +216,7 @@ function AuthForm() {
       const result = await register(email, password, {
         full_name: nome.trim(),
         telefone: telefone.replace(/\D/g, ''),
+        nasc_dia_mes: nascDiaMes || undefined,
         turnstileToken,
       })
       if (result.success) {
@@ -411,6 +415,26 @@ function AuthForm() {
                       onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
                     />
                   </motion.label>
+                )}
+              </AnimatePresence>
+
+              {/* Aniversário do usuário — coletado uma vez aqui; o wizard só confirma. */}
+              <AnimatePresence>
+                {mode === 'register' && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex flex-col gap-1 overflow-hidden"
+                  >
+                    <span className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Seu aniversário</span>
+                    <BirthdayPicker
+                      value={nascDiaMes}
+                      onChange={setNascDiaMes}
+                      ariaLabelMes="Mês do seu aniversário"
+                      ariaLabelDia="Dia do seu aniversário"
+                    />
+                  </motion.div>
                 )}
               </AnimatePresence>
 

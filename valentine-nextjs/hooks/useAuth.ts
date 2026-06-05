@@ -88,7 +88,7 @@ export function useAuth() {
   const register = useCallback(async (
     email: string,
     password: string,
-    extra?: { full_name?: string; telefone?: string; turnstileToken?: string }
+    extra?: { full_name?: string; telefone?: string; nasc_dia_mes?: string; turnstileToken?: string }
   ) => {
     try {
       const data = await apiFetch<RegisterResponse>('/api/auth/register', {

@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import { useWizard } from '@/app/criar/_hooks/useWizard'
@@ -13,19 +13,35 @@ import StepAbertura from '@/app/criar/_components/steps/StepAbertura'
 import StepMomento from '@/app/criar/_components/steps/StepMomento'
 import StepHistoria from '@/app/criar/_components/steps/StepHistoria'
 import StepUniverso from '@/app/criar/_components/steps/StepUniverso'
+import StepExpansoes from '@/app/criar/_components/steps/StepExpansoes'
 
 // ── Step lazy (4) — reduz bundle inicial ────────────────────────────────────
 const StepConstrucao = dynamic(() => import('@/app/criar/_components/steps/StepConstrucao'))
 
-export default function CriarPage() {
+function CriarWizard() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const resumeId = searchParams.get('id')
   const wizard = useWizard()
   const persistence = useWizardPersistence(wizard, router)
   const [draftDecided, setDraftDecided] = useState(false)
+  const [resumeHandled, setResumeHandled] = useState(false)
   const shouldReduceMotion = useReducedMotion()
 
+  // ── Retomar rascunho via `/criar?id=` (botão "Continuar rascunho" do dashboard)
+  // Mesmo navegador → usa o localStorage (fidelidade total, inclui chat). Outro
+  // device / sem envelope local → carrega do servidor (dados, sem transcript).
+  useEffect(() => {
+    if (resumeHandled || !resumeId) return
+    setResumeHandled(true)
+    setDraftDecided(true) // não exibir o modal genérico de rascunho
+    if (wizard.peekDraftId() === resumeId) wizard.loadDraft()
+    else void wizard.loadFromServer(resumeId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeId, resumeHandled])
+
   // ── Recuperação de rascunho ──────────────────────────────────────────────
-  const showDraftModal = wizard.hasDraft && !draftDecided
+  const showDraftModal = !resumeId && wizard.hasDraft && !draftDecided
 
   function handleRetomar() {
     wizard.loadDraft()
@@ -43,6 +59,7 @@ export default function CriarPage() {
   const PERSIST_MAP: Record<PersistKey, () => Promise<boolean>> = {
     historia: persistence.persistHistoria,
     universo: persistence.persistUniverso,
+    expansoes: persistence.persistExpansoes,
     construcao: persistence.persistConstrucao,
   }
 
@@ -155,9 +172,19 @@ export default function CriarPage() {
           {current.key === 'momento' && <StepMomento {...stepProps} />}
           {current.key === 'historia' && <StepHistoria {...stepProps} />}
           {current.key === 'universo' && <StepUniverso {...stepProps} />}
+          {current.key === 'expansoes' && <StepExpansoes {...stepProps} />}
           {current.key === 'construcao' && <StepConstrucao {...stepProps} presenteId={wizard.presenteId} />}
         </motion.div>
       </AnimatePresence>
     </>
+  )
+}
+
+// useSearchParams exige fronteira de Suspense no App Router.
+export default function CriarPage() {
+  return (
+    <Suspense fallback={null}>
+      <CriarWizard />
+    </Suspense>
   )
 }

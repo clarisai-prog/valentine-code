@@ -25,9 +25,11 @@ export const POST = withApi('presentes:fotos:upload', async (req: NextRequest, c
   const presente = await getPresenteById(id)
   if (!presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden()
-  if (presente.status_ativo) throw errors.badRequest('Presente já ativado')
 
   const tipo = (req.nextUrl.searchParams.get('tipo') ?? 'galeria') as 'capa' | 'galeria'
+  // Galeria gerencia fotos mesmo com o presente ATIVO (edição ao vivo, via dashboard).
+  // Capa só antes de ativar (troca a imagem de capa pública do presente).
+  if (presente.status_ativo && tipo !== 'galeria') throw errors.badRequest('Presente já ativado')
   const form = await req.formData()
   const file = form.get('file') as File | null
   if (!file) throw errors.badRequest('Arquivo obrigatório')

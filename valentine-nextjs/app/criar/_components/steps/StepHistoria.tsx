@@ -103,13 +103,20 @@ export default function StepHistoria({ data, update, onNext, onBack, onSaveDraft
       validate: (v: string) => v.trim().length > 0,
       errorMessage: 'Preciso saber quando vocês se conheceram para contar essa história 💜',
     },
-    { id: 'nasc_criador', oriMessage: 'Qual é o seu aniversário?' },
+    {
+      id: 'nasc_criador',
+      // Aniversário do criador vem do cadastro (profile.nascDiaMes). Quando já existe,
+      // o wizard só CONFIRMA (não pergunta de novo); o campo continua editável.
+      oriMessage: profile.nascDiaMes
+        ? `Confirmando: seu aniversário é ${formatBirthdayDisplay(profile.nascDiaMes)}? 🎂 (toque em Confirmar ou ajuste)`
+        : 'Qual é o seu aniversário?',
+    },
     { id: 'nasc_destinatario', oriMessage: `E o aniversário de ${data.nome_destinatario || 'quem você ama'}?` },
     { id: 'cidade', oriMessage: 'Onde vocês se conheceram?' },
     { id: 'como_conheceram', oriMessage: 'Conta rapidinho como foi o início…' },
     { id: 'data_entrega', oriMessage: 'Quando você pretende entregar esse presente?' },
-    { id: 'encerramento', oriMessage: `Perfeito${data.nome_destinatario ? ', ' + data.nome_destinatario : ''}! Sua história tá linda 💜` },
-  ], [oriBase, data.nome_destinatario, namoroException])
+    { id: 'encerramento', oriMessage: `Perfeito${data.nome_criador ? ', ' + data.nome_criador.split(' ')[0] : ''}! Sua história tá linda 💜` },
+  ], [oriBase, data.nome_destinatario, data.nome_criador, namoroException, profile.nascDiaMes])
 
   const chat = useWizardChat('historia', conversationSteps, update, data.chat_estado?.historia)
   const { messages, isTyping, error, currentStep, submitAnswer, goToStep, reducedMotion } = chat

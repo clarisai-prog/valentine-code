@@ -122,6 +122,24 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     return true
   }, [wizard])
 
+  // ── Etapa Expansões (upsells) — Céu do Primeiro Encontro + Momento Final ──
+  // Passo próprio (C4). Persiste a cidade (alimenta o Céu) e os add-ons; o gate
+  // autoritativo dos add-ons antes do checkout segue na Construção (persistConstrucao).
+  const persistExpansoes = useCallback(async (): Promise<boolean> => {
+    if (!wizard.presenteId) return true
+    const d = wizard.data
+    const ok = await wizard.saveStep({
+      cidade_encontro: d.cidade_encontro.trim() || null,
+      addon_ceu_estelar: d.addon_ceu_estelar,
+      addon_momento_final: d.addon_momento_final,
+      momento_final_pergunta: d.momento_final_pergunta || null,
+      momento_final_label_sim: d.momento_final_label_sim || null,
+      momento_final_label_nao: d.momento_final_label_nao || null,
+    })
+    if (!ok) console.warn('[wizard] save das Expansões falhou; mantido no localStorage')
+    return true
+  }, [wizard])
+
   // ── Etapa 4 — Construção: cartas + playlist + add-ons (última etapa) ───────
   const persistConstrucao = useCallback(async (): Promise<boolean> => {
     if (!wizard.presenteId) return true
@@ -201,6 +219,7 @@ export function useWizardPersistence(wizard: UseWizardReturn, router: Router) {
     discardDraft,
     persistHistoria,
     persistUniverso,
+    persistExpansoes,
     persistConstrucao,
     goToCheckout,
     saveSnapshot,

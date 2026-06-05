@@ -18,6 +18,8 @@ const RegisterSchema = z.object({
     .refine((s) => /[a-zA-Z]/.test(s) && /[0-9]/.test(s), 'Senha deve conter letras e números'),
   full_name: z.string().min(1).max(100).transform((s) => s.trim()).optional(),
   telefone: z.string().regex(/^\+?[1-9]\d{7,14}$/).optional(),
+  // Aniversário do usuário (MM-DD) — coletado no cadastro; o wizard só confirma.
+  nasc_dia_mes: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/).optional(),
   turnstileToken: z.string().min(1, 'Verificação de segurança obrigatória'),
 })
 
@@ -52,14 +54,15 @@ export const POST = withApi('auth.register', async (req, { ip, log }) => {
 
   const profile = await ensureUserProfile(signup.user.id, signup.user.email ?? data.email)
 
-  // Atualizar full_name e telefone se fornecidos
-  if (data.full_name || data.telefone) {
+  // Atualizar full_name, telefone e aniversário se fornecidos
+  if (data.full_name || data.telefone || data.nasc_dia_mes) {
     const { supabaseAdmin } = await import('@/lib/supabase/admin')
     await supabaseAdmin()
       .from('profiles')
       .update({
         ...(data.full_name ? { full_name: data.full_name } : {}),
         ...(data.telefone ? { telefone: data.telefone } : {}),
+        ...(data.nasc_dia_mes ? { nasc_dia_mes: data.nasc_dia_mes } : {}),
       })
       .eq('id', profile.id)
   }

@@ -53,7 +53,7 @@ export default function StepConstrucao({ data, update, presenteId, onNext, onBac
 
   return (
     <WizardShell
-      step={4}
+      step={5}
       totalSteps={TOTAL_STEPS}
       onNext={handleSubNext}
       onBack={handleSubBack}

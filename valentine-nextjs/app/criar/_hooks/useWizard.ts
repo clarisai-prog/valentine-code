@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, type WizardData } from '@/lib/presente/wizardtypes'
+import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, presenteRowToWizardData, type WizardData } from '@/lib/presente/wizardtypes'
 import { TOTAL_STEPS } from '@/app/criar/_config/steps'
 
 export type { WizardData, UniversoId, MomentoTipo, MomentoSubtipoPedido, MomentoSubtipoData, PlaylistConfig, YoutubeFaixa, MarcoLinha } from '@/lib/presente/wizardtypes'
@@ -200,6 +200,33 @@ export function useWizard() {
   // rascunho antigo no servidor antes de limpar o envelope local.
   const peekDraftId = useCallback((): string | null => getDraft()?.presenteId ?? null, [])
 
+  // Retoma um rascunho a partir do SERVIDOR (não do localStorage) — caminho do
+  // botão "Continuar rascunho" do dashboard (`/criar?id=`). Funciona em qualquer
+  // navegador/device. Recusa presente já ativo (não é rascunho). Retoma na etapa
+  // de História (1ª com dados); o chat reinicia mas os campos já vêm preenchidos.
+  const loadFromServer = useCallback(async (id: string): Promise<boolean> => {
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/presentes/${id}`)
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao carregar o rascunho')
+      if (json.presente?.status_ativo) {
+        throw new Error('Este presente já foi pago e não pode ser editado pelo assistente.')
+      }
+      setData(presenteRowToWizardData(json.presente))
+      setPresenteId(id)
+      setStep(2) // História
+      setHasDraft(false)
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao carregar o rascunho')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }, [])
+
   return {
     step,
     totalSteps: TOTAL_STEPS,
@@ -212,6 +239,7 @@ export function useWizard() {
     setPresenteId,
     hasDraft,
     loadDraft,
+    loadFromServer,
     clearDraft,
     peekDraftId,
     createDraft,

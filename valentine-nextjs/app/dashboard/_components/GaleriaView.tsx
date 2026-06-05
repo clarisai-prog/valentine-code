@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { apiFetch, ApiClientError } from '@/lib/apiClient'
 import type { PresenteSummary } from '@/app/dashboard/_hooks/usePresentes'
-import { Trash2, ImageIcon } from 'lucide-react'
+import { Trash2, ImageIcon, Plus } from 'lucide-react'
 
 interface Foto {
   id: string
@@ -111,29 +111,72 @@ function FotoCard({
   )
 }
 
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif'
+
 function PresenteBloco({ presente }: { presente: PresenteSummary }) {
   const [fotos, setFotos] = useState<Foto[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    let alive = true
-    apiFetch<{ fotos: Foto[] }>(`/api/presentes/${presente.id}/fotos`)
-      .then((r) => { if (alive) setFotos((r.fotos ?? []).filter((f) => f.tipo !== 'playlist')) })
-      .catch((e) => { if (alive) setErr((e as Error).message) })
-    return () => { alive = false }
+  const load = useCallback(async () => {
+    try {
+      const r = await apiFetch<{ fotos: Foto[] }>(`/api/presentes/${presente.id}/fotos`)
+      setFotos((r.fotos ?? []).filter((f) => f.tipo !== 'playlist'))
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : (e as Error).message)
+    }
   }, [presente.id])
 
-  if (err) return null
-  if (fotos !== null && fotos.length === 0) return null
+  useEffect(() => { void load() }, [load])
+
+  async function handleFiles(files: FileList | null) {
+    if (!files || files.length === 0) return
+    setUploading(true); setErr(null)
+    try {
+      for (const file of Array.from(files)) {
+        const form = new FormData()
+        form.append('file', file)
+        const res = await fetch(`/api/presentes/${presente.id}/fotos?tipo=galeria`, { method: 'POST', body: form })
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}))
+          throw new Error(j.error ?? 'Falha ao enviar a foto')
+        }
+      }
+      await load()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Falha ao enviar a foto')
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
 
   return (
     <section className="mb-8">
-      <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--wiz-text)' }}>
-        {presente.nomeCriador} → {presente.nomeDestinatario}
-        {fotos && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--wiz-muted)' }}>({fotos.length})</span>}
-      </h2>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
+          {presente.nomeCriador} → {presente.nomeDestinatario}
+          {fotos && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--wiz-muted)' }}>({fotos.length})</span>}
+        </h2>
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+          style={{ backgroundColor: 'var(--wiz-rose)' }}
+        >
+          <Plus size={13} />
+          {uploading ? 'Enviando…' : 'Adicionar fotos'}
+        </button>
+        <input ref={fileRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => handleFiles(e.target.files)} />
+      </div>
+
+      {err && <p className="text-[11px] mb-2" style={{ color: '#C94A4A' }}>{err}</p>}
+
       {fotos === null ? (
         <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Carregando fotos…</p>
+      ) : fotos.length === 0 ? (
+        <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>Nenhuma foto ainda — use “Adicionar fotos”.</p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {fotos.map((f) => (
@@ -151,8 +194,6 @@ function PresenteBloco({ presente }: { presente: PresenteSummary }) {
 }
 
 export default function GaleriaView({ presentes }: { presentes: PresenteSummary[] }) {
-  const comFotos = presentes.filter((p) => p.totalFotos > 0)
-
   return (
     <>
       <header className="mb-6">
@@ -160,17 +201,17 @@ export default function GaleriaView({ presentes }: { presentes: PresenteSummary[
           Galeria
         </h1>
         <p className="text-sm mt-0.5" style={{ color: 'var(--wiz-muted)' }}>
-          As fotos dos seus presentes — edite a legenda, a data, ou apague.
+          As fotos dos seus presentes — adicione, edite a legenda/data ou apague.
         </p>
       </header>
 
-      {comFotos.length === 0 ? (
+      {presentes.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center" style={{ color: 'var(--wiz-muted)' }}>
           <ImageIcon size={32} strokeWidth={1.5} />
-          <p className="text-sm mt-3">Nenhuma foto ainda. Adicione fotos ao criar um presente.</p>
+          <p className="text-sm mt-3">Crie um presente para começar a adicionar fotos.</p>
         </div>
       ) : (
-        comFotos.map((p) => <PresenteBloco key={p.id} presente={p} />)
+        presentes.map((p) => <PresenteBloco key={p.id} presente={p} />)
       )}
     </>
   )

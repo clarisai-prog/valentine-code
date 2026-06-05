@@ -11,12 +11,12 @@
 
 export type StepKey =
   | 'abertura' | 'momento' | 'historia' | 'universo'
-  | 'construcao'
+  | 'expansoes' | 'construcao'
 
 // Chaves dos métodos de persistência (em useWizardPersistence) acionados ao sair
 // de cada etapa. Etapas sem coleta de dados (abertura, momento) não persistem.
 export type PersistKey =
-  | 'historia' | 'universo' | 'construcao'
+  | 'historia' | 'universo' | 'expansoes' | 'construcao'
 
 export interface WizardStepMeta {
   key: StepKey
@@ -38,12 +38,14 @@ export const WIZARD_STEPS: WizardStepMeta[] = [
   { key: 'momento',    index: 1, conversa: true },
   { key: 'historia',   index: 2, conversa: true, persist: 'historia' },
   { key: 'universo',   index: 3, conversa: true, persist: 'universo' },
-  // Fase 3: o Plano saiu do wizard (migrou pro /checkout).
-  // Fase 4: o StepExpansoes foi dissolvido — os 3 upsells viraram ofertas
-  // contextuais (Céu Estelar + Momento Final no Universo; Jornada na Construção).
-  // Construção virou a última etapa de dados: persiste tudo (cartas, playlist E
-  // os add-ons) E redireciona pro pagamento.
-  { key: 'construcao', index: 4, persist: 'construcao', goesToCheckout: true },
+  // Expansões (upsells) viraram um PASSO próprio, em sequência após o Universo —
+  // Céu do Primeiro Encontro + Momento Final. Antes ficavam embutidos no fim do
+  // Universo (apareciam "embaixo"); agora têm tela dedicada. A Jornada segue na
+  // Construção.
+  { key: 'expansoes',  index: 4, persist: 'expansoes' },
+  // Fase 3: o Plano saiu do wizard (migrou pro /checkout). Construção é a última
+  // etapa de dados: persiste tudo (cartas, playlist E os add-ons) E vai pro pagamento.
+  { key: 'construcao', index: 5, persist: 'construcao', goesToCheckout: true },
 ]
 
 // Índice máximo (0-based). 5 telas → 4. Fonte única; useWizard importa daqui.
