@@ -5,7 +5,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/repositories/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
+import { getPlano } from '@/lib/presente/planosService'
 import type { Json } from '@/lib/db-types'
 
 const MusicaManualSchema = z.object({
@@ -50,14 +50,14 @@ export const POST = withApi('wizard:playlist', async (req: NextRequest) => {
   if (presente.status_ativo) throw errors.badRequest('Presente já ativado')
 
   const plano = presente.plano_tipo ?? 1
+  const limitePlaylist = (await getPlano(plano))?.limitePlaylist ?? 10
   if (config.tipo === 'manual') {
-    const limite = plano === 1 ? 5 : 20
-    if (config.musicas_manuais.length > limite) {
-      throw errors.badRequest(`Plano ${plano === 1 ? 'Essencial' : 'atual'} permite até ${limite} músicas`)
+    if (config.musicas_manuais.length > limitePlaylist) {
+      throw errors.badRequest(`Seu plano permite até ${limitePlaylist} músicas`)
     }
   }
   if (config.tipo === 'youtube') {
-    const limite = PLANO_LIMITE_PLAYLIST[plano] ?? 10
+    const limite = limitePlaylist
     if (config.faixas.length > limite) {
       throw errors.badRequest(`Seu plano permite até ${limite} músicas na playlist`)
     }

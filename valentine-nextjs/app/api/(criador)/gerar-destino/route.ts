@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { env } from '@/lib/env'
 import { compatibilidade, ELEMENTO_LABEL } from '@/lib/astro/compatibilidade'
+import { getPlanoRecursos, getPresenteAddons, recursoAtivo } from '@/lib/presente/planosService'
 import type { Json } from '@/lib/db-types'
 
 export const runtime = 'nodejs'
@@ -31,12 +32,15 @@ export const POST = withApi('gerar-destino', async (req: NextRequest) => {
   // Materializado: não regenera/sobrescreve sem pedir.
   if (presente.destino_resultado) return jsonOk({ gerado: false, reason: 'ja_existe' })
 
-  // Gate: plano 2+ E módulo ligado (default on) E os 2 signos materializados.
+  // Gate (data-driven): recurso 'conexao' ativo no plano (incluído OU upsell comprado)
+  // E módulo ligado (default on) E os 2 signos materializados.
   const modulos = (presente.modulos_ativos as Record<string, unknown> | null) ?? {}
   const plano = (presente.plano_tipo ?? 1) as number
   const signoCri = presente.signo_criador
   const signoDest = presente.signo_destinatario
-  if (plano < 2 || modulos.modo_destino === false || !signoCri || !signoDest) {
+  const modoConexao = (await getPlanoRecursos(plano)).conexao
+  const conexaoLigada = recursoAtivo(modoConexao, (await getPresenteAddons(presenteId)).has('conexao'))
+  if (!conexaoLigada || modulos.modo_destino === false || !signoCri || !signoDest) {
     return jsonOk({ gerado: false, reason: 'gate' })
   }
 

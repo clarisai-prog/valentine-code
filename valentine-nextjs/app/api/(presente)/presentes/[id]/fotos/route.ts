@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth/auth'
 import { getPresenteById } from '@/lib/repositories/presenteRepository'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
-import { PLANO_LIMITE_FOTOS } from '@/lib/presente/presenteConfig'
+import { getPlano } from '@/lib/presente/planosService'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -49,7 +49,7 @@ export const POST = withApi('presentes:fotos:upload', async (req: NextRequest, c
 
   if (tipo === 'galeria') {
     const planoTipo = (presente.plano_tipo ?? 1) as 1 | 2 | 3
-    const limite = PLANO_LIMITE_FOTOS[planoTipo]
+    const limite = (await getPlano(planoTipo))?.limiteFotos ?? 5
     const { count } = await db.from('fotos').select('*', { count: 'exact', head: true }).eq('presente_id', id).eq('tipo', 'galeria')
     if ((count ?? 0) >= limite) throw errors.badRequest(`Limite de ${limite} fotos atingido`)
   }

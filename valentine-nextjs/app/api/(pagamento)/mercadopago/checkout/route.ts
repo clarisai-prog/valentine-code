@@ -7,7 +7,8 @@ import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { z } from 'zod'
 import { createPayment, MercadoPagoError, validateAccessToken } from '@/lib/pagamento/mercadoPagoClient'
 import { aplicarCupom } from '@/lib/pagamento/cupomService'
-import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS } from '@/lib/presente/presenteConfig'
+import { PLANO_PRECOS, PLANO_NOMES } from '@/lib/presente/presenteConfig'
+import { getPlanos, getPlanoRecursos, getRecursosPreco } from '@/lib/presente/planosService'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'
@@ -77,8 +78,14 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
   if (presenteErr || !presente) throw errors.notFound('Presente não encontrado')
   if (presente.usuario_id !== user.id) throw errors.forbidden('Acesso negado')
   // Valor a partir do DB (fonte de verdade; ignora body para segurança).
+  // Preços/inclusos vêm do loader (tabela `planos`/`plano_recursos`) — com fallback
+  // para as constantes se a migration ainda não rodou (comportamento idêntico).
   const planoAtual = (presente.plano_tipo ?? 2) as 1 | 2 | 3
   const isUpgrade = body.upgrade === true
+
+  const planos = await getPlanos()
+  const precoDe = (t: number): number => planos.find((p) => p.tipo === t)?.preco ?? PLANO_PRECOS[t] ?? 0
+  const nomeDe = (t: number): string => planos.find((p) => p.tipo === t)?.nome ?? PLANO_NOMES[t] ?? `Plano ${t}`
 
   let total: number
   let tipoPagamento: 'plano' | 'upgrade' = 'plano'
@@ -90,7 +97,7 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     if (!presente.status_ativo) throw errors.badRequest('Presente ainda não foi pago — use a troca de plano')
     const destino = body.planoDestino as 1 | 2 | 3 | undefined
     if (!destino) throw errors.badRequest('planoDestino é obrigatório no upgrade')
-    const delta = (PLANO_PRECOS[destino] ?? 0) - (PLANO_PRECOS[planoAtual] ?? 0)
+    const delta = precoDe(destino) - precoDe(planoAtual)
     if (delta <= 0) throw errors.badRequest('Upgrade inválido: escolha um plano superior ao atual')
     total = delta
     tipoPagamento = 'upgrade'
@@ -98,12 +105,13 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
     planoTipo = destino
   } else {
     if (presente.status_ativo) throw errors.conflict('Presente já está ativo')
-    const base = PLANO_PRECOS[planoAtual] ?? PLANO_PRECOS[2]
-    const inclusos = PLANO_INCLUI_ADDONS[planoAtual] ?? []
-    total = base
-    if (presente.addon_jogo && !inclusos.includes('jornada')) total += ADDON_PRECOS.jornada
-    if (presente.addon_ceu_estelar && !inclusos.includes('ceu_estelar')) total += ADDON_PRECOS.ceu_estelar
-    if (presente.addon_momento_final && !inclusos.includes('momento_final')) total += ADDON_PRECOS.momento_final
+    // Cobra cada upsell marcado SÓ quando o recurso é 'upsell' no plano (incluído = grátis).
+    const matriz = await getPlanoRecursos(planoAtual)
+    const precosUpsell = await getRecursosPreco()
+    total = precoDe(planoAtual)
+    if (presente.addon_jogo && matriz.jornada === 'upsell') total += precosUpsell.jornada
+    if (presente.addon_ceu_estelar && matriz.ceu_estelar === 'upsell') total += precosUpsell.ceu_estelar
+    if (presente.addon_momento_final && matriz.momento_final === 'upsell') total += precosUpsell.momento_final
   }
   log.info('checkout.step6_presente_ok', { presenteId: presente.id, upgrade: isUpgrade })
 
@@ -173,11 +181,11 @@ export const POST = withApi('mercadopago.checkout.create', async (req, { log }) 
       notificationUrl,
       idempotencyKey,
       deviceSessionId: body.deviceSessionId,
-      description: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${PLANO_NOMES[planoTipo]} (Presente ${presente.id})`,
+      description: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${nomeDe(planoTipo)} (Presente ${presente.id})`,
       additionalInfo: {
         items: [{
           id: presente.id,
-          title: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${PLANO_NOMES[planoTipo]}`,
+          title: `${isUpgrade ? 'Upgrade de plano' : 'Plano'} AmOri — ${nomeDe(planoTipo)}`,
           description: `Presente digital para ${presente.nome_destinatario || 'destinatário'}`,
           quantity: 1,
           unit_price: total,

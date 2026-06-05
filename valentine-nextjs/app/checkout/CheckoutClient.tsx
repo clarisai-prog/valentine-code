@@ -239,7 +239,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
 
   // Dispara a leitura de destino (Modo Destino). Migrada do fim do wizard: antes
   // rodava com o plano default 2 mesmo p/ quem fosse escolher o plano 1. Aqui só
-  // dispara depois da escolha (gate plano>=2 + idempotência no server cuidam do resto).
+  // dispara depois da escolha (gate por recurso 'conexao' + idempotência no server).
   function fireDestinoOnce() {
     if (destinoFiredRef.current) return
     destinoFiredRef.current = true
@@ -300,8 +300,9 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
         setError('Não consegui salvar o plano escolhido. Tente novamente.')
         return // o finally zera o loading
       }
-      // Plano confirmado → dispara a leitura de destino (gate plano>=2 no server).
-      if (planoTipo >= 2) fireDestinoOnce()
+      // Plano confirmado → dispara a leitura de destino. O GATE é no servidor
+      // (recurso 'conexao' ativo no plano) — inclui o caso de conexão como upsell.
+      fireDestinoOnce()
 
       const res = await fetch('/api/mercadopago/checkout', {
         method: 'POST',
