@@ -162,6 +162,25 @@ export async function getPresenteAddons(presenteId: string): Promise<Set<Recurso
   }
 }
 
+// Monta o payload de gating (matriz + comprados) p/ injetar no unlock/loadPresenteRaw.
+// `comprados` = presente_addons ∪ flags legadas (transição: a tabela pode estar vazia
+// antes do backfill da migration 036).
+export async function buildRecursosPayload(presente: {
+  id: string
+  plano_tipo?: number | null
+  addon_jogo?: boolean | null
+  addon_ceu_estelar?: boolean | null
+  addon_momento_final?: boolean | null
+}): Promise<{ matriz: PlanoRecursos; comprados: RecursoKey[] }> {
+  const tipo = Number(presente.plano_tipo ?? 1)
+  const matriz = await getPlanoRecursos(tipo)
+  const comprados = await getPresenteAddons(presente.id)
+  if (presente.addon_jogo) comprados.add('jornada')
+  if (presente.addon_ceu_estelar) comprados.add('ceu_estelar')
+  if (presente.addon_momento_final) comprados.add('momento_final')
+  return { matriz, comprados: Array.from(comprados) }
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 export function recursoAtivo(modo: RecursoModo, comprado: boolean): boolean {
   return modo === 'incluido' || (modo === 'upsell' && comprado)

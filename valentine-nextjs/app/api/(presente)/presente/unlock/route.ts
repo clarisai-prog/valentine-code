@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { errors } from '@/lib/errors'
 import { enforceRateLimitDistributed } from '@/lib/helpers/rateLimitRedis'
 import { sendE2DestinatarioAbriu } from '@/lib/email/email'
+import { buildRecursosPayload } from '@/lib/presente/planosService'
 
 const Schema = z.object({
   link_hash: z.string().min(1).max(20),
@@ -42,6 +43,7 @@ interface PresenteUnlock {
   signo_destinatario: string | null
   mapa_estrelas_url: string | null
   progresso_jogo: number
+  addon_jogo: boolean | null
 }
 
 export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) => {
@@ -84,7 +86,8 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       marco_zero_data,
       signo_destinatario,
       mapa_estrelas_url,
-      progresso_jogo
+      progresso_jogo,
+      addon_jogo
     `)
     .eq('link_hash', body.link_hash)
     .maybeSingle()
@@ -176,6 +179,14 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     progresso_jogo: presente.progresso_jogo,
   }
 
+  const recursos = await buildRecursosPayload({
+    id: presente.id,
+    plano_tipo: presente.plano_tipo,
+    addon_jogo: presente.addon_jogo,
+    addon_ceu_estelar: presente.addon_ceu_estelar,
+    addon_momento_final: presente.addon_momento_final,
+  })
+
   return jsonOk({
     presente: safePresente,
     fotos: fotosRes.data ?? [],
@@ -184,5 +195,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     conquistas: conquistasRes.data ?? [],
     proposta: propostasRes.data ?? null,
     respostas_pergunta: respostasRes.data ?? null,
+    recursos,
   })
 })

@@ -118,6 +118,22 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   >
   const proposta = (data.proposta ?? null) as Record<string, unknown> | null
 
+  // ── F1.5 — gating data-driven por plano (matriz incluído/upsell/off + comprados) ──
+  // Injetado pelo servidor (unlock/loadPresenteRaw). Ausente (payload antigo) → gate legado.
+  const recursosMatriz = (data.recursos ?? null) as {
+    matriz?: Record<string, 'off' | 'incluido' | 'upsell'>
+    comprados?: string[]
+  } | null
+  const temMatriz = !!recursosMatriz?.matriz && Object.keys(recursosMatriz.matriz).length > 0
+  const compradosSet = new Set(recursosMatriz?.comprados ?? [])
+  const recursoLigado = (key: string, legacy: boolean): boolean => {
+    if (!temMatriz) return legacy
+    const modo = recursosMatriz!.matriz![key] ?? 'off'
+    return modo === 'incluido' || (modo === 'upsell' && compradosSet.has(key))
+  }
+  const linhaLigada = recursoLigado('linha_tempo', true) // legado: sempre visível
+  const jornadaLigada = recursoLigado('jornada', true) // conquistas vêm do jogo (Jornada)
+
   const journeys: FieldJourney[] = []
   const track = (
     campo: string,
@@ -248,11 +264,14 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   })
 
   // ── Linha do tempo (CORRIGIDO — titulo_evento / data_marco) ───────────────
-  const linhaTempo = linhaTempoRows.map((m) => ({
-    titulo: asString(m.titulo_evento),
-    data: asString(m.data_marco),
-    icone: m.icone ? asString(m.icone) : null,
-  }))
+  // F1.5: gated por plano (recurso 'linha_tempo'). Off → não entra no ctx.
+  const linhaTempo = linhaLigada
+    ? linhaTempoRows.map((m) => ({
+        titulo: asString(m.titulo_evento),
+        data: asString(m.data_marco),
+        icone: m.icone ? asString(m.icone) : null,
+      }))
+    : []
   track('linhaTempo[].titulo', 'linha_tempo.titulo_evento', {
     existeNoBanco: linhaTempoRows.length > 0,
     chegouAoUnlock: linhaTempoRows.length > 0,
@@ -262,11 +281,14 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   })
 
   // ── Conquistas (CORRIGIDO — titulo_conquista / icone_url) ──────────────────
-  const conquistas = conquistasRows.map((c) => ({
-    titulo: asString(c.titulo_conquista),
-    descricao: '', // coluna não existe no banco; mantém shape do ctx
-    icone: c.icone_url ? asString(c.icone_url) : null,
-  }))
+  // F1.5: vêm do JOGO → gated pela Jornada ativa (recurso 'jornada').
+  const conquistas = jornadaLigada
+    ? conquistasRows.map((c) => ({
+        titulo: asString(c.titulo_conquista),
+        descricao: '', // coluna não existe no banco; mantém shape do ctx
+        icone: c.icone_url ? asString(c.icone_url) : null,
+      }))
+    : []
   track('conquistas[].titulo', 'conquistas.titulo_conquista', {
     existeNoBanco: conquistasRows.length > 0,
     chegouAoUnlock: conquistasRows.length > 0,
@@ -286,7 +308,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     (presente.modulos_ativos as Record<string, unknown> | null)?.modo_destino !== false
   const destinoResult = (presente.destino_resultado ?? null) as { score?: number; leitura?: string } | null
   const destinoAtivo =
-    planoTipo >= 2 && modoDestinoLigado && !!signoCriador && !!signoDestinatario && !!destinoResult
+    recursoLigado('conexao', planoTipo >= 2) && modoDestinoLigado && !!signoCriador && !!signoDestinatario && !!destinoResult
   const mapaUrl = presente.mapa_estrelas_url ? asString(presente.mapa_estrelas_url) : null
   track('extras.destino', 'destino_resultado (gate: plano 2+ + modo_destino + 2 signos)', {
     existeNoBanco: !!destinoResult,
@@ -303,7 +325,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   // ── Céu Estelar (gate: addon_ceu_estelar) ────────────────────────────────
   // mapa_estrelas_url cacheia { stars, moon } (JSON) ou URL direta (legado).
   // Gerado sob demanda pelo dashboard via /api/mapa-estrelas (salva no banco).
-  const addonCeuEstelar = presente.addon_ceu_estelar === true
+  const addonCeuEstelar = recursoLigado('ceu_estelar', presente.addon_ceu_estelar === true)
   const { stars: ceuStarUrl, moon: ceuMoonUrl } = parseMapaUrls(mapaUrl)
   track('extras.mapaEstrelas', 'presentes.mapa_estrelas_url (gate: addon_ceu_estelar)', {
     existeNoBanco: !!ceuStarUrl,
@@ -320,7 +342,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   // ── Proposta / Momento Final (gate: addon_momento_final) ──────────────────
   // Conteúdo na tabela propostas; fallback pras colunas flat momento_final_*
   // (presentes legados). Só ATIVA quando o add-on Momento Final foi comprado.
-  const addonMomentoFinal = presente.addon_momento_final === true
+  const addonMomentoFinal = recursoLigado('momento_final', presente.addon_momento_final === true)
   const propostaPergunta = proposta?.pergunta ? asString(proposta.pergunta) : ''
   const momentoFinalPergunta = asString(presente.momento_final_pergunta)
   const perguntaFinal = propostaPergunta || momentoFinalPergunta

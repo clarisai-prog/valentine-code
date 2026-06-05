@@ -1,5 +1,6 @@
 import 'server-only'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { buildRecursosPayload, type PlanoRecursos } from '@/lib/presente/planosService'
 
 /**
  * Payload cru de um presente no MESMO shape que /api/presente/unlock devolve
@@ -15,6 +16,8 @@ export interface RawPresentePayload {
   conquistas: Record<string, unknown>[]
   proposta: Record<string, unknown> | null
   respostas_pergunta: Record<string, unknown> | null
+  /** F1.5 — gating data-driven por plano (matriz + recursos comprados). */
+  recursos: { matriz: PlanoRecursos; comprados: string[] }
 }
 
 // Espelha o select de app/api/presente/unlock/route.ts + link_hash/created_at
@@ -50,7 +53,8 @@ const PRESENTE_COLUMNS = `
   marco_zero_data,
   signo_destinatario,
   mapa_estrelas_url,
-  progresso_jogo
+  progresso_jogo,
+  addon_jogo
 ` as const
 
 /**
@@ -81,13 +85,23 @@ export async function loadPresenteRaw(id: string): Promise<RawPresentePayload | 
     db.from('propostas').select('*').eq('presente_id', id).maybeSingle(),
   ])
 
+  const p = presente as unknown as Record<string, unknown>
+  const recursos = await buildRecursosPayload({
+    id: String(p.id),
+    plano_tipo: p.plano_tipo as number | null,
+    addon_jogo: p.addon_jogo as boolean | null,
+    addon_ceu_estelar: p.addon_ceu_estelar as boolean | null,
+    addon_momento_final: p.addon_momento_final as boolean | null,
+  })
+
   return {
-    presente: presente as unknown as Record<string, unknown>,
+    presente: p,
     fotos: (fotosRes.data ?? []) as unknown as Record<string, unknown>[],
     playlist: (playlistRes.data?.[0] ?? null) as unknown as Record<string, unknown> | null,
     linha_tempo: (linhaTempoRes.data ?? []) as unknown as Record<string, unknown>[],
     conquistas: (conquistasRes.data ?? []) as unknown as Record<string, unknown>[],
     proposta: (propostasRes.data ?? null) as unknown as Record<string, unknown> | null,
     respostas_pergunta: null,
+    recursos,
   }
 }

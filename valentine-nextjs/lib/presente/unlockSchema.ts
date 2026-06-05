@@ -91,6 +91,17 @@ export const propostaRowSchema = z.object({
   resposta: z.string().nullable().optional(),
 })
 
+// F1.5 — gating data-driven por plano: matriz incluído/upsell/off + recursos comprados.
+// Injetado pelo servidor (unlock/loadPresenteRaw). Opcional: payloads antigos (sem este
+// campo) caem no gate legado dentro do normalize.
+export const recursosPayloadSchema = z
+  .object({
+    matriz: z.record(z.enum(['off', 'incluido', 'upsell'])).default({}),
+    comprados: z.array(z.string()).default([]),
+  })
+  .nullable()
+  .optional()
+
 export const unlockPayloadSchema = z.object({
   presente: presenteUnlockSchema,
   fotos: z.array(fotoRowSchema).default([]),
@@ -100,6 +111,7 @@ export const unlockPayloadSchema = z.object({
   conquistas: z.array(conquistaRowSchema).default([]),
   proposta: propostaRowSchema.nullable().default(null),
   respostas_pergunta: z.record(z.unknown()).nullable().default(null),
+  recursos: recursosPayloadSchema,
 })
 
 export type UnlockPayload = z.infer<typeof unlockPayloadSchema>
