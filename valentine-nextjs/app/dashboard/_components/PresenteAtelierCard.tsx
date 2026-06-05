@@ -11,6 +11,8 @@ import PersonalizarDrawer from './PersonalizarDrawer'
 import PagamentoDrawer from './PagamentoDrawer'
 import CityField from '@/app/criar/_components/fields/CityField'
 import { PLANO_NOMES } from '@/lib/presente/presenteConfig'
+import { camposEmAberto, mensagemCamposAberto } from '@/lib/presente/camposEmAberto'
+import { CamposAbertoBanner, CamposAbertoModal } from './CamposAbertoAviso'
 import {
   Sparkles, Unlock, Heart, Eye, Link as LinkIcon, Check,
   Pencil, Share2, Trash2, Lock, Music, ImageIcon, ArrowUpRight,
@@ -190,7 +192,38 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [origin] = useState(() => typeof window === 'undefined' ? '' : window.location.origin)
 
+  // Campos em aberto (visão do criador) → banner + pop-up de incentivo. Reutiliza o helper.
+  const campos = camposEmAberto({
+    comoConheceram: data.comoConheceram,
+    cidadeEncontro: data.cidadeEncontro,
+    marcaZeroData: data.marcaZeroData,
+    totalFotos: data.totalFotos,
+    totalMusicas: data.totalMusicas,
+    addonCeuEstelar: data.addonCeuEstelar,
+    mapaCeuUrl: data.mapaCeuUrl,
+  })
+  // 'banner' = clique informativo (sem ação a seguir); demais = ação interceptada.
+  const [aviso, setAviso] = useState<null | 'banner' | 'ativar' | 'visualizar' | 'revisar'>(null)
+
   const url = `${origin}/p/${data.hash}`
+
+  // Ao confirmar "continuar mesmo assim", executa a ação original interceptada.
+  function continuarAviso() {
+    const t = aviso
+    setAviso(null)
+    if (t === 'ativar') setShowPagamento(true)
+    else if (t === 'visualizar') window.open(url, '_blank', 'noopener,noreferrer')
+    else if (t === 'revisar') window.location.href = `/dashboard/revisar/${data.id}`
+  }
+  // Intercepta uma ação: se há campos em aberto, abre o pop-up; senão executa direto.
+  function comAviso(tipo: 'ativar' | 'visualizar' | 'revisar', acaoDireta: () => void) {
+    if (campos.length > 0) setAviso(tipo)
+    else acaoDireta()
+  }
+  const continuarLabel =
+    aviso === 'ativar' ? 'Ativar mesmo assim'
+      : aviso === 'visualizar' ? 'Visualizar mesmo assim'
+        : aviso === 'revisar' ? 'Revisar mesmo assim' : undefined
   const timeline = getTimeline(data.statusAtivo, data.accepted)
   const temaColor = UNIVERSO_CORES[data.universoPrincipal] ?? '#C97A8E'
   const temaLabel = UNIVERSO_LABEL[data.universoPrincipal] ?? data.universoPrincipal
@@ -377,7 +410,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 </p>
               </div>
               <button
-                onClick={() => setShowPagamento(true)}
+                onClick={() => comAviso('ativar', () => setShowPagamento(true))}
                 className="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-semibold text-white transition hover:opacity-90"
                 style={{ backgroundColor: 'var(--wiz-rose)' }}
               >
@@ -386,11 +419,15 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
             </div>
           )}
 
+          {/* Aviso (banner) de campos em aberto — visão do criador, reutilizável. */}
+          <CamposAbertoBanner campos={campos} onAbrir={() => setAviso('banner')} />
+
           <div className="flex gap-2 mt-4 flex-wrap relative z-10">
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => { if (campos.length > 0) { e.preventDefault(); setAviso('visualizar') } }}
               className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
               style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
             >
@@ -399,6 +436,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
             </a>
             <a
               href={`/dashboard/revisar/${data.id}`}
+              onClick={(e) => { if (campos.length > 0) { e.preventDefault(); setAviso('revisar') } }}
               className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
               style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
             >
@@ -813,6 +851,17 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           url={url}
           recipientName={data.nomeDestinatario}
           onClose={() => setShowShare(false)}
+        />
+      )}
+
+      {aviso && (
+        <CamposAbertoModal
+          mensagem={mensagemCamposAberto(data.nomeDestinatario)}
+          campos={campos}
+          continuarLabel={continuarLabel}
+          onCompletar={() => setAviso(null)}
+          onContinuar={aviso === 'banner' ? undefined : continuarAviso}
+          onClose={() => setAviso(null)}
         />
       )}
     </>
