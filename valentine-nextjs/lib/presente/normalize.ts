@@ -363,7 +363,9 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     destinatario: { nome: asString(presente.nome_destinatario), apelido: null },
     universo: { principal: universoPrincipal, personalidades: [], hobbies: [] },
     historia: {
-      marcaZero: asString(presente.marco_zero_data) || new Date().toISOString(),
+      // Vazio quando não há marco_zero (antes defaultava p/ "agora" e o Contador
+      // sempre aparecia zerado). Agora o Contador se auto-gate quando vazio.
+      marcaZero: asString(presente.marco_zero_data),
       dataEntrega: null,
       comoConheceram,
       cidade,

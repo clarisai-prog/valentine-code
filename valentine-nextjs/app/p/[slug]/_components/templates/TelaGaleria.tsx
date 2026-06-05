@@ -9,6 +9,7 @@ interface Props {
 
 export default function TelaGaleria({ ctx }: Props) {
   const fotos = ctx.galeria.fotos
+  if (fotos.length === 0) return null // auto-gate: sem fotos, a seção não aparece
 
   return (
     <section
@@ -31,32 +32,26 @@ export default function TelaGaleria({ ctx }: Props) {
           </h2>
         </div>
 
-        {fotos.length === 0 ? (
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            As fotos desta galeria ainda estão sendo reveladas…
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {fotos.map((url, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, scale: 0.92 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="aspect-square rounded-xl overflow-hidden bg-neutral-100"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={url}
-                  alt={`Foto ${i + 1}`}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-              </motion.div>
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {fotos.map((url, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, scale: 0.92 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              className="aspect-square rounded-xl overflow-hidden bg-neutral-100"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={url}
+                alt={`Foto ${i + 1}`}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+            </motion.div>
+          ))}
+        </div>
       </motion.div>
     </section>
   )

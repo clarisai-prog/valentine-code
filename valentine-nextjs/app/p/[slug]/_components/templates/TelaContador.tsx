@@ -38,8 +38,12 @@ function useCountdown(target: Date) {
 }
 
 export default function TelaContador({ ctx }: Props) {
-  const target = new Date(ctx.historia.marcaZero)
+  const marco = ctx.historia.marcaZero
+  const target = new Date(marco || 0)
   const { anos, meses, dias, horas, minutos, segundos } = useCountdown(target)
+
+  // auto-gate: sem marco_zero válido, a seção não aparece (hook acima já foi chamado)
+  if (!marco || Number.isNaN(new Date(marco).getTime())) return null
 
   const texto = getContadorTexto(ctx.universo.principal, 'tornamos_casal') ?? {
     frase_abertura: 'Nossa história começou há',

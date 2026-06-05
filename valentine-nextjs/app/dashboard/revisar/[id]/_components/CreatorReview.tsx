@@ -5,6 +5,8 @@ import type { InspectionReport } from '@/lib/presente/inspection'
 import { ReviewEditor } from './ReviewEditor'
 import { PreenchidoCard } from './PreenchidoCard'
 import { ApproveButton } from './ApproveButton'
+import RevisarAvisoCampos from './RevisarAvisoCampos'
+import { camposEmAberto } from '@/lib/presente/camposEmAberto'
 
 interface Props {
   ctx: PresenteContext
@@ -20,6 +22,17 @@ interface Props {
  * botão de aprovar (libera a publicação via gate de dupla condição).
  */
 export function CreatorReview({ ctx, report, presenteId, jaAprovado, statusAtivo, aprovadoEm }: Props) {
+  // Mesma checagem do dashboard (helper compartilhado), derivada do ctx. Céu fica a
+  // cargo do card (o ctx não expõe o flag do add-on, só o estado já gerado).
+  const campos = camposEmAberto({
+    comoConheceram: ctx.historia.comoConheceram,
+    cidadeEncontro: ctx.historia.cidade,
+    marcaZeroData: ctx.historia.marcaZero,
+    totalFotos: ctx.galeria.fotos.length,
+    totalMusicas: ctx.playlist.items.length,
+    addonCeuEstelar: false,
+    mapaCeuUrl: null,
+  })
   return (
     <div
       className="wizard-theme min-h-screen"
@@ -41,6 +54,8 @@ export function CreatorReview({ ctx, report, presenteId, jaAprovado, statusAtivo
             estiver tudo certo, aprove para liberar a publicação.
           </p>
         </header>
+
+        <RevisarAvisoCampos campos={campos} nomeDestinatario={ctx.destinatario.nome} />
 
         <ReviewEditor ctx={ctx} report={report} presenteId={presenteId} />
 
