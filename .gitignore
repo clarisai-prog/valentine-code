@@ -4,4 +4,6 @@
 # Obsidian oficial, fora do controle do repo de código.
 .DS_Store
 notas/
+!notas/personalizacao-universos/shubenkovyakobiwedding.CLEAN/
+!notas/personalizacao-universos/shubenkovyakobiwedding.CLEAN/**
 page-amori
