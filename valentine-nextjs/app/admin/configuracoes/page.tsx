@@ -1,12 +1,40 @@
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import AdminPlanosForm from './_components/AdminPlanosForm'
+
 export const dynamic = 'force-dynamic'
 
 export default async function AdminConfiguracoes() {
+  const db = supabaseAdmin()
+  const [planosR, recursosR, matrizR] = await Promise.all([
+    db.from('planos').select('*').order('ordem'),
+    db.from('recursos').select('*').order('key'),
+    db.from('plano_recursos').select('*'),
+  ])
+  const temPlanos = (planosR.data?.length ?? 0) > 0
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Configurações</h1>
       <p className="text-[var(--color-text-muted)] text-sm mb-8">
         Visualização do estado atual do sistema
       </p>
+
+      <section className="mb-10">
+        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">
+          Planos &amp; Recursos
+        </h2>
+        {temPlanos ? (
+          <AdminPlanosForm
+            initialPlanos={planosR.data ?? []}
+            initialRecursos={recursosR.data ?? []}
+            initialMatriz={matrizR.data ?? []}
+          />
+        ) : (
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Tabela de planos ainda não criada. Aplique a migration <span className="font-mono">036_planos_data_driven</span> no Supabase.
+          </p>
+        )}
+      </section>
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">

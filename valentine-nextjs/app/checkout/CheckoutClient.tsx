@@ -15,15 +15,18 @@ const MpBrickContainer = dynamic(() => import('./_components/MpBrickContainer'),
   ssr: false,
 })
 import { PLANO_PRECOS, PLANO_NOMES, ADDON_PRECOS, PLANO_INCLUI_ADDONS, PLANO_LIMITE_FOTOS, PLANO_VALIDADE } from '@/lib/presente/presenteConfig'
+import { usePlanos } from '@/hooks/usePlanos'
 
 let mpInitialized = false
 
 // Seletor de plano no checkout (Fase 3 — o plano saiu do wizard). Tabela enxuta;
 // a comparação completa de features vive na landing/pricing.
-const PLANOS_CHECKOUT: { tipo: 1 | 2 | 3; destaque?: string; resumo: string }[] = [
-  { tipo: 1, resumo: `${PLANO_LIMITE_FOTOS[1]} fotos · link por ${PLANO_VALIDADE[1]}` },
-  { tipo: 2, destaque: 'Mais escolhido', resumo: `Universo temático · ${PLANO_LIMITE_FOTOS[2]} fotos · ${PLANO_VALIDADE[2]}` },
-  { tipo: 3, resumo: `Tudo + Proposta e Mapa das Estrelas · ${PLANO_LIMITE_FOTOS[3]} fotos · ${PLANO_VALIDADE[3]}` },
+// Prefixo descritivo por plano; o restante (fotos · validade) é montado em runtime
+// a partir do loader (usePlanos), com fallback p/ as constantes.
+const PLANOS_CHECKOUT: { tipo: 1 | 2 | 3; destaque?: string; prefixo: string }[] = [
+  { tipo: 1, prefixo: '' },
+  { tipo: 2, destaque: 'Mais escolhido', prefixo: 'Universo temático · ' },
+  { tipo: 3, prefixo: 'Tudo + Proposta e Mapa das Estrelas · ' },
 ]
 
 export interface CheckoutPresente {
@@ -116,17 +119,30 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
       ? presente.nome_destinatario
       : 'você'
 
-  // Preço (preview no cliente; o server recalcula a partir do DB ao cobrar)
-  const base = PLANO_PRECOS[planoTipo] ?? PLANO_PRECOS[2]
-  const inclusos = PLANO_INCLUI_ADDONS[planoTipo] ?? []
+  // Catálogo data-driven (editável no admin) com fallback p/ as constantes.
+  const { data: planosData } = usePlanos()
+  const precoPlano = (t: 1 | 2 | 3) => planosData?.planos.find((p) => p.tipo === t)?.preco ?? PLANO_PRECOS[t] ?? PLANO_PRECOS[2]
+  const nomePlano = (t: 1 | 2 | 3) => planosData?.planos.find((p) => p.tipo === t)?.nome ?? PLANO_NOMES[t] ?? `Plano ${t}`
+  const limiteFotosPlano = (t: 1 | 2 | 3) => planosData?.planos.find((p) => p.tipo === t)?.limiteFotos ?? PLANO_LIMITE_FOTOS[t]
+  const validadeLabel = (t: 1 | 2 | 3) => {
+    const m = planosData?.planos.find((p) => p.tipo === t)?.validadeMeses
+    if (m == null) return PLANO_VALIDADE[t]
+    return m % 12 === 0 ? (m / 12 === 1 ? '1 ano' : `${m / 12} anos`) : `${m} meses`
+  }
+  type AddonKey = 'jornada' | 'ceu_estelar' | 'momento_final'
+  const modoRecurso = (t: 1 | 2 | 3, key: AddonKey) =>
+    planosData?.matriz[t]?.[key] ?? ((PLANO_INCLUI_ADDONS[t] ?? []).includes(key) ? 'incluido' : 'upsell')
+  const precoUpsell = (key: AddonKey) => planosData?.precos[key] ?? ADDON_PRECOS[key]
 
+  // Preço (preview no cliente; o server recalcula a partir do DB ao cobrar)
+  const base = precoPlano(planoTipo)
   const extras: { label: string; valor: number }[] = []
-  if (presente.addon_jogo && !inclusos.includes('jornada'))
-    extras.push({ label: 'Jornada Jogável', valor: ADDON_PRECOS.jornada })
-  if (presente.addon_ceu_estelar && !inclusos.includes('ceu_estelar'))
-    extras.push({ label: 'Céu Estelar', valor: ADDON_PRECOS.ceu_estelar })
-  if (presente.addon_momento_final && !inclusos.includes('momento_final'))
-    extras.push({ label: 'Momento Final', valor: ADDON_PRECOS.momento_final })
+  if (presente.addon_jogo && modoRecurso(planoTipo, 'jornada') === 'upsell')
+    extras.push({ label: 'Jornada Jogável', valor: precoUpsell('jornada') })
+  if (presente.addon_ceu_estelar && modoRecurso(planoTipo, 'ceu_estelar') === 'upsell')
+    extras.push({ label: 'Céu Estelar', valor: precoUpsell('ceu_estelar') })
+  if (presente.addon_momento_final && modoRecurso(planoTipo, 'momento_final') === 'upsell')
+    extras.push({ label: 'Momento Final', valor: precoUpsell('momento_final') })
 
   const totalExtras = extras.reduce((s, e) => s + e.valor, 0)
   const subtotal = base + totalExtras
@@ -452,7 +468,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
               Resumo do pedido
             </p>
             <div className="flex justify-between text-sm" style={{ color: 'var(--wiz-text)' }}>
-              <span>{PLANO_NOMES[planoTipo]}</span>
+              <span>{nomePlano(planoTipo)}</span>
               <span>R$ {base.toFixed(2)}</span>
             </div>
             {extras.map((e) => (
@@ -566,7 +582,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold" style={{ color: 'var(--wiz-text)' }}>
-                              {PLANO_NOMES[p.tipo]}
+                              {nomePlano(p.tipo)}
                             </span>
                             {p.destaque && (
                               <span
@@ -577,13 +593,13 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
                               </span>
                             )}
                           </div>
-                          <p className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{p.resumo}</p>
+                          <p className="text-xs mt-0.5" style={{ color: 'var(--wiz-muted)' }}>{`${p.prefixo}${limiteFotosPlano(p.tipo)} fotos · ${validadeLabel(p.tipo)}`}</p>
                         </div>
                         <span
                           className="text-base font-bold whitespace-nowrap"
                           style={{ color: selected ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}
                         >
-                          R$ {PLANO_PRECOS[p.tipo]}
+                          R$ {precoPlano(p.tipo)}
                         </span>
                       </button>
                     )
@@ -762,7 +778,7 @@ export default function CheckoutClient({ presente }: { presente: CheckoutPresent
           )}
 
           <CheckoutTrustFooter
-            planName={PLANO_NOMES[planoTipo]}
+            planName={nomePlano(planoTipo)}
             planPrice={total}
             paymentMethod={metodo === 'cartao' ? 'card' : 'pix'}
             variant="full"

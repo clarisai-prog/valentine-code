@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Copy, Check, Timer, CreditCard, Tag, History, FileText, Loader2 } from 'lucide-react'
 import TildaIcon from '@/components/ui/TildaIcon'
 import { PLANO_PRECOS, PLANO_NOMES, PLANO_INCLUI_ADDONS, ADDON_PRECOS } from '@/lib/presente/presenteConfig'
+import { usePlanos } from '@/hooks/usePlanos'
 import { apiFetch } from '@/lib/apiClient'
 import DashboardPagamentoHistorico from './DashboardPagamentoHistorico'
 import DashboardSolicitacaoModal from './DashboardSolicitacaoModal'
@@ -66,19 +67,27 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
   const [tab, setTab] = useState<'pagar' | 'historico' | 'solicitacoes'>('pagar')
   const [solicitacaoModal, setSolicitacaoModal] = useState<{ open: boolean; tipo: 'cancelamento' | 'reembolso' } | null>(null)
 
-  const inclusos = PLANO_INCLUI_ADDONS[plano] ?? []
+  // Catálogo data-driven (editável no admin) com fallback p/ as constantes.
+  const { data: planosData } = usePlanos()
+  const precoPlano = (t: 1 | 2 | 3) => planosData?.planos.find((p) => p.tipo === t)?.preco ?? PLANO_PRECOS[t] ?? 0
+  const nomePlano = (t: 1 | 2 | 3) => planosData?.planos.find((p) => p.tipo === t)?.nome ?? PLANO_NOMES[t] ?? `Plano ${t}`
+  type AddonKey = 'jornada' | 'ceu_estelar' | 'momento_final'
+  const modoRecurso = (t: 1 | 2 | 3, key: AddonKey) =>
+    planosData?.matriz[t]?.[key] ?? ((PLANO_INCLUI_ADDONS[t] ?? []).includes(key) ? 'incluido' : 'upsell')
+  const precoUpsell = (key: AddonKey) => planosData?.precos[key] ?? ADDON_PRECOS[key]
+
   const addonExtras =
-    ((addonJornada && !inclusos.includes('jornada')) ? ADDON_PRECOS.jornada : 0) +
-    ((addonCeuEstelar && !inclusos.includes('ceu_estelar')) ? ADDON_PRECOS.ceu_estelar : 0) +
-    ((addonMomentoFinal && !inclusos.includes('momento_final')) ? ADDON_PRECOS.momento_final : 0)
-  const valorOriginal = (PLANO_PRECOS[plano] ?? 0) + addonExtras
+    ((addonJornada && modoRecurso(plano, 'jornada') === 'upsell') ? precoUpsell('jornada') : 0) +
+    ((addonCeuEstelar && modoRecurso(plano, 'ceu_estelar') === 'upsell') ? precoUpsell('ceu_estelar') : 0) +
+    ((addonMomentoFinal && modoRecurso(plano, 'momento_final') === 'upsell') ? precoUpsell('momento_final') : 0)
+  const valorOriginal = precoPlano(plano) + addonExtras
   const valorFinal = cupom?.valorFinal ?? valorOriginal
   const desconto = cupom?.valorDesconto ?? 0
 
   // Upgrade: cobra o delta entre o plano atual (pago) e o destino. Bloqueia downgrade.
   const planoAtual = (planoTipo ?? 2) as 1 | 2 | 3
   const upgradeDelta = upgradeDestino
-    ? Math.max(0, (PLANO_PRECOS[upgradeDestino] ?? 0) - (PLANO_PRECOS[planoAtual] ?? 0))
+    ? Math.max(0, precoPlano(upgradeDestino) - precoPlano(planoAtual))
     : 0
   const amountToPay = upgradeDestino ? upgradeDelta : valorFinal
 
@@ -384,8 +393,8 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           className="flex items-center justify-between rounded-lg px-3 py-2 text-sm transition hover:opacity-90"
                           style={{ border: '1.5px solid var(--wiz-rose)', color: 'var(--wiz-rose-dark)' }}
                         >
-                          <span>Subir para {PLANO_NOMES[p]}</span>
-                          <span className="font-semibold">+ R$ {(PLANO_PRECOS[p] - PLANO_PRECOS[planoAtual]).toFixed(2)}</span>
+                          <span>Subir para {nomePlano(p)}</span>
+                          <span className="font-semibold">+ R$ {(precoPlano(p) - precoPlano(planoAtual)).toFixed(2)}</span>
                         </button>
                       ))}
                     </div>
@@ -480,7 +489,7 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                           <TildaIcon name="present" size={24} className="text-rose-400 flex-shrink-0" />
                           <div className="flex-1">
                             <p className="text-sm font-semibold" style={{ color: 'var(--wiz-rose-dark)' }}>
-                              {upgradeDestino ? `Upgrade → ${PLANO_NOMES[upgradeDestino]}` : 'Ativar presente'}
+                              {upgradeDestino ? `Upgrade → ${nomePlano(upgradeDestino)}` : 'Ativar presente'}
                             </p>
                             <p className="text-xs" style={{ color: 'var(--wiz-muted)' }}>
                               {upgradeDestino
@@ -514,9 +523,9 @@ export default function PagamentoDrawer({ presenteId, planoTipo, nomeDestinatari
                                     }}
                                   >
                                     <span className="block text-[11px] font-semibold" style={{ color: sel ? 'var(--wiz-rose-dark)' : 'var(--wiz-text)' }}>
-                                      {PLANO_NOMES[p]}
+                                      {nomePlano(p)}
                                     </span>
-                                    <span className="block text-[11px]" style={{ color: 'var(--wiz-muted)' }}>R$ {PLANO_PRECOS[p]}</span>
+                                    <span className="block text-[11px]" style={{ color: 'var(--wiz-muted)' }}>R$ {precoPlano(p)}</span>
                                   </button>
                                 )
                               })}
