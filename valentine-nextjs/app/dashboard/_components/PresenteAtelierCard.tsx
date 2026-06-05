@@ -442,7 +442,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 }}
               >
                 <Pencil size={12} />
-                Continuar rascunho
+                Continuar
               </a>
             )}
             <button
@@ -453,6 +453,17 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
               <Share2 size={12} />
               Compartilhar
             </button>
+            {/* Pago: oferece upgrade (só se ainda dá p/ subir) + comprovante. */}
+            {data.statusAtivo && data.planoTipo != null && data.planoTipo < 3 && (
+              <button
+                onClick={() => setShowPagamento(true)}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+                style={{ borderColor: 'var(--wiz-rose)', color: 'var(--wiz-rose-dark)', backgroundColor: 'var(--wiz-rose-light)' }}
+              >
+                <ArrowUpRight size={12} />
+                Fazer upgrade
+              </button>
+            )}
             {data.statusAtivo && data.pagamentoId && (
               <a
                 href={`/comprovante/${data.pagamentoId}`}
@@ -465,14 +476,17 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
                 Comprovante
               </a>
             )}
-            <button
-              onClick={() => setShowPagamento(true)}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
-              style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
-            >
-              <History size={12} />
-              Pagamento
-            </button>
+            {/* Não pago: acesso ao pagamento (mesmo drawer do banner "Ativar"). */}
+            {!data.statusAtivo && (
+              <button
+                onClick={() => setShowPagamento(true)}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition hover:opacity-80"
+                style={{ borderColor: 'var(--wiz-border)', color: 'var(--wiz-muted)', backgroundColor: 'var(--wiz-input-bg)' }}
+              >
+                <History size={12} />
+                Pagamento
+              </button>
+            )}
           </div>
         </div>
 
