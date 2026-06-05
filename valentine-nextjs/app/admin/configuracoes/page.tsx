@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import AdminPlanosForm from './_components/AdminPlanosForm'
+import AdminCuponsManager from './_components/AdminCuponsManager'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +35,13 @@ export default async function AdminConfiguracoes() {
             Tabela de planos ainda não criada. Aplique a migration <span className="font-mono">036_planos_data_driven</span> no Supabase.
           </p>
         )}
+      </section>
+
+      <section className="mb-10">
+        <h2 className="text-sm font-semibold text-[var(--color-text-variant)] uppercase tracking-wider mb-3">
+          Cupons
+        </h2>
+        <AdminCuponsManager />
       </section>
 
       <section className="mb-8">
