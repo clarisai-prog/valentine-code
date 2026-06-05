@@ -24,7 +24,6 @@ valentine-nextjs/
 │   │   ├── presente/             # teaser público, unlock, e-mail destinatário
 │   │   ├── wizard/etapa-1-5/     # persistência de cada etapa do wizard
 │   │   ├── mercadopago/          # checkout Orders API v1, webhook, 3DS
-│   │   ├── pagbank/              # legado (mantido para referência)
 │   │   ├── cupom/                # validação e aplicação de cupons
 │   │   ├── crons/                # jobs automáticos (aniversário, expiração, rascunhos)
 │   │   ├── jogo/                 # estado e progresso do mini-game
@@ -91,11 +90,10 @@ valentine-nextjs/
 │   │   ├── contador.ts           # textos do contador regressivo
 │   │   └── modoDestino.ts        # lógica do modo destino
 │   ├── pagamento/
-│   │   ├── pagbank.ts            # integração PagBank (ordens, pix)
-│   │   ├── pagbankClient.ts      # client HTTP PagBank
-│   │   ├── pagbankConfig.ts      # config sandbox/produção
-│   │   ├── cupomService.ts       # aplicação e registro de cupons
-│   │   └── subscriptionRepository.ts # planos e assinaturas
+│   │   ├── mercadoPagoClient.ts  # integração Mercado Pago (Orders API v1, PIX, cartão 3DS)
+│   │   ├── mpRejectionMessages.ts # mensagens de recusa de pagamento (UX)
+│   │   ├── adminPagamentoActions.ts # ações de pagamento no painel admin
+│   │   └── cupomService.ts       # aplicação e registro de cupons
 │   ├── infra/
 │   │   ├── rateLimit.ts          # sliding window em memória
 │   │   ├── rateLimitRedis.ts     # distribuído via Upstash (fallback in-memory)
@@ -141,7 +139,7 @@ valentine-nextjs/
 │   └── fixtures/
 │       └── auth.fixture.ts
 │
-├── scripts/                      # scripts CLI (setup PagBank, seed, migrate)
+├── scripts/                      # scripts CLI (seed, migrate, auditoria de coerência)
 │
 ├── supabase/                     # Supabase CLI — NÃO confundir com lib/supabase/
 │   └── migrations/               # 16 migrações SQL em ordem (001 → 016)
@@ -214,8 +212,6 @@ Aplique as migrações no Supabase Studio (SQL editor) na ordem `001 → 013`.
 | `MERCADO_PAGO_ACCESS_TOKEN`  | ✅ em prod  | checkout Mercado Pago (Orders API v1) |
 | `MERCADO_PAGO_WEBHOOK_SECRET`| ✅ em prod  | validação HMAC de webhooks |
 | `NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY` | ✅ em prod | tokenização de cartão (Card Payment Brick) |
-| `PAGBANK_TOKEN`             | legado      | checkout PagBank (mantido para referência) |
-| `PAGBANK_WEBHOOK_SECRET`    | legado      | validação de webhooks PagBank |
 | `TURNSTILE_SECRET_KEY`      | opcional    | validação Turnstile (server) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | opcional | Turnstile widget (browser) |
 | `RESEND_API_KEY`            | opcional    | e-mails transacionais  |
@@ -273,8 +269,6 @@ vercel env add NEXT_PUBLIC_BASE_URL production
 vercel env add MERCADO_PAGO_ACCESS_TOKEN production
 vercel env add MERCADO_PAGO_WEBHOOK_SECRET production
 vercel env add NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY production
-vercel env add PAGBANK_TOKEN production
-vercel env add PAGBANK_WEBHOOK_SECRET production
 vercel env add NEXT_PUBLIC_TURNSTILE_SITE_KEY production
 vercel env add TURNSTILE_SECRET_KEY production
 vercel env add RESEND_API_KEY production
@@ -318,7 +312,6 @@ Funções com configuração customizada de memória/timeout estão definidas em
 - [x] Webhook HMAC-SHA256 + deduplicação
 - [x] Polling de status no checkout
 - [x] Cupom atômico (PostgreSQL function)
-- [ ] Tokenização PagBank.js para pagamento com cartão (legado)
 
 ## Migrações
 
@@ -360,7 +353,6 @@ Privado — uso interno.
 | Dashboard do criador | 🟢 Funcional | — |
 | Autenticação (login/OAuth) | 🟢 Funcional | — |
 | Checkout Mercado Pago (PIX + Cartão 3DS) | 🟢 Funcional | Orders API v1, Card Payment Brick, webhook HMAC |
-| Pagamento PagBank + PIX | 🟡 Legado | Mantido para referência — unificado no dashboard |
 | Mini-game (jogo do Ori) | 🟢 Funcional (API) | UI da tela de jogo |
 | Admin (painel interno) | 🟢 Funcional | — |
 | Tela de desbloqueio | 🟢 Funcional | `TelaDesbloqueioPage.tsx` + `templateRouter.tsx` |
@@ -371,7 +363,7 @@ Privado — uso interno.
 | Cupons de desconto no checkout | 🟢 Funcional | Input + validação + aplicação no total |
 | Cartas v1/v2 compatibilidade | 🟢 Corrigido | `carta_abertura_*` + `carta_final_*` sincronizados com experiência pública |
 | Salvar rascunho em todas etapas | 🟢 Funcional | Steps 1–7 com botão "Salvar rascunho" |
-| PagBank erro handling | 🟢 Melhorado | Diagnóstico claro de `PAGBANK_TOKEN` ausente e erros upstream |
+| Tratamento de erros Mercado Pago | 🟢 Funcional | Mensagens de recusa claras (`mpRejectionMessages.ts`) + diagnóstico de erros upstream |
 
 ---
 
