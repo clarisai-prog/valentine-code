@@ -60,6 +60,10 @@ export const TEMPLATE_FIELD_USAGE: Record<string, true> = {
   'historia.marcaZero': true,
   'extras.proposta.ativo': true,
   'extras.proposta.texto': true,
+  'playlist.items': true,
+  'linhaTempo': true,
+  'extras.mapaEstrelas': true,
+  'extras.destino': true,
 }
 
 export function isConsumidoPelaTela(campo: string): boolean {

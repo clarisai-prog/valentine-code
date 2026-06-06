@@ -1,16 +1,17 @@
 'use client'
 
 import type { PresenteContext, TemplateCallbacks } from '../../../../../lib/presente/context'
-import TelaAbertura from './TelaAbertura'
-import TelaCarta from './TelaCarta'
-import TelaGaleria from './TelaGaleria'
-import TelaPlaylist from './TelaPlaylist'
-import TelaLinhaTempo from './TelaLinhaTempo'
-import TelaContador from './TelaContador'
-import TelaCeuEstelar from './TelaCeuEstelar'
-import TelaConexaoCelestial from './TelaConexaoCelestial'
-import TelaDestino from './TelaDestino'
-import TelaFim from './TelaFim'
+import Abertura from '../secoes/Abertura'
+import BoasVindas from '../secoes/BoasVindas'
+import Carta from '../secoes/Carta'
+import Galeria from '../secoes/Galeria'
+import Playlist from '../secoes/Playlist'
+import LinhaTempo from '../secoes/LinhaTempo'
+import Contador from '../secoes/Contador'
+import CeuEstelar from '../secoes/CeuEstelar'
+import ConexaoCelestial from '../secoes/ConexaoCelestial'
+import Destino from '../secoes/Destino'
+import Fim from '../secoes/Fim'
 
 interface Props {
   ctx: PresenteContext
@@ -21,17 +22,18 @@ interface Props {
 
 export default function MvpExperience({ ctx, callbacks, conexaoUrl }: Props) {
   return (
-    <div className="relative">
-      <TelaAbertura ctx={ctx} />
-      <TelaCarta ctx={ctx} />
-      <TelaGaleria ctx={ctx} />
-      <TelaPlaylist ctx={ctx} />
-      <TelaLinhaTempo ctx={ctx} />
-      <TelaContador ctx={ctx} />
-      <TelaCeuEstelar ctx={ctx} />
-      <TelaConexaoCelestial conexaoUrl={conexaoUrl} />
-      <TelaDestino ctx={ctx} />
-      <TelaFim ctx={ctx} callbacks={callbacks} />
+    <div className="relative font-sans antialiased text-gray-900 bg-white selection:bg-gray-100">
+      <Abertura ctx={ctx} />
+      <BoasVindas ctx={ctx} />
+      <Carta ctx={ctx} />
+      <Galeria ctx={ctx} />
+      <Playlist ctx={ctx} />
+      <LinhaTempo ctx={ctx} />
+      <Contador ctx={ctx} />
+      <CeuEstelar ctx={ctx} />
+      <ConexaoCelestial conexaoUrl={conexaoUrl} />
+      <Destino ctx={ctx} />
+      <Fim ctx={ctx} callbacks={callbacks} />
     </div>
   )
 }
