@@ -14,7 +14,10 @@ const codigoField = z
   .transform((s) => s.trim().toUpperCase())
   .refine((s) => /^[A-Z0-9]+$/.test(s), 'código: apenas letras e números')
 
-export const CupomCreateSchema = z
+// Não exportar de uma route.ts: o Next 15 valida que route handlers só exportam
+// os métodos HTTP + configs de segmento. Exportar este schema quebrava o build
+// ("Route does not match the required types"). É usado só aqui — const local.
+const CupomCreateSchema = z
   .object({
     codigo: codigoField,
     descricao: z.string().max(200).nullable().optional(),
