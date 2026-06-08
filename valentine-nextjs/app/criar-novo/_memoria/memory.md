@@ -100,6 +100,14 @@ delicado pelo working tree sujo (higiene B + desvios React + andaime). Decisão 
   → `/checkout-novo`). Typecheck + lint + build verdes. **Pendente:** feedback visual da Carol no preview
   ANTES de replicar nos atos 2-4 (História/Universo/Construção).
 
+- **2026-06-08 (F5 atos 2–4)** — Estética do slice **aprovada pela Carol** no `/preview-criar`. Construídos
+  e plugados os atos reais: `AtoHistoria` (aniversários/cidade/como_conheceram/data_entrega — nome/marco já
+  no Ato 1), `AtoUniverso` (grade do universo principal + Momento Final; **corta** secundários/personalidades/
+  hobbies/estilo), `AtoConstrucao` (subtabs Fotos/Música/Cartas/Jornada reusando os sub do `/criar`, **sem
+  PreviewVivo** — narrativa esconde o preview). `page.tsx` + harness consomem os 5 atos; `AtoStub` removido
+  (órfão). typecheck + lint verdes. Fluxo abertura→Ato1→2→3→4→`/checkout-novo` navegável no `/preview-criar`
+  (sem login). **Pendente:** build com dev parado + commit/push; F6 (checkout).
+
 ## Sessão remota
 - Ultraplan (`session_01VjF6m79EitL8MbTyd9c7ik`) gerou o plano refinado; a Carol teleportou de volta e
   **aprovou localmente**. A sessão remota depois expirou (90 min) — irrelevante, o plano local vale.

@@ -13,7 +13,9 @@ import { useWizardPersistence } from '@/app/criar/_hooks/useWizardPersistence'
 import { atoByIndex, type PersistKey } from '@/app/criar-novo/_config/atos'
 import AtoAbertura from '@/app/criar-novo/_components/atos/AtoAbertura'
 import AtoMomento from '@/app/criar-novo/_components/atos/AtoMomento'
-import AtoStub from '@/app/criar-novo/_components/atos/AtoStub'
+import AtoHistoria from '@/app/criar-novo/_components/atos/AtoHistoria'
+import AtoUniverso from '@/app/criar-novo/_components/atos/AtoUniverso'
+import AtoConstrucao from '@/app/criar-novo/_components/atos/AtoConstrucao'
 
 function CriarNovoWizard() {
   const router = useRouter()
@@ -125,18 +127,9 @@ function CriarNovoWizard() {
         >
           {current.key === 'abertura' && <AtoAbertura onNext={advance} />}
           {current.key === 'momento' && <AtoMomento {...stepProps} />}
-          {current.key === 'historia' && (
-            <AtoStub atoIndex={2} titulo="Nascimento & Mapa"
-              descricao="Aniversários e signos de vocês, a cidade onde se conheceram e o céu daquela noite." {...navProps} />
-          )}
-          {current.key === 'universo' && (
-            <AtoStub atoIndex={3} titulo="O Universo"
-              descricao="A linguagem visual da experiência — e a pergunta mais importante de todas." {...navProps} />
-          )}
-          {current.key === 'construcao' && (
-            <AtoStub atoIndex={4} titulo="A Obra" nextLabel="Finalizar e ir ao pagamento →"
-              descricao="Fotos, a música de vocês e a carta — com um rascunho escrito pela Ori." {...navProps} />
-          )}
+          {current.key === 'historia' && <AtoHistoria {...stepProps} />}
+          {current.key === 'universo' && <AtoUniverso {...stepProps} />}
+          {current.key === 'construcao' && <AtoConstrucao {...stepProps} presenteId={wizard.presenteId} />}
         </motion.div>
       </AnimatePresence>
     </>
