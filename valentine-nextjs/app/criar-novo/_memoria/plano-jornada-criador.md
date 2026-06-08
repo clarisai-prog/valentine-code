@@ -89,8 +89,12 @@ Cortar **degrada a geração, não quebra render**. Auditoria da F5 mira `loadPr
     lista UniversoId alinhada); textos do casamento preservados em nota; 3 commits limpos.
   - Pendências menores (untracked, não-decididas): `app/p/COMO_CRIAR_UNIVERSO.md` (doc do desvio) +
     3 texturas `public/experiencia/*.jpg`. **Push da branch pendente.**
-- [ ] **F5 — Pele do Wizard** (depende do doc): `WizardShell`/atos/chat/fields em `app/criar-novo/**`
-  consumindo os hooks (import, sem recriar); narrativa P1–P9; auditoria de campo-cortado.
+- [~] **F5 — Pele do Wizard EM ANDAMENTO.** Auditoria de campo-cortado feita + decisão "narrativa +
+  preserva como_conheceram/data_entrega; corta momento_subtipo/metadados; apelido opcional". Slice pronto:
+  `_config/atos.ts`, casca editorial `WizardShellNovo`, `AtoAbertura`, **Ato 1 real** `AtoMomento`
+  (momento/nome/apelido/data/odômetro), stubs atos 2-4, `page.tsx` composição (reusa hooks; → /checkout-novo).
+  Verde. **Próximo:** feedback visual no preview → Ato 2 (História/Mapa), Ato 3 (Universo/Proposta),
+  Ato 4 (Construção/Carta IA).
 - [ ] **F6 — Checkout:** **6a** extrair `useCheckout(presente)` → `app/checkout/_hooks/useCheckout.ts`
   (comportamento-idêntico, validado — única exceção a tocar o vivo); **6b** pele nova
   `app/checkout-novo/CheckoutNovoClient.tsx` (transição form→cofre em Framer Motion, inputs etéreos,

@@ -90,6 +90,16 @@ delicado pelo working tree sujo (higiene B + desvios React + andaime). Decisão 
   Untracked não-decididos: `app/p/COMO_CRIAR_UNIVERSO.md` (doc do desvio) + 3 texturas `public/experiencia/*.jpg`.
   **Pendente:** push da branch + F5.
 
+- **2026-06-07 (F5 início)** — Decisão de campos: "narrativa + preservar alto valor" → mantém
+  `como_conheceram` (IA) e `data_entrega` (dashboard); corta `momento_subtipo` + `metadados_casal`;
+  `apelido` vira micro-opcional (auditoria: nenhum quebra render; degradam IA/dashboard, editáveis no
+  dashboard). **Vertical slice construído:** `_config/atos.ts` (abertura + 4 atos), casca editorial
+  `WizardShellNovo` (sem papel/coração; progresso fino, respiro, Playfair), `AtoAbertura`, **Ato 1 real**
+  `AtoMomento` (momento + nome + apelido + data + **odômetro de dias**), stubs navegáveis atos 2-4,
+  `page.tsx` composição (reusa `useWizard`/`useWizardPersistence`; chat/fields importados do /criar; saída
+  → `/checkout-novo`). Typecheck + lint + build verdes. **Pendente:** feedback visual da Carol no preview
+  ANTES de replicar nos atos 2-4 (História/Universo/Construção).
+
 ## Sessão remota
 - Ultraplan (`session_01VjF6m79EitL8MbTyd9c7ik`) gerou o plano refinado; a Carol teleportou de volta e
   **aprovou localmente**. A sessão remota depois expirou (90 min) — irrelevante, o plano local vale.
