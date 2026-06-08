@@ -15,7 +15,10 @@ const config = [
     // via `node scripts/x.js`; não fazem parte da superfície de lint do app (o
     // `npm run lint` já usa --ext .ts,.tsx). Espelhamos esse ignore no flat config
     // usado pelo CI para não quebrar em `require()`.
-    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'node_modules/**', 'scripts/**'],
+    // `notas/**` guarda planos/auditorias e temas vendored (ex.: o .CLEAN do casamento,
+    // com JS minificado do Tilda). É gitignored → ausente no CI; ignorá-lo aqui faz o
+    // `npm run lint` local refletir o CI em vez de tropeçar nesses arquivos.
+    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'node_modules/**', 'scripts/**', 'notas/**'],
   },
   {
     rules: {
