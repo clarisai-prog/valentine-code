@@ -81,6 +81,15 @@ delicado pelo working tree sujo (higiene B + desvios React + andaime). Decisão 
   **Próximo:** criar `page.tsx` placeholder das duas rotas + auth (middleware `/criar-novo` +
   self-guard `/checkout-novo`) — **pausado aguardando sinal da Carol.**
 
+- **2026-06-07 (cont.)** — **F4 CONCLUÍDA.** Sync: fast-forward cirúrgico do main local → `e398d7c`
+  (só o cupons; build local destravado, **verde**). Faxina do working tree na branch
+  `feat/jornada-criador-pele-nova`: C1 andaime + governança · C2 higiene B (refactor) · C3 fonte Inter
+  Tight + preview dev + ceu-placeholder. Desvio React **descartado** (templates de produção restaurados;
+  `casamento/`+`romantico/`+`universos.ts` deletados; `universos-dados.ts` revertido → lista UniversoId
+  alinhada 12). Textos do casamento preservados em `notas/personalizacao-universos/casamento-dados-referencia.md`.
+  Untracked não-decididos: `app/p/COMO_CRIAR_UNIVERSO.md` (doc do desvio) + 3 texturas `public/experiencia/*.jpg`.
+  **Pendente:** push da branch + F5.
+
 ## Sessão remota
 - Ultraplan (`session_01VjF6m79EitL8MbTyd9c7ik`) gerou o plano refinado; a Carol teleportou de volta e
   **aprovou localmente**. A sessão remota depois expirou (90 min) — irrelevante, o plano local vale.

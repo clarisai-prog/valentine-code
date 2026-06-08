@@ -78,16 +78,17 @@ Cortar **degrada a geração, não quebra render**. Auditoria da F5 mira `loadPr
 ## Fases (checklist)
 
 - [x] **F0–F3** — proposta lida/classificada; decisões fixadas. **Pré-req F5:** doc da proposta em-tree ✅ (migrado).
-- [ ] **F4 — Andaime paralelo + governança:**
+- [x] **F4 — Andaime paralelo + governança:** CONCLUÍDA — branch `feat/jornada-criador-pele-nova`, build verde.
   - [x] Governança versionável em `app/criar-novo/_memoria/` (`notas/` é gitignored; migração revertida).
   - [x] Escrever este plano + `instructions.md` + `memory.md`.
   - [x] Criar `app/criar-novo/page.tsx` e `app/checkout-novo/page.tsx` (placeholder) — typecheck + lint verdes.
   - [x] Auth `/criar-novo`: add `'/criar-novo'` ao `PROTECTED` em `middleware.ts:48`.
   - [x] Auth `/checkout-novo`: self-guard copiado de `app/checkout/page.tsx`.
-  - ⚠️ **Build local bloqueado por dívida pré-existente:** `main` local está behind 3 (sem `e398d7c`),
-    então `app/api/admin/cupons/route.ts` ainda tem o `export CupomCreateSchema` ilegal → `npm run build`
-    falha. O **andaime compila** ("Compiled successfully in 84s"); produção (origin/main) está verde.
-    Sincronizar o local com origin/main destrava — pendência delicada (working tree sujo).
+  - [x] Sync: fast-forward do main local → `e398d7c` (cirúrgico, só o cupons). **Build local verde.**
+  - [x] Faxina do working tree (branch): desvio React descartado (templates de produção restaurados;
+    lista UniversoId alinhada); textos do casamento preservados em nota; 3 commits limpos.
+  - Pendências menores (untracked, não-decididas): `app/p/COMO_CRIAR_UNIVERSO.md` (doc do desvio) +
+    3 texturas `public/experiencia/*.jpg`. **Push da branch pendente.**
 - [ ] **F5 — Pele do Wizard** (depende do doc): `WizardShell`/atos/chat/fields em `app/criar-novo/**`
   consumindo os hooks (import, sem recriar); narrativa P1–P9; auditoria de campo-cortado.
 - [ ] **F6 — Checkout:** **6a** extrair `useCheckout(presente)` → `app/checkout/_hooks/useCheckout.ts`
