@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Poppins, Playfair_Display, Dancing_Script } from 'next/font/google'
+import { Geist, Poppins, Playfair_Display, Dancing_Script, Inter_Tight } from 'next/font/google'
 import { Suspense } from 'react'
 import './globals.css'
 import NavBar from '@/components/layout/NavBar'
@@ -33,6 +33,13 @@ const dancingScript = Dancing_Script({
   display: 'swap',
 })
 
+const interTight = Inter_Tight({
+  variable: '--font-inter-tight',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+})
+
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
@@ -57,7 +64,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${poppins.variable} ${playfair.variable} ${dancingScript.variable} antialiased`}>
+      <body className={`${geistSans.variable} ${poppins.variable} ${playfair.variable} ${dancingScript.variable} ${interTight.variable} antialiased`}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-pink-500 focus:text-white focus:px-4 focus:py-2 focus:rounded"

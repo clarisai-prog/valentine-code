@@ -40,13 +40,14 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
       fotos: data.galeria.fotos.map(f => f.url),
     },
     playlist: {
+      // preview: deriva os campos do mock (em produção vem do normalize)
       items: data.playlist.items.map(m => ({
         titulo:      m.titulo,
         artista:     m.artista,
-        urlOriginal: '',
-        youtubeId:   null,
-        thumbUrl:    null,
-        mensagem:    null,
+        urlOriginal: m.embedUrl ? `https://www.youtube.com/watch?v=${m.embedUrl}` : '',
+        youtubeId:   m.embedUrl ?? null,
+        thumbUrl:    m.capa ?? null,
+        mensagem:    m.motivo ?? null,
       })),
     },
     flipCards:  data.flipCards,
@@ -69,6 +70,8 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
       mapaEstrelas: {
         ativo: data.extras.mapaEstrelas.ativo,
         data:  data.extras.mapaEstrelas.data || null,
+        // preview: placeholder do mapa (em produção é o PNG gerado em /api/mapa-estrelas)
+        starUrl: data.extras.mapaEstrelas.ativo ? '/experiencia/ceu-placeholder.svg' : null,
       },
       jogo:         { ativo: data.extras.jogo.ativo },
       proposta: {

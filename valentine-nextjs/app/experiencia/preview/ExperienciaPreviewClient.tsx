@@ -19,7 +19,8 @@ export default function ExperienciaPreviewClient({ ctx }: { ctx: PresenteContext
         <span className="text-white/20 text-xs">{ctx.meta.hash}</span>
       </div>
       <div className="pt-10">
-        <TemplateRouter ctx={ctx} callbacks={callbacks} />
+        {/* preview: placeholder da Conexão Celestial (em produção vem do unlock) */}
+        <TemplateRouter ctx={ctx} callbacks={callbacks} conexaoUrl="/experiencia/ceu-placeholder.svg" />
       </div>
     </div>
   )
