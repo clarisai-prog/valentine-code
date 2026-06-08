@@ -12,7 +12,6 @@ interface Props {
   multiline?: boolean
   maxLength?: number
   sendLabel?: string
-  autoFocusRef?: React.Ref<HTMLInputElement & HTMLTextAreaElement>
 }
 
 // Campo de texto (uma linha ou textarea) com botão Enviar e "pular" opcional.

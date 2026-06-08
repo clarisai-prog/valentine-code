@@ -7,7 +7,6 @@ import { PLANO_LIMITE_FOTOS } from '@/lib/presente/presenteConfig'
 
 interface Props {
   data: WizardData
-  update: (patch: Partial<WizardData>) => void
   presenteId: string | null
 }
 

@@ -32,6 +32,13 @@ export const UNIVERSO_BG: Record<UniversoId, string> = {
   fe: '#E8EEF8',
 }
 
+// Universos selecionáveis no wizard — derivados das PRÓPRIAS tabelas do wizard
+// (UNIVERSO_DESCRICAO/UNIVERSO_BG, que têm exatamente os 12 UniversoId válidos).
+// Garante que a grade nunca mostre um universo sem descrição/cor. NÃO usar
+// UNIVERSO_IDS de universos-dados (13 — inclui 'casamento', que é outro fluxo e
+// não tem descrição/cor aqui → renderizava torto).
+export const UNIVERSO_IDS_WIZARD = Object.keys(UNIVERSO_DESCRICAO) as UniversoId[]
+
 export const PERSONALIDADES = [
   'Romântico(a)', 'Engraçado(a)', 'Protetor(a)', 'Aventureiro(a)',
   'Calmo(a)', 'Intenso(a)', 'Carinhoso(a)', 'Parceiro(a)',

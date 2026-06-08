@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
+import { fieldStyle } from '@/app/criar/_components/fields/fieldStyles'
 
 interface Props {
   data: WizardData
@@ -47,12 +48,6 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
     }
   }
 
-  const inputStyle = {
-    backgroundColor: 'var(--wiz-input-bg)',
-    border: '1.5px solid var(--wiz-border)',
-    color: 'var(--wiz-text)',
-  }
-
   return (
     <div className="space-y-8">
       {/* Carta de Abertura */}
@@ -81,7 +76,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
           value={aberturaTexto}
           onChange={(e) => update({ carta_abertura_texto: e.target.value })}
           className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all resize-none leading-relaxed"
-          style={inputStyle}
+          style={fieldStyle}
           onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
           onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
         />
@@ -107,7 +102,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
             value={data.carta_abertura_assinatura ?? ''}
             onChange={(e) => update({ carta_abertura_assinatura: e.target.value })}
             className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
-            style={inputStyle}
+            style={fieldStyle}
             onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
             onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
           />
@@ -140,7 +135,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
           value={finalTexto}
           onChange={(e) => update({ carta_final_texto: e.target.value })}
           className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all resize-none leading-relaxed"
-          style={inputStyle}
+          style={fieldStyle}
           onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
           onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
         />
@@ -166,7 +161,7 @@ export default function StepConstrucaoCartas({ data, update, presenteId }: Props
             value={data.carta_final_assinatura ?? ''}
             onChange={(e) => update({ carta_final_assinatura: e.target.value })}
             className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
-            style={inputStyle}
+            style={fieldStyle}
             onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-rose)' }}
             onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--wiz-border)' }}
           />

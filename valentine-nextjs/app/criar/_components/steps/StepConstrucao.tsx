@@ -93,7 +93,7 @@ export default function StepConstrucao({ data, update, presenteId, onNext, onBac
               transition={{ duration: 0.2 }}
             >
               {subStep === 0 && (
-                <StepConstrucaoFotos data={data} update={update} presenteId={presenteId} />
+                <StepConstrucaoFotos data={data} presenteId={presenteId} />
               )}
               {subStep === 1 && (
                 <StepConstrucaoPlaylist data={data} update={update} />

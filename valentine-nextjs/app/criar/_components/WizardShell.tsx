@@ -11,10 +11,8 @@ interface Props {
   onBack?: () => void
   onNext?: () => void | Promise<void>
   onSaveDraft?: () => void
-  onPreview?: () => void
   nextLabel?: string
   nextDisabled?: boolean
-  loading?: boolean
   saving?: boolean
 }
 
@@ -25,10 +23,8 @@ export default function WizardShell({
   onBack,
   onNext,
   onSaveDraft,
-  onPreview,
   nextLabel = 'Continuar →',
   nextDisabled = false,
-  loading = false,
   saving = false,
 }: Props) {
   return (
@@ -37,7 +33,6 @@ export default function WizardShell({
         step={step}
         totalSteps={totalSteps}
         onSaveDraft={onSaveDraft}
-        onPreview={onPreview}
         saving={saving}
       />
 
@@ -79,24 +74,24 @@ export default function WizardShell({
                   {onNext && (
                     <button
                       onClick={onNext}
-                      disabled={nextDisabled || loading}
+                      disabled={nextDisabled}
                       className={cn(
                         'flex-1 rounded-xl py-3 text-sm font-semibold text-white transition-all duration-200',
-                        nextDisabled || loading
+                        nextDisabled
                           ? 'cursor-not-allowed opacity-40'
                           : 'hover:-translate-y-0.5'
                       )}
                       style={{
-                        backgroundColor: nextDisabled || loading
+                        backgroundColor: nextDisabled
                           ? 'var(--wiz-border)'
                           : 'var(--wiz-rose)',
-                        color: nextDisabled || loading ? 'var(--wiz-muted)' : '#FFFFFF',
-                        boxShadow: nextDisabled || loading
+                        color: nextDisabled ? 'var(--wiz-muted)' : '#FFFFFF',
+                        boxShadow: nextDisabled
                           ? 'none'
                           : '0 4px 16px rgba(201, 122, 142, 0.35)',
                       }}
                     >
-                      {loading ? 'Aguarde…' : nextLabel}
+                      {nextLabel}
                     </button>
                   )}
                 </div>

@@ -10,8 +10,8 @@ import { Chip, MoodChip, SectionLabel } from '@/app/criar/_components/fields/Chi
 import { useWizardChat } from '@/app/criar/_hooks/useWizardChat'
 import type { ConversationStep } from '@/hooks/useConversationFlow'
 import { TOTAL_STEPS, type WizardData, type UniversoId } from '@/app/criar/_hooks/useWizard'
-import { UNIVERSOS, UNIVERSO_IDS } from '@/lib/universos/universos-dados'
-import { UNIVERSO_DESCRICAO, UNIVERSO_BG, PERSONALIDADES, HOBBIES_PRINCIPAIS, ESTILOS_AMBIENTE } from '@/app/criar/_data/universo'
+import { UNIVERSOS } from '@/lib/universos/universos-dados'
+import { UNIVERSO_DESCRICAO, UNIVERSO_BG, UNIVERSO_IDS_WIZARD, PERSONALIDADES, HOBBIES_PRINCIPAIS, ESTILOS_AMBIENTE } from '@/app/criar/_data/universo'
 
 interface Props {
   data: WizardData
@@ -89,7 +89,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
                   Universo principal <span style={{ color: 'var(--wiz-rose)', fontWeight: 700 }}>*</span>
                 </SectionLabel>
                 <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
-                  {(UNIVERSO_IDS as UniversoId[]).map((id) => (
+                  {UNIVERSO_IDS_WIZARD.map((id) => (
                     <UniverseCard
                       key={id}
                       emoji={UNIVERSOS[id].emoji}
@@ -119,7 +119,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
                 <section>
                   <SectionLabel>Universo principal</SectionLabel>
                   <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
-                    {(UNIVERSO_IDS as UniversoId[]).map((id) => (
+                    {UNIVERSO_IDS_WIZARD.map((id) => (
                       <UniverseCard
                         key={id}
                         emoji={UNIVERSOS[id].emoji}
@@ -140,7 +140,7 @@ export default function StepUniverso({ data, update, onNext, onBack, onSaveDraft
                     <span style={{ color: 'var(--wiz-muted)', fontWeight: 400, fontSize: 11 }}>(até 3, opcionais)</span>
                   </SectionLabel>
                   <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))' }}>
-                    {(UNIVERSO_IDS as UniversoId[])
+                    {UNIVERSO_IDS_WIZARD
                       .filter((id) => id !== principal)
                       .map((id) => (
                         <UniverseCard

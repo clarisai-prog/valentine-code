@@ -1,16 +1,15 @@
 'use client'
 
-import { Bookmark, Eye } from 'lucide-react'
+import { Bookmark } from 'lucide-react'
 
 interface Props {
   step: number
   totalSteps: number
   onSaveDraft?: () => void
-  onPreview?: () => void
   saving?: boolean
 }
 
-export default function WizardHeader({ step, totalSteps, onSaveDraft, onPreview, saving }: Props) {
+export default function WizardHeader({ step, totalSteps, onSaveDraft, saving }: Props) {
   return (
     <header
       className="fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-4 md:px-8 border-b"
@@ -77,21 +76,6 @@ export default function WizardHeader({ step, totalSteps, onSaveDraft, onPreview,
             </button>
           </>
         ) : null}
-
-        {onPreview && (
-          <button
-            onClick={onPreview}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition-all duration-200 hover:opacity-80"
-            style={{
-              color: 'var(--wiz-rose, #C97A8E)',
-              borderColor: 'var(--wiz-rose-light, #F0C4CF)',
-              backgroundColor: 'transparent',
-            }}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pré-visualizar</span>
-          </button>
-        )}
       </div>
     </header>
   )

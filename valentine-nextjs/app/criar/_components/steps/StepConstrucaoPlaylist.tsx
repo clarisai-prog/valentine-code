@@ -4,6 +4,7 @@ import { useState, useRef, useCallback } from 'react'
 import type { WizardData, YoutubeFaixa } from '@/app/criar/_hooks/useWizard'
 import { PLANO_LIMITE_PLAYLIST } from '@/lib/presente/presenteConfig'
 import type { YoutubeTrack } from '@/lib/youtube/search'
+import { inputClass, fieldStyle } from '@/app/criar/_components/fields/fieldStyles'
 
 interface Props {
   data: WizardData
@@ -123,13 +124,6 @@ export default function StepConstrucaoPlaylist({ data, update }: Props) {
     const next = [...faixas]
     ;[next[i], next[j]] = [next[j], next[i]]
     commit(next)
-  }
-
-  const inputClass = 'w-full rounded-xl px-4 py-3 text-sm outline-none transition-all'
-  const fieldStyle: React.CSSProperties = {
-    backgroundColor: 'var(--wiz-input-bg)',
-    border: '1.5px solid var(--wiz-border)',
-    color: 'var(--wiz-text)',
   }
 
   return (

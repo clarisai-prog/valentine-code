@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { DEFAULT_WIZARD, migrarWizardDataV1paraV2, presenteRowToWizardData, type WizardData } from '@/lib/presente/wizardtypes'
 import { TOTAL_STEPS } from '@/app/criar/_config/steps'
 
@@ -76,7 +76,6 @@ export function useWizard() {
   // evita mismatch de hidratação (#418): o modal de rascunho dependia de
   // getDraft() em tempo de render, que retorna null no SSR e o rascunho no client.
   const [hasDraft, setHasDraft] = useState(false)
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     setHasDraft(getDraft() !== null)
@@ -108,7 +107,6 @@ export function useWizard() {
 
   const next = useCallback(() => setStep((s) => Math.min(s + 1, TOTAL_STEPS)), [])
   const back = useCallback(() => setStep((s) => Math.max(s - 1, 0)), [])
-  const goTo = useCallback((n: number) => setStep(Math.max(0, Math.min(n, TOTAL_STEPS))), [])
 
   function loadDraft() {
     const saved = getDraft()
@@ -157,21 +155,6 @@ export function useWizard() {
       setSaving(false)
     }
   }, [data.nome_criador, data.nome_destinatario])
-
-  const autosave = useCallback((patch: Partial<WizardData>, id?: string) => {
-    const pid = id ?? presenteId
-    if (!pid) return
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(async () => {
-      try {
-        await fetch(`/api/presentes/${pid}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
-        })
-      } catch { /* ignore silently — localStorage tem o estado */ }
-    }, 3000)
-  }, [presenteId])
 
   const saveStep = useCallback(async (patch: Record<string, unknown>, id?: string): Promise<boolean> => {
     const pid = id ?? presenteId
@@ -229,21 +212,17 @@ export function useWizard() {
 
   return {
     step,
-    totalSteps: TOTAL_STEPS,
     data,
     update,
     next,
     back,
-    goTo,
     presenteId,
-    setPresenteId,
     hasDraft,
     loadDraft,
     loadFromServer,
     clearDraft,
     peekDraftId,
     createDraft,
-    autosave,
     saveStep,
     saving,
     error,

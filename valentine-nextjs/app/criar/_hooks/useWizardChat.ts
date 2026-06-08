@@ -38,6 +38,5 @@ export function useWizardChat(
     ...flow,
     reducedMotion,
     currentStep: steps[currentStepIndex] as ConversationStep | undefined,
-    hadSavedChat: !!initial.current,
   }
 }
