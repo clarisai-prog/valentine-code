@@ -45,7 +45,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
 
   // Rotas protegidas: redireciona para login se não autenticado.
-  const PROTECTED = ['/criar', '/dashboard', '/admin']
+  const PROTECTED = ['/criar', '/criar-novo', '/dashboard', '/admin']
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + '/'))) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/auth'
