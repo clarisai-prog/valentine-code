@@ -129,11 +129,10 @@ describe('normalizePresente — correção dos bugs de chave', () => {
 })
 
 describe('normalizePresente — campos básicos e shape', () => {
-  it('mapeia nomes, universo e cartas corretamente', () => {
+  it('mapeia nomes e cartas corretamente', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(ctx.criador.nome).toBe('Ana')
     expect(ctx.destinatario.nome).toBe('Beto')
-    expect(ctx.universo.principal).toBe('gamer')
     expect(ctx.carta.texto).toBe('meu amor')
     expect(ctx.cartaFinal.texto).toBe('pra sempre')
   })
@@ -274,14 +273,13 @@ describe('normalizePresente — report de inspeção', () => {
     expect(ctx.criador.nome).toBe('') // fallback tolerante, não quebra
   })
 
-  it('matriz inclui cartas, nomes e universo (campos consumidos pela tela)', () => {
+  it('matriz inclui cartas e nomes (campos consumidos pela tela)', () => {
     const { report } = normalizePresente(makeUnlockPayload())
     const campos = report.entregaveis.map((j) => j.campo)
     expect(campos).toContain('carta.texto')
     expect(campos).toContain('cartaFinal.texto')
     expect(campos).toContain('criador.nome')
     expect(campos).toContain('destinatario.nome')
-    expect(campos).toContain('universo.principal')
     expect(campos).toContain('historia.marcaZero')
     expect(campos).toContain('extras.proposta.texto')
 

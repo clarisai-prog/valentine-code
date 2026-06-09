@@ -10,18 +10,10 @@ import { apiFetch, ApiClientError } from '@/lib/apiClient'
 import type { PresenteContext } from '@/lib/presente/context'
 import type { InspectionReport } from '@/lib/presente/inspection'
 
-const UNIVERSO_LABEL: Record<string, string> = {
-  romantico: 'Romântico', cinema: 'Cinema', viagem: 'Viagem', gamer: 'Gamer',
-  musica: 'Música', futebol: 'Futebol', historias: 'Histórias', astros: 'Astros',
-  pet: 'Pet', anime: 'Anime', evolucao: 'Evolução', fe: 'Fé', motores: 'Motores',
-  agro: 'Agro',
-}
-
 const FALTANDO_LABEL: Record<string, string> = {
   'carta.texto': 'Carta de abertura',
   'galeria.fotos': 'Fotos',
   'historia.marcaZero': 'Data do marco inicial',
-  'universo.principal': 'Universo',
 }
 
 interface Form {
@@ -35,7 +27,6 @@ interface Form {
   marco_zero_data: string
   como_conheceram: string
   cidade_encontro: string
-  universo_principal: string
   proposta_pergunta: string
 }
 
@@ -51,7 +42,6 @@ function fromCtx(ctx: PresenteContext): Form {
     marco_zero_data: (ctx.historia.marcaZero ?? '').slice(0, 10),
     como_conheceram: ctx.historia.comoConheceram ?? '',
     cidade_encontro: ctx.historia.cidade ?? '',
-    universo_principal: ctx.universo.principal ?? '',
     proposta_pergunta: ctx.extras.proposta.texto ?? '',
   }
 }
@@ -129,7 +119,6 @@ export function ReviewEditor({
   const [error, setError] = useState<string | null>(null)
 
   const temProposta = ctx.extras.proposta.ativo
-  const universoLabel = UNIVERSO_LABEL[ctx.universo.principal] ?? ctx.universo.principal
   const marcaZero = fmtData(ctx.historia.marcaZero)
   const faltando = report.obrigatorios
     .filter((j) => j.status === 'ausente')
@@ -224,20 +213,9 @@ export function ReviewEditor({
             <div><Label>De (seu nome)</Label><TextInput value={form.nome_criador} onChange={(v) => set('nome_criador', v)} /></div>
             <div><Label>Para</Label><TextInput value={form.nome_destinatario} onChange={(v) => set('nome_destinatario', v)} /></div>
             <div><Label>Apelido (opcional)</Label><TextInput value={form.apelido_destinatario} onChange={(v) => set('apelido_destinatario', v)} /></div>
-            <div>
-              <Label>Universo</Label>
-              <select value={form.universo_principal} onChange={(e) => set('universo_principal', e.target.value)} className="w-full rounded-xl px-3 py-2 text-sm border outline-none" style={inputStyle}>
-                {Object.entries(UNIVERSO_LABEL).map(([k, label]) => (
-                  <option key={k} value={k}>{label}</option>
-                ))}
-              </select>
-            </div>
           </div>
         ) : (
-          <>
-            <p className="text-sm whitespace-pre-line">De <strong>{ctx.criador.nome || '—'}</strong> para <strong>{ctx.destinatario.nome || '—'}</strong>{ctx.destinatario.apelido ? ` (${ctx.destinatario.apelido})` : ''}</p>
-            <p className="text-xs mt-1" style={{ color: 'var(--wiz-muted)' }}>Universo: {universoLabel}</p>
-          </>
+          <p className="text-sm whitespace-pre-line">De <strong>{ctx.criador.nome || '—'}</strong> para <strong>{ctx.destinatario.nome || '—'}</strong>{ctx.destinatario.apelido ? ` (${ctx.destinatario.apelido})` : ''}</p>
         )}
       </Section>
 
