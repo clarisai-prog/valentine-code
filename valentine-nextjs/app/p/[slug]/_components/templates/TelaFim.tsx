@@ -28,13 +28,13 @@ export default function TelaFim({ ctx, callbacks }: Props) {
         transition={{ duration: 0.9 }}
         className="max-w-md space-y-8"
       >
-        {tema.emoji && <span className="text-4xl">{tema.emoji}</span>}
+        {tema.glifo && <span className="text-4xl">{tema.glifo}</span>}
 
         <h2
           className="text-3xl font-bold leading-tight"
           style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          {tema.textos.telaFinal.replace('{{nome}}', ctx.destinatario.nome)}
+          {tema.frases.telaFinal.replace('{{nome}}', ctx.destinatario.nome)}
         </h2>
 
         {ctx.cartaFinal.texto && (

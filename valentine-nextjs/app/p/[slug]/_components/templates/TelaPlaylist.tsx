@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
@@ -16,6 +17,7 @@ interface Props {
 export default function TelaPlaylist({ ctx }: Props) {
   const faixas = ctx.playlist.items.filter((f) => f.youtubeId)
   if (faixas.length === 0) return null
+  const tema = resolverTema()
 
   const watchAllUrl = `https://www.youtube.com/watch_videos?video_ids=${faixas
     .map((f) => f.youtubeId)
@@ -35,12 +37,12 @@ export default function TelaPlaylist({ ctx }: Props) {
       >
         <h2
           className="text-3xl font-bold text-center mb-2 leading-tight"
-          style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          Nossa trilha sonora
+          {tema.labels.playlist}
         </h2>
         <p className="text-sm text-center mb-8" style={{ color: 'var(--color-text-muted)' }}>
-          As músicas que contam a nossa história
+          {tema.labels.playlistSubtitulo}
         </p>
 
         <div className="flex flex-col gap-4">

@@ -102,7 +102,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
         className="w-full max-w-sm text-center space-y-8 z-10"
       >
         <div className="space-y-2">
-          {tema.emoji && <span className="text-4xl">{tema.emoji}</span>}
+          {tema.glifo && <span className="text-4xl">{tema.glifo}</span>}
           <h1
             className="text-2xl font-bold leading-tight"
             style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}

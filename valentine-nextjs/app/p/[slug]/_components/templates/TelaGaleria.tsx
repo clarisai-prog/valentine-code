@@ -2,12 +2,14 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
 }
 
 export default function TelaGaleria({ ctx }: Props) {
+  const tema = resolverTema()
   const fotos = ctx.galeria.fotos
   if (fotos.length === 0) return null // auto-gate: sem fotos, a seção não aparece
 
@@ -25,10 +27,10 @@ export default function TelaGaleria({ ctx }: Props) {
       >
         <div className="space-y-2">
           <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--color-text-muted)' }}>
-            Nossas memórias
+            {tema.labels.galeria}
           </span>
           <h2 className="text-2xl font-bold" style={{ color: 'var(--color-text)' }}>
-            Cada foto conta um pedaço da nossa história
+            {tema.labels.galeriaSubtitulo}
           </h2>
         </div>
 

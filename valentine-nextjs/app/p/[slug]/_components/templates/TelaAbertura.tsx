@@ -23,12 +23,12 @@ export default function TelaAbertura({ ctx }: Props) {
         transition={{ duration: 0.9 }}
         className="max-w-md space-y-6 z-10"
       >
-        {tema.emoji && <span className="text-5xl">{tema.emoji}</span>}
+        {tema.glifo && <span className="text-5xl">{tema.glifo}</span>}
         <h1
           className="text-3xl sm:text-4xl font-bold leading-tight"
           style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          {tema.textos.abertura.replace('{{nome}}', ctx.destinatario.nome)}
+          {tema.frases.abertura.replace('{{nome}}', ctx.destinatario.nome)}
         </h1>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
           {ctx.carta.texto.slice(0, 160)}

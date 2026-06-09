@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
@@ -25,6 +26,7 @@ function fmtData(iso: string | null): string | null {
 export default function TelaCeuEstelar({ ctx }: Props) {
   const { ativo, data, starUrl, moonUrl } = ctx.extras.mapaEstrelas
   if (!ativo || !starUrl) return null
+  const tema = resolverTema()
 
   const dataFmt = fmtData(data)
 
@@ -42,9 +44,9 @@ export default function TelaCeuEstelar({ ctx }: Props) {
       >
         <h2
           className="text-3xl font-bold leading-tight"
-          style={{ color: '#ffffff', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: '#ffffff', fontFamily: tema.fonteTitulo }}
         >
-          O céu da noite em que tudo começou
+          {tema.labels.ceuEstelar}
         </h2>
         {dataFmt && (
           <p className="text-sm" style={{ color: '#ffffff90' }}>{dataFmt}</p>
@@ -64,7 +66,7 @@ export default function TelaCeuEstelar({ ctx }: Props) {
         )}
 
         <p className="text-xs" style={{ color: '#ffffff60' }}>
-          As estrelas exatamente como estavam — do lugar onde a história de vocês começou.
+          {tema.labels.ceuEstelarDescricao}
         </p>
       </motion.div>
     </section>

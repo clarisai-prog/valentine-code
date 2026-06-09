@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
@@ -44,11 +45,7 @@ export default function TelaContador({ ctx }: Props) {
   // auto-gate: sem marco_zero válido, a seção não aparece (hook acima já foi chamado)
   if (!marco || Number.isNaN(new Date(marco).getTime())) return null
 
-  // Estado 0: copy neutra (antes vinha de getContadorTexto por universo).
-  const texto = {
-    frase_abertura: 'Nossa história começou há',
-    frase_fechamento: 'e o melhor ainda está por vir.',
-  }
+  const tema = resolverTema()
 
   const unidades = [
     { label: 'anos', value: anos },
@@ -72,7 +69,7 @@ export default function TelaContador({ ctx }: Props) {
         className="max-w-lg space-y-8"
       >
         <p className="text-sm font-medium" style={{ color: 'var(--color-text-muted)' }}>
-          {texto.frase_abertura}
+          {tema.labels.contadorAbertura}
         </p>
 
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
@@ -92,9 +89,9 @@ export default function TelaContador({ ctx }: Props) {
           ))}
         </div>
 
-        {texto.frase_fechamento && (
+        {tema.labels.contadorFechamento && (
           <p className="text-sm font-medium" style={{ color: 'var(--color-text-muted)' }}>
-            {texto.frase_fechamento}
+            {tema.labels.contadorFechamento}
           </p>
         )}
       </motion.div>

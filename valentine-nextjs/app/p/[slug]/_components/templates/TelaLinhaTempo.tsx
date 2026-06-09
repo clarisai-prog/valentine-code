@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
@@ -15,6 +16,7 @@ interface Props {
 export default function TelaLinhaTempo({ ctx }: Props) {
   const eventos = ctx.linhaTempo
   if (eventos.length < 4) return null
+  const tema = resolverTema()
 
   return (
     <section
@@ -30,9 +32,9 @@ export default function TelaLinhaTempo({ ctx }: Props) {
       >
         <h2
           className="text-3xl font-bold text-center mb-10 leading-tight"
-          style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          Nossa linha do tempo
+          {tema.labels.linhaTempo}
         </h2>
 
         <div className="relative pl-8">

@@ -3,12 +3,14 @@
 import { motion } from 'framer-motion'
 import TypewriterText from '@/components/shared/TypewriterText'
 import type { PresenteContext } from '../../../../../lib/presente/context'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
 }
 
 export default function TelaCarta({ ctx }: Props) {
+  const tema = resolverTema()
   return (
     <section
       className="min-h-screen flex flex-col items-center justify-center px-6 py-20"
@@ -23,7 +25,7 @@ export default function TelaCarta({ ctx }: Props) {
       >
         <div className="mb-8 text-center">
           <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--color-text-muted)' }}>
-            Uma carta especial
+            {tema.frases.carta}
           </span>
         </div>
 

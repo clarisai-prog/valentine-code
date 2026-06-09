@@ -1,18 +1,35 @@
 // Contrato de Tema da experiência do destinatário — o "slot" da personalização.
-// Estado 0: resolverTema() devolve neutro (sem universo). Futuro: a personalização
-// real é plugada no resolver, sem tocar as telas. Shape enxuto = só o que as telas leem.
+// Estado 0: resolverTema() devolve neutro (sem universo). Futuro: catálogo de universos
+// implementa este contrato e resolverTema(id) retorna o tema certo — as telas não mudam.
 
 export interface Tema {
-  /** Glifo de marca no topo das telas (estado 0: ✦). Vazio '' = sem ornamento. */
-  emoji: string
-  /** Cor de destaque (CSS var de marca). */
+  /** Glifo tipográfico de identidade (não emoji). Estado 0: '✦'. */
+  glifo: string
+
+  /** 1 cor de destaque em hex. Usada em botões, barras, destaques. */
   acento: string
-  /** Textos das telas que tinham frase por universo. {{nome}} é trocado na tela. */
-  textos: {
-    abertura: string
-    telaFinal: string
-    modoDestino: string
-  }
-  /** Fonte dos títulos — serifa editorial (estado 0: nunca fonte script). */
+
+  /** Fonte dos títulos. Estado 0: Georgia, serif. */
   fonteTitulo: string
+
+  /** Frases narrativas — aparecem inteiras, com peso emocional. Suportam {{nome}}. */
+  frases: {
+    abertura:  string   // TelaAbertura — boas-vindas
+    telaFinal: string   // TelaFim — encerramento
+    carta:     string   // TelaCarta — eyebrow acima do texto da carta
+  }
+
+  /** Labels de seção — substituem títulos hardcoded nas telas de conteúdo. */
+  labels: {
+    galeria:             string   // TelaGaleria — título principal
+    galeriaSubtitulo:    string   // TelaGaleria — linha abaixo do título
+    playlist:            string   // TelaPlaylist — título principal
+    playlistSubtitulo:   string   // TelaPlaylist — linha abaixo do título
+    linhaTempo:          string   // TelaLinhaTempo — título principal
+    contadorAbertura:    string   // TelaContador — frase acima dos números
+    contadorFechamento:  string   // TelaContador — frase abaixo dos números
+    destino:             string   // TelaDestino — título do medidor
+    ceuEstelar:          string   // TelaCeuEstelar — título
+    ceuEstelarDescricao: string   // TelaCeuEstelar — linha descritiva
+  }
 }
