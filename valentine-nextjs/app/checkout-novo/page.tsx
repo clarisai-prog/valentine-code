@@ -1,9 +1,10 @@
-// Andaime (F4) da pele NOVA do checkout. Self-guard idêntico ao /checkout vivo
-// (UUID + sessão + posse do presente) — o checkout não depende do middleware.
-// A pele real (transição form→cofre em Framer Motion, useCheckout extraído na
-// F6a) entra na F6. Não toca o /checkout vivo.
+// Pele NOVA do checkout (F6). Self-guard idêntico ao /checkout vivo (UUID + sessão
+// + posse do presente) — o checkout não depende do middleware. A pele real (transição
+// form→cofre, useCheckout) vive em CheckoutNovoClient. NÃO toca o /checkout vivo.
 import { redirect } from 'next/navigation'
 import { supabaseServer } from '@/lib/supabase/server'
+import CheckoutNovoClient from './CheckoutNovoClient'
+import type { CheckoutPresente } from './_hooks/useCheckout'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -27,7 +28,7 @@ export default async function CheckoutNovoPage({ searchParams }: Props) {
 
   const { data: presente } = await supabase
     .from('presentes')
-    .select('id, nome_destinatario')
+    .select('id, plano_tipo, addon_jogo, addon_ceu_estelar, addon_momento_final, status_ativo, nome_destinatario')
     .eq('id', presenteId)
     .eq('usuario_id', user.id)
     .single()
@@ -36,27 +37,15 @@ export default async function CheckoutNovoPage({ searchParams }: Props) {
     redirect('/criar')
   }
 
-  const destinatario =
-    presente.nome_destinatario && !presente.nome_destinatario.startsWith('_')
-      ? presente.nome_destinatario
-      : 'você'
+  const checkoutPresente: CheckoutPresente = {
+    id: presente.id,
+    plano_tipo: ([1, 2, 3].includes(presente.plano_tipo ?? 0) ? presente.plano_tipo : 2) as 1 | 2 | 3,
+    addon_jogo: presente.addon_jogo ?? false,
+    addon_ceu_estelar: presente.addon_ceu_estelar ?? false,
+    addon_momento_final: presente.addon_momento_final ?? false,
+    status_ativo: presente.status_ativo ?? false,
+    nome_destinatario: presente.nome_destinatario ?? '',
+  }
 
-  return (
-    <div
-      className="wizard-theme min-h-screen flex items-center justify-center px-4"
-      style={{ backgroundColor: 'var(--wiz-bg)' }}
-    >
-      <div className="text-center space-y-3">
-        <p className="text-xs uppercase tracking-[0.2em]" style={{ color: 'var(--wiz-muted)' }}>
-          Espaço AmOri
-        </p>
-        <h1 className="font-display text-2xl" style={{ color: 'var(--wiz-text)' }}>
-          Checkout — pele nova
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--wiz-muted)' }}>
-          Andaime (F4) · presente para {destinatario}. A pele real entra na F6.
-        </p>
-      </div>
-    </div>
-  )
+  return <CheckoutNovoClient presente={checkoutPresente} />
 }
