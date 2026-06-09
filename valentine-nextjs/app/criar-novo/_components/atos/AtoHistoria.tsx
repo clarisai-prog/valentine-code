@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
 import WizardShellNovo from '@/app/criar-novo/_components/WizardShellNovo'
+import MapaPolaroid from '@/app/criar-novo/_components/MapaPolaroid'
 import ChatTranscript from '@/app/criar/_components/chat/ChatTranscript'
 import ChatComposer from '@/app/criar/_components/chat/ChatComposer'
 import BirthdayPicker from '@/app/criar/_components/fields/BirthdayPicker'
@@ -102,6 +103,11 @@ export default function AtoHistoria({ data, update, onNext, onBack, onSaveDraft,
 
   const contextTail = data.chat_estado?.momento?.messages?.slice(-2)
 
+  // Polaroid do céu surge depois que a cidade foi respondida (step > cidade) e com o marco zero do Ato 1.
+  const stepIdx = currentStep ? conversationSteps.findIndex((s) => s.id === currentStep.id) : conversationSteps.length
+  const idxCidade = conversationSteps.findIndex((s) => s.id === 'cidade')
+  const mostrarMapa = stepIdx > idxCidade && !!data.marco_zero_data
+
   function renderInput() {
     if (!currentStep) return null
     const wrap = (node: React.ReactNode) => (
@@ -192,7 +198,11 @@ export default function AtoHistoria({ data, update, onNext, onBack, onSaveDraft,
             if (idx >= 0) goToStep(idx)
           }}
         />
-        <ChatComposer onAdvance={onNext} canAdvance={valid}>
+        {mostrarMapa && (
+          <MapaPolaroid cidade={data.cidade_encontro} dataISO={data.marco_zero_data} signo={data.signo_destinatario} />
+        )}
+        {/* "Continuar" do rodapé só no fechamento — cada campo tem seu botão. */}
+        <ChatComposer onAdvance={(!currentStep || currentStep.id === 'encerramento') ? onNext : undefined} canAdvance={valid}>
           {renderInput()}
         </ChatComposer>
       </div>
