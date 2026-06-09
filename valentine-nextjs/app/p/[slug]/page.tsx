@@ -11,7 +11,7 @@ async function getPresenteByHash(hash: string) {
   const db = supabaseAdmin()
   const { data } = await db
     .from('presentes')
-    .select('id, nome_criador, nome_destinatario, config_universo, status_ativo, expira_em')
+    .select('id, nome_criador, nome_destinatario, status_ativo, expira_em')
     .eq('link_hash', hash)
     .single()
   return data
@@ -46,5 +46,5 @@ export default async function ExperiencePage({ params }: Props) {
   const presente = await getPresenteByHash(slug)
   if (!presente) notFound()
 
-  return <TelaDesbloqueioPage linkHash={slug} teaser={presente as unknown as { nome_criador: string; nome_destinatario: string; config_universo: { universo_principal?: string } | null }} />
+  return <TelaDesbloqueioPage linkHash={slug} teaser={presente as unknown as { nome_criador: string; nome_destinatario: string }} />
 }

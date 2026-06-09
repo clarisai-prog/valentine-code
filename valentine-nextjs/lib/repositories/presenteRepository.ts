@@ -118,34 +118,6 @@ export async function getPresenteByHashWithRelations(
   return (result.data as PresenteWithRelations | null) ?? null
 }
 
-export async function listPresentesForOwner(usuarioId: string): Promise<
-  Array<{
-    id: string
-    link_hash: string
-    nome_criador: string
-    nome_destinatario: string
-    config_universo: PresenteRow['config_universo']
-    status_ativo: boolean
-    created_at: string
-  }>
-> {
-  const result = await supabaseAdmin()
-    .from('presentes')
-    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
-    .eq('usuario_id', usuarioId)
-    .order('created_at', { ascending: false })
-  if (result.error) throw result.error
-  return (result.data ?? []) as Array<{
-    id: string
-    link_hash: string
-    nome_criador: string
-    nome_destinatario: string
-    config_universo: PresenteRow['config_universo']
-    status_ativo: boolean
-    created_at: string
-  }>
-}
-
 export async function deletePresenteById(
   id: string,
   usuarioId: string

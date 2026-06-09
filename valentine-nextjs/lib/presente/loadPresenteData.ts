@@ -30,7 +30,6 @@ const PRESENTE_COLUMNS = `
   nome_criador,
   status_ativo,
   primeiro_acesso_em,
-  config_universo,
   textos_abertos,
   metadados_casal,
   como_conheceram,

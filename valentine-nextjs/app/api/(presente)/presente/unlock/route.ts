@@ -19,7 +19,6 @@ interface PresenteUnlock {
   status_ativo: boolean
   expira_em: string | null
   primeiro_acesso_em: string | null
-  config_universo: Record<string, unknown>
   textos_abertos: Record<string, unknown>
   metadados_casal: Record<string, unknown>
   como_conheceram: string | null
@@ -63,7 +62,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       status_ativo,
       expira_em,
       primeiro_acesso_em,
-      config_universo,
       textos_abertos,
       metadados_casal,
       como_conheceram,
@@ -153,7 +151,6 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     nome_criador: presente.nome_criador,
     status_ativo: presente.status_ativo,
     primeiro_acesso_em: presente.primeiro_acesso_em,
-    config_universo: presente.config_universo,
     textos_abertos: presente.textos_abertos,
     metadados_casal: presente.metadados_casal,
     como_conheceram: presente.como_conheceram,

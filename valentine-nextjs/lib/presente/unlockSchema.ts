@@ -20,7 +20,6 @@ export const presenteUnlockSchema = z.object({
   nome_criador: z.string().nullable().default(''),
   status_ativo: z.boolean().optional(),
   primeiro_acesso_em: z.string().nullable().optional(),
-  config_universo: jsonRecord,
   textos_abertos: jsonRecord,
   metadados_casal: jsonRecord,
   carta_texto: z.string().nullable().optional(),

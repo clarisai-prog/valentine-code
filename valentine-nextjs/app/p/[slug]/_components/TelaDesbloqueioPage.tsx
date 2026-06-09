@@ -12,7 +12,6 @@ interface Props {
   teaser?: {
     nome_criador: string
     nome_destinatario: string
-    config_universo: { universo_principal?: string } | null
   } | null
 }
 

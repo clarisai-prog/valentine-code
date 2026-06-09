@@ -6,7 +6,6 @@ import type { ExperienciaData } from './types'
 export const mockExperiencia: ExperienciaData = {
   criador:      { nome: 'Ana' },
   destinatario: { nome: 'Bruno', apelido: 'Bru' },
-  universo:     { principal: 'romantico' },
   historia: {
     marcaZero:      '2022-02-14',
     cidade:         'Lisboa',

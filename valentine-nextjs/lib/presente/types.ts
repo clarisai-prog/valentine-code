@@ -48,7 +48,6 @@ export interface FlipCardItem {
 export interface ExperienciaData {
   criador:      { nome: string }
   destinatario: { nome: string; apelido?: string }
-  universo:     { principal: string }
   historia: {
     marcaZero:      string
     cidade:         string
