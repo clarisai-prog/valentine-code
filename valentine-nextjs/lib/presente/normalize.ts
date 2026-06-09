@@ -155,10 +155,6 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   }
 
   // ── Universo / nomes (já corretos hoje) ───────────────────────────────────
-  const universoPrincipal = asString(
-    (presente.config_universo as Record<string, unknown> | null)?.universo_principal ?? 'viagem',
-  )
-
   // ── Identidade / universo / cartas (consumidos pela tela; rastreados p/ matriz completa) ──
   const nomeCriador = asString(presente.nome_criador)
   track('criador.nome', 'presentes.nome_criador', {
@@ -173,15 +169,6 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     chegouAoUnlock: !!nomeDestinatario,
     chegouAoCtx: !!nomeDestinatario,
     status: nomeDestinatario ? 'ok' : 'ausente',
-  })
-  const universoRaw = asString(
-    (presente.config_universo as Record<string, unknown> | null)?.universo_principal ?? '',
-  )
-  track('universo.principal', 'config_universo.universo_principal (jsonb)', {
-    existeNoBanco: !!universoRaw,
-    chegouAoUnlock: presente.config_universo != null,
-    chegouAoCtx: true, // ctx sempre tem (default 'viagem' quando vazio)
-    status: universoRaw ? 'ok' : 'ausente',
   })
   const cartaTexto = asString(presente.carta_abertura_texto || presente.carta_texto)
   track('carta.texto', 'presentes.carta_abertura_texto', {
@@ -361,7 +348,6 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   const ctx: PresenteContext = {
     criador: { nome: asString(presente.nome_criador), nascDiaMes: null },
     destinatario: { nome: asString(presente.nome_destinatario), apelido: null },
-    universo: { principal: universoPrincipal, personalidades: [], hobbies: [] },
     historia: {
       // Vazio quando não há marco_zero (antes defaultava p/ "agora" e o Contador
       // sempre aparecia zerado). Agora o Contador se auto-gate quando vazio.
@@ -416,7 +402,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
   }
 
   const obrigatorios = journeys.filter((j) =>
-    ['carta.texto', 'galeria.fotos', 'historia.marcaZero', 'universo.principal'].some((k) =>
+    ['carta.texto', 'galeria.fotos', 'historia.marcaZero'].some((k) =>
       j.campo.startsWith(k),
     ),
   )
@@ -430,7 +416,6 @@ export function normalizePresente(raw: unknown): NormalizeResult {
 
   const report: InspectionReport = {
     presenteId: ctx.meta.hash,
-    universo: universoPrincipal,
     statusGeral,
     contratoOk,
     errosContrato,

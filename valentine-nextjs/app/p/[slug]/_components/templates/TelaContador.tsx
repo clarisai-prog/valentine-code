@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
-import { getContadorTexto } from '@/lib/presente/contador'
 
 interface Props {
   ctx: PresenteContext
@@ -45,10 +44,10 @@ export default function TelaContador({ ctx }: Props) {
   // auto-gate: sem marco_zero válido, a seção não aparece (hook acima já foi chamado)
   if (!marco || Number.isNaN(new Date(marco).getTime())) return null
 
-  const texto = getContadorTexto(ctx.universo.principal, 'tornamos_casal') ?? {
+  // Estado 0: copy neutra (antes vinha de getContadorTexto por universo).
+  const texto = {
     frase_abertura: 'Nossa história começou há',
     frase_fechamento: 'e o melhor ainda está por vir.',
-    is_teaser: false,
   }
 
   const unidades = [

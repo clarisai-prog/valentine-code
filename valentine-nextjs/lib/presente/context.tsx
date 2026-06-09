@@ -3,7 +3,6 @@ import type { FlipCardItem } from '@/lib/presente/types'
 export interface PresenteContext {
   criador:      { nome: string; nascDiaMes: string | null }
   destinatario: { nome: string; apelido: string | null }
-  universo:     { principal: string; personalidades: string[]; hobbies: string[] }
   historia: {
     marcaZero:      string
     dataEntrega:    string | null

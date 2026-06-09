@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
-import { UNIVERSOS } from '@/lib/universos/universos-dados'
+import { resolverTema } from '@/lib/tema'
 
 const SIGNO_EMOJI: Record<string, string> = {
   'Áries': '♈', 'Touro': '♉', 'Gêmeos': '♊', 'Câncer': '♋', 'Leão': '♌', 'Virgem': '♍',
@@ -10,8 +10,8 @@ const SIGNO_EMOJI: Record<string, string> = {
 }
 
 /**
- * Modo Destino — medidor de compatibilidade do casal pelos signos, reskined por
- * universo (título de `UNIVERSOS[u].modoDestino`). Auto-gated: só renderiza
+ * Modo Destino — medidor de compatibilidade do casal pelos signos. Título neutro
+ * vem do tema (estado 0: "Compatibilidade"). Auto-gated: só renderiza
  * quando `ctx.extras.destino.ativo` (plano 2+ + módulo + 2 signos + resultado
  * gerado). O % vem com piso (70–98) e a leitura é sempre positiva.
  */
@@ -19,8 +19,8 @@ export default function TelaDestino({ ctx }: { ctx: PresenteContext }) {
   const d = ctx.extras.destino
   if (!d.ativo) return null
 
-  const config = UNIVERSOS[ctx.universo.principal as keyof typeof UNIVERSOS] ?? UNIVERSOS['viagem']
-  const titulo = config.microcopys?.modoDestino || 'Compatibilidade'
+  const tema = resolverTema()
+  const titulo = tema.textos.modoDestino
   const score = d.score ?? 70
 
   return (
@@ -37,7 +37,7 @@ export default function TelaDestino({ ctx }: { ctx: PresenteContext }) {
       >
         <h2
           className="text-3xl font-bold leading-tight"
-          style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
           {titulo}
         </h2>

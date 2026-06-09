@@ -2,14 +2,14 @@
 
 import { motion } from 'framer-motion'
 import type { PresenteContext } from '../../../../../lib/presente/context'
-import { UNIVERSOS } from '@/lib/universos/universos-dados'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
 }
 
 export default function TelaAbertura({ ctx }: Props) {
-  const config = UNIVERSOS[ctx.universo.principal as keyof typeof UNIVERSOS] ?? UNIVERSOS['viagem']
+  const tema = resolverTema()
 
   return (
     <section
@@ -23,12 +23,12 @@ export default function TelaAbertura({ ctx }: Props) {
         transition={{ duration: 0.9 }}
         className="max-w-md space-y-6 z-10"
       >
-        <span className="text-5xl">{config.emoji}</span>
+        {tema.emoji && <span className="text-5xl">{tema.emoji}</span>}
         <h1
           className="text-3xl sm:text-4xl font-bold leading-tight"
-          style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          {config.frases.abertura.replace('{{nome}}', ctx.destinatario.nome)}
+          {tema.textos.abertura.replace('{{nome}}', ctx.destinatario.nome)}
         </h1>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
           {ctx.carta.texto.slice(0, 160)}

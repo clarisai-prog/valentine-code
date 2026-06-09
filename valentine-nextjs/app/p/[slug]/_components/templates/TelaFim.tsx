@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { PresenteContext, TemplateCallbacks } from '../../../../../lib/presente/context'
-import { UNIVERSOS } from '@/lib/universos/universos-dados'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   ctx: PresenteContext
@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function TelaFim({ ctx, callbacks }: Props) {
-  const config = UNIVERSOS[ctx.universo.principal as keyof typeof UNIVERSOS] ?? UNIVERSOS['viagem']
+  const tema = resolverTema()
   const [respondido, setRespondido] = useState<'sim' | 'nao' | null>(
     (ctx.extras.proposta.resposta as 'sim' | 'nao' | null) ?? null,
   )
@@ -28,13 +28,13 @@ export default function TelaFim({ ctx, callbacks }: Props) {
         transition={{ duration: 0.9 }}
         className="max-w-md space-y-8"
       >
-        <span className="text-4xl">{config.emoji}</span>
+        {tema.emoji && <span className="text-4xl">{tema.emoji}</span>}
 
         <h2
           className="text-3xl font-bold leading-tight"
-          style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+          style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
         >
-          {config.frases.telaFinal.replace('{{nome}}', ctx.destinatario.nome)}
+          {tema.textos.telaFinal.replace('{{nome}}', ctx.destinatario.nome)}
         </h2>
 
         {ctx.cartaFinal.texto && (

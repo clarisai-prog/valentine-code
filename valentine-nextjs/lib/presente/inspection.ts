@@ -30,7 +30,6 @@ export interface FieldJourney {
 
 export interface InspectionReport {
   presenteId: string
-  universo: string
   statusGeral: 'valido' | 'parcial' | 'invalido'
   contratoOk: boolean // o payload passou no schema Zod?
   errosContrato: string[] // mensagens do Zod quando contratoOk = false
@@ -51,7 +50,6 @@ export interface InspectionReport {
 export const TEMPLATE_FIELD_USAGE: Record<string, true> = {
   'criador.nome': true,
   'destinatario.nome': true,
-  'universo.principal': true,
   'carta.texto': true,
   'carta.assinatura': true,
   'cartaFinal.texto': true,

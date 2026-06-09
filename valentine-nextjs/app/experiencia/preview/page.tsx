@@ -19,11 +19,6 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
       nome:    data.destinatario.nome,
       apelido: data.destinatario.apelido ?? null,
     },
-    universo: {
-      principal:     data.universo.principal,
-      personalidades: [],
-      hobbies:        [],
-    },
     historia: {
       marcaZero:      data.historia.marcaZero,
       dataEntrega:    null,

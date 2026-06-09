@@ -37,8 +37,6 @@ export function AdminInspector({
         <div>
           <h1 className="text-2xl font-bold text-[var(--color-text)] mb-1">Inspeção de dados</h1>
           <p className="text-[var(--color-text-muted)] text-sm flex items-center gap-2 flex-wrap">
-            <span className="capitalize">{report.universo}</span>
-            <span>·</span>
             <span className="font-mono text-xs">{report.presenteId || 'sem link'}</span>
             <span>·</span>
             <span>gerado {new Date(report.geradoEm).toLocaleString('pt-BR')}</span>

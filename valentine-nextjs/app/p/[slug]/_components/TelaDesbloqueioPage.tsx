@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import type { PresenteContext } from '../../../../lib/presente/context'
 import { normalizePresente } from '@/lib/presente/normalize'
 import TemplateRouter from './templateRouter'
-import { UNIVERSOS } from '@/lib/universos/universos-dados'
+import { resolverTema } from '@/lib/tema'
 
 interface Props {
   linkHash: string
@@ -36,8 +36,7 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
   const [presenteId, setPresenteId] = useState<string | null>(null)
   const [conexaoUrl, setConexaoUrl] = useState<string | null>(null)
 
-  const universoKey = (teaser?.config_universo?.universo_principal ?? 'viagem') as keyof typeof UNIVERSOS
-  const config = UNIVERSOS[universoKey] ?? UNIVERSOS['viagem']
+  const tema = resolverTema()
 
   async function handleUnlock() {
     setLoading(true)
@@ -104,10 +103,10 @@ export default function TelaDesbloqueioPage({ linkHash, teaser }: Props) {
         className="w-full max-w-sm text-center space-y-8 z-10"
       >
         <div className="space-y-2">
-          <span className="text-4xl">{config.emoji}</span>
+          {tema.emoji && <span className="text-4xl">{tema.emoji}</span>}
           <h1
             className="text-2xl font-bold leading-tight"
-            style={{ color: 'var(--color-text)', fontFamily: 'Dancing Script, cursive' }}
+            style={{ color: 'var(--color-text)', fontFamily: tema.fonteTitulo }}
           >
             Uma surpresa especial
           </h1>
