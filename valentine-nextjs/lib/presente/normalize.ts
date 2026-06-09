@@ -154,8 +154,22 @@ export function normalizePresente(raw: unknown): NormalizeResult {
     })
   }
 
-  // ── Universo / nomes (já corretos hoje) ───────────────────────────────────
-  // ── Identidade / universo / cartas (consumidos pela tela; rastreados p/ matriz completa) ──
+  // ── Universo selecionado pelo criador ─────────────────────────────────────
+  // config_universo é Json no banco — pode ser null, array ou objeto.
+  const cfgRaw = presente.config_universo
+  const universoPrincipal: string | null =
+    cfgRaw && typeof cfgRaw === 'object' && !Array.isArray(cfgRaw)
+      ? ((cfgRaw as Record<string, unknown>).universo_principal as string | null) ?? null
+      : null
+  track('universo.principal', 'presentes.config_universo.universo_principal', {
+    existeNoBanco: universoPrincipal !== null,
+    chegouAoUnlock: universoPrincipal !== null,
+    chegouAoCtx: universoPrincipal !== null,
+    status: universoPrincipal ? 'ok' : 'ausente',
+    observacao: 'parse defensivo: config_universo (Json) → universo_principal; null = TEMA_NEUTRO',
+  })
+
+  // ── Identidade / cartas (consumidos pela tela; rastreados p/ matriz completa) ──
   const nomeCriador = asString(presente.nome_criador)
   track('criador.nome', 'presentes.nome_criador', {
     existeNoBanco: !!nomeCriador,
@@ -394,6 +408,7 @@ export function normalizePresente(raw: unknown): NormalizeResult {
       },
       momentoFinal: { ativo: false },
     },
+    universo: { principal: universoPrincipal },
     meta: {
       versao: 'v2',
       hash: asString(presente.link_hash),

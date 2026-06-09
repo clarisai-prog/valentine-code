@@ -43,6 +43,7 @@ interface PresenteUnlock {
   mapa_estrelas_url: string | null
   progresso_jogo: number
   addon_jogo: boolean | null
+  config_universo: Record<string, unknown> | null
 }
 
 export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) => {
@@ -85,7 +86,8 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
       signo_destinatario,
       mapa_estrelas_url,
       progresso_jogo,
-      addon_jogo
+      addon_jogo,
+      config_universo
     `)
     .eq('link_hash', body.link_hash)
     .maybeSingle()
@@ -174,6 +176,7 @@ export const POST = withApi('presente:unlock', async (req: NextRequest, { ip }) 
     signo_destinatario: presente.signo_destinatario,
     mapa_estrelas_url: presente.mapa_estrelas_url,
     progresso_jogo: presente.progresso_jogo,
+    config_universo: presente.config_universo,
   }
 
   const recursos = await buildRecursosPayload({

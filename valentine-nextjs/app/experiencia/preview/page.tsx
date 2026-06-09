@@ -78,6 +78,7 @@ function toPresenteContext(data: ExperienciaData): PresenteContext {
       },
       momentoFinal: { ativo: false },
     },
+    universo: { principal: null },
     meta: {
       versao:    'v2',
       hash:      data.meta.hash,

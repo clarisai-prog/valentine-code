@@ -24,6 +24,8 @@ export interface PresenteContext {
     proposta:     { ativo: boolean; texto: string | null; tipo: 'sim_nao' | 'pergunta_personalizada'; jaRespondeu: boolean; resposta: string | null }
     momentoFinal: { ativo: boolean }
   }
+  /** Universo selecionado pelo criador. null = estado zero (TEMA_NEUTRO). */
+  universo: { principal: string | null }
   meta: { versao: string; hash: string; criadoEm: string }
 }
 
