@@ -1,18 +1,21 @@
 'use client'
 
-// Ato 4 — A Obra (narrativa P8–P9): fotos + música + cartas (papiro/IA) + Jornada (add-on).
-// Subtabs com ícone + tato. Cartas usam a pele nova (CartasPapiro); Fotos/Música ainda
-// reusam os sub do /criar (Fotos editorial entra na sequência). SEM PreviewVivo.
-// Persist: construcao → o page.tsx redireciona pro /checkout-novo ao finalizar.
+// Ato 3 — A Obra (narrativa P8–P9): fotos + música + cartas (papiro/IA) + Jornada (add-on)
+// + Proposta (Momento Final, ex-Ato Universo — estado-zero). Subtabs com ícone + tato.
+// Cartas usam a pele nova (CartasPapiro); Fotos/Música ainda reusam os sub do /criar
+// (Fotos editorial entra na sequência). SEM PreviewVivo.
+// Persist: construcao (gate autoritativo dos add-ons) → o page.tsx vai pro /checkout-novo.
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Image as ImageIcon, Music, PenLine, Gamepad2 } from 'lucide-react'
+import { Image as ImageIcon, Music, PenLine, Gamepad2, Gem } from 'lucide-react'
 import WizardShellNovo from '@/app/criar-novo/_components/WizardShellNovo'
 import FotosEditorial from '@/app/criar-novo/_components/construcao/FotosEditorial'
 import MusicaEditorial from '@/app/criar-novo/_components/construcao/MusicaEditorial'
 import CartasPapiro from '@/app/criar-novo/_components/construcao/CartasPapiro'
 import UpsellCardNovo from '@/app/criar-novo/_components/construcao/UpsellCardNovo'
+import MomentoFinalFields from '@/app/criar/_components/upsells/MomentoFinalFields'
+import { gerarPerguntaDefault } from '@/app/criar/_data/upsells'
 import type { WizardData } from '@/app/criar/_hooks/useWizard'
 
 interface Props {
@@ -30,6 +33,7 @@ const SUBTABS = [
   { id: 1, label: 'Música', icon: Music },
   { id: 2, label: 'Cartas', icon: PenLine },
   { id: 3, label: 'Jornada', icon: Gamepad2 },
+  { id: 4, label: 'Proposta', icon: Gem },
 ]
 const ULTIMA = SUBTABS.length - 1
 
@@ -45,10 +49,24 @@ export default function AtoConstrucao({ data, update, presenteId, onNext, onBack
     else onBack()
   }
 
+  // Momento Final (ex-Ato Universo): ligar semeia a pergunta default + labels.
+  function toggleMomentoFinal() {
+    if (data.addon_momento_final) {
+      update({ addon_momento_final: false })
+      return
+    }
+    update({
+      addon_momento_final: true,
+      momento_final_pergunta: data.momento_final_pergunta || gerarPerguntaDefault(data.momento_tipo, data.momento_subtipo, data.nome_destinatario),
+      momento_final_label_sim: data.momento_final_label_sim || 'Sim',
+      momento_final_label_nao: data.momento_final_label_nao || 'Não',
+    })
+  }
+
   const label = subStep === ULTIMA ? 'Finalizar e ir ao pagamento →' : 'Próxima →'
 
   return (
-    <WizardShellNovo atoIndex={4} onBack={handleSubBack} onSaveDraft={onSaveDraft} saving={saving}>
+    <WizardShellNovo atoIndex={3} onBack={handleSubBack} onSaveDraft={onSaveDraft} saving={saving}>
       <div className="py-2 flex-1 flex flex-col gap-6">
         {/* Subtabs — ícone + tato (whileTap) */}
         <div className="flex gap-2">
@@ -93,6 +111,16 @@ export default function AtoConstrucao({ data, update, presenteId, onNext, onBack
                 ativo={data.addon_jornada}
                 onToggle={() => update({ addon_jornada: !data.addon_jornada })}
               />
+            )}
+            {subStep === 4 && (
+              <UpsellCardNovo
+                tipo="momento_final"
+                data={data}
+                ativo={data.addon_momento_final}
+                onToggle={toggleMomentoFinal}
+              >
+                <MomentoFinalFields data={data} update={update} />
+              </UpsellCardNovo>
             )}
           </motion.div>
         </AnimatePresence>

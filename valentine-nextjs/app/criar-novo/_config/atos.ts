@@ -1,17 +1,20 @@
 // Registry dos ATOS da pele nova (app/criar-novo).
 //
 // Espelha a ideia de `app/criar/_config/steps.ts` do wizard atual, mas com a
-// narrativa dos especialistas colapsada em 4 atos + abertura. Fonte única da
+// narrativa dos especialistas colapsada em 3 atos + abertura. Fonte única da
 // ordem/identidade; reusa as MESMAS chaves de persistência de `useWizardPersistence`.
 //
 // Calibragem de campos (decisão Carol 2026-06-07): "narrativa + preservar alto valor"
 // → mantém `como_conheceram` (IA) e `data_entrega` (dashboard) dentro dos atos;
 // corta `momento_subtipo` e `metadados_casal`; `apelido` vira micro-pergunta opcional.
+//
+// Estado-zero (2026-06-09): o ato Universo foi aposentado — a Proposta (Momento
+// Final) migrou pra subtab do ato Construção; persistConstrucao já grava os add-ons.
 
-export type AtoKey = 'abertura' | 'momento' | 'historia' | 'universo' | 'construcao'
+export type AtoKey = 'abertura' | 'momento' | 'historia' | 'construcao'
 
 // Chaves de `useWizardPersistence` acionadas ao sair de cada ato.
-export type PersistKey = 'historia' | 'universo' | 'construcao'
+export type PersistKey = 'historia' | 'construcao'
 
 export interface AtoMeta {
   key: AtoKey
@@ -30,11 +33,9 @@ export const ATOS: AtoMeta[] = [
   { key: 'momento',    index: 1, conversa: true },
   // Ato 2 — Nascimento + Mapa: aniversários (signos) + cidade + como_conheceram + data_entrega.
   { key: 'historia',   index: 2, conversa: true, persist: 'historia' },
-  // Ato 3 — Universo + Proposta: universo_principal + Momento Final (toggle).
-  // persistUniverso já grava config_universo + cidade + addons + momento_final (superset).
-  { key: 'universo',   index: 3, conversa: true, persist: 'universo' },
-  // Ato 4 — A Obra: fotos + playlist + carta (rascunho IA). Persiste tudo e vai ao checkout-novo.
-  { key: 'construcao', index: 4, persist: 'construcao', goesToCheckout: true },
+  // Ato 3 — A Obra: fotos + playlist + carta (rascunho IA) + Proposta (Momento Final).
+  // persistConstrucao é o gate autoritativo dos add-ons. Sai pro checkout-novo.
+  { key: 'construcao', index: 3, persist: 'construcao', goesToCheckout: true },
 ]
 
 // Índice máximo (0-based). Fonte única da pele nova.

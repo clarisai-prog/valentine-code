@@ -14,7 +14,6 @@ import { atoByIndex, type PersistKey } from '@/app/criar-novo/_config/atos'
 import AtoAbertura from '@/app/criar-novo/_components/atos/AtoAbertura'
 import AtoMomento from '@/app/criar-novo/_components/atos/AtoMomento'
 import AtoHistoria from '@/app/criar-novo/_components/atos/AtoHistoria'
-import AtoUniverso from '@/app/criar-novo/_components/atos/AtoUniverso'
 import AtoConstrucao from '@/app/criar-novo/_components/atos/AtoConstrucao'
 
 function CriarNovoWizard() {
@@ -41,11 +40,10 @@ function CriarNovoWizard() {
   function handleRetomar() { wizard.loadDraft(); setDraftDecided(true) }
   async function handleNovo() { await persistence.discardDraft(); setDraftDecided(true) }
 
-  // persistUniverso é superset (grava config + cidade + addons + momento_final),
-  // então o ato 'universo' dispensa persistExpansoes separado.
+  // persistConstrucao é o gate autoritativo dos add-ons (inclui o Momento Final,
+  // que vive na subtab Proposta do ato Construção).
   const PERSIST_MAP: Record<PersistKey, () => Promise<boolean>> = {
     historia: persistence.persistHistoria,
-    universo: persistence.persistUniverso,
     construcao: persistence.persistConstrucao,
   }
 
@@ -128,7 +126,6 @@ function CriarNovoWizard() {
           {current.key === 'abertura' && <AtoAbertura onNext={advance} />}
           {current.key === 'momento' && <AtoMomento {...stepProps} />}
           {current.key === 'historia' && <AtoHistoria {...stepProps} />}
-          {current.key === 'universo' && <AtoUniverso {...stepProps} />}
           {current.key === 'construcao' && <AtoConstrucao {...stepProps} presenteId={wizard.presenteId} />}
         </motion.div>
       </AnimatePresence>
