@@ -10,7 +10,7 @@ interface Props {
 }
 
 export default function TelaCarta({ ctx }: Props) {
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
   return (
     <section
       className="min-h-screen flex flex-col items-center justify-center px-6 py-20"

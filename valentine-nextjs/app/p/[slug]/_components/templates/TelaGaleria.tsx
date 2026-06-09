@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function TelaGaleria({ ctx }: Props) {
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
   const fotos = ctx.galeria.fotos
   if (fotos.length === 0) return null // auto-gate: sem fotos, a seção não aparece
 

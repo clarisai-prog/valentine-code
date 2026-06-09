@@ -19,7 +19,7 @@ export default function TelaDestino({ ctx }: { ctx: PresenteContext }) {
   const d = ctx.extras.destino
   if (!d.ativo) return null
 
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
   const titulo = tema.labels.destino
   const score = d.score ?? 70
 

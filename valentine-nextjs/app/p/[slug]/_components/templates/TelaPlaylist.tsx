@@ -17,7 +17,7 @@ interface Props {
 export default function TelaPlaylist({ ctx }: Props) {
   const faixas = ctx.playlist.items.filter((f) => f.youtubeId)
   if (faixas.length === 0) return null
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
 
   const watchAllUrl = `https://www.youtube.com/watch_videos?video_ids=${faixas
     .map((f) => f.youtubeId)

@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function TelaAbertura({ ctx }: Props) {
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
 
   return (
     <section

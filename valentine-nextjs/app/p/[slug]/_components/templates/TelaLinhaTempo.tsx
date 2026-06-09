@@ -16,7 +16,7 @@ interface Props {
 export default function TelaLinhaTempo({ ctx }: Props) {
   const eventos = ctx.linhaTempo
   if (eventos.length < 4) return null
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
 
   return (
     <section

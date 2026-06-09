@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function TelaFim({ ctx, callbacks }: Props) {
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
   const [respondido, setRespondido] = useState<'sim' | 'nao' | null>(
     (ctx.extras.proposta.resposta as 'sim' | 'nao' | null) ?? null,
   )

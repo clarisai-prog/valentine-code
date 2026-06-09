@@ -26,7 +26,7 @@ function fmtData(iso: string | null): string | null {
 export default function TelaCeuEstelar({ ctx }: Props) {
   const { ativo, data, starUrl, moonUrl } = ctx.extras.mapaEstrelas
   if (!ativo || !starUrl) return null
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
 
   const dataFmt = fmtData(data)
 

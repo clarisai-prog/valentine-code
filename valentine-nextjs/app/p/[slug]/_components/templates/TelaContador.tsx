@@ -45,7 +45,7 @@ export default function TelaContador({ ctx }: Props) {
   // auto-gate: sem marco_zero válido, a seção não aparece (hook acima já foi chamado)
   if (!marco || Number.isNaN(new Date(marco).getTime())) return null
 
-  const tema = resolverTema()
+  const tema = resolverTema(ctx.universo?.principal)
 
   const unidades = [
     { label: 'anos', value: anos },
