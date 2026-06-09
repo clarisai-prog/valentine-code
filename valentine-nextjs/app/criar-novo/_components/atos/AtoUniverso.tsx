@@ -11,14 +11,15 @@ import { motion, AnimatePresence } from 'framer-motion'
 import WizardShellNovo from '@/app/criar-novo/_components/WizardShellNovo'
 import ChatTranscript from '@/app/criar/_components/chat/ChatTranscript'
 import ChatComposer from '@/app/criar/_components/chat/ChatComposer'
-import UniverseCard from '@/app/criar/_components/UniverseCard'
-import UpsellCard from '@/app/criar/_components/upsells/UpsellCard'
+import UniverseCardNovo from '@/app/criar-novo/_components/UniverseCardNovo'
+import UpsellCardNovo from '@/app/criar-novo/_components/construcao/UpsellCardNovo'
 import MomentoFinalFields from '@/app/criar/_components/upsells/MomentoFinalFields'
 import { useWizardChat } from '@/app/criar/_hooks/useWizardChat'
 import type { ConversationStep } from '@/hooks/useConversationFlow'
 import type { WizardData, UniversoId } from '@/app/criar/_hooks/useWizard'
 import { UNIVERSOS } from '@/lib/universos/universos-dados'
-import { UNIVERSO_DESCRICAO, UNIVERSO_BG, UNIVERSO_IDS_WIZARD } from '@/app/criar/_data/universo'
+import { UNIVERSO_DESCRICAO, UNIVERSO_IDS_WIZARD } from '@/app/criar/_data/universo'
+import { iconeDoUniverso } from '@/app/criar-novo/_data/universoIcones'
 import { gerarPerguntaDefault } from '@/app/criar/_data/upsells'
 
 interface Props {
@@ -83,12 +84,11 @@ export default function AtoUniverso({ data, update, onNext, onBack, onSaveDraft,
         <section>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
             {UNIVERSO_IDS_WIZARD.map((id) => (
-              <UniverseCard
+              <UniverseCardNovo
                 key={id}
-                emoji={UNIVERSOS[id].emoji}
+                Icon={iconeDoUniverso(id)}
                 nome={UNIVERSOS[id].nome}
                 descricao={UNIVERSO_DESCRICAO[id]}
-                bgColor={UNIVERSO_BG[id]}
                 selected={principal === id}
                 onSelect={() => selectUniverso(id)}
               />
@@ -104,7 +104,7 @@ export default function AtoUniverso({ data, update, onNext, onBack, onSaveDraft,
               animate={{ opacity: 1, y: 0 }}
               transition={reducedMotion ? { duration: 0 } : { duration: 0.4 }}
             >
-              <UpsellCard
+              <UpsellCardNovo
                 tipo="momento_final"
                 data={data}
                 ativo={data.addon_momento_final}
@@ -112,7 +112,7 @@ export default function AtoUniverso({ data, update, onNext, onBack, onSaveDraft,
                 reducedMotion={reducedMotion}
               >
                 <MomentoFinalFields data={data} update={update} />
-              </UpsellCard>
+              </UpsellCardNovo>
             </motion.section>
           )}
         </AnimatePresence>
