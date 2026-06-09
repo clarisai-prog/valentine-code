@@ -1,3 +1,7 @@
+// ⚠️ DEPRECADO (refatoração estado-zero, 2026-06-09): a camada de universo foi
+// aposentada — entrega, APIs, dashboard, admin e pele nova não leem mais daqui.
+// Únicos leitores restantes: StepUniverso + PreviewVivo do wizard VIVO (/criar),
+// que segue intocado até o flip da pele nova. No flip, deletar este arquivo junto.
 export type UniversoId =
   | 'viagem'
   | 'historias'
