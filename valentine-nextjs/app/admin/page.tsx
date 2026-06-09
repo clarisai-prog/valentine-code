@@ -108,7 +108,7 @@ async function AdminDashboardData() {
     db.from('presentes').select('*', { count: 'exact', head: true }).eq('status_ativo', false),
     db.from('propostas').select('*', { count: 'exact', head: true }).eq('resposta', 'sim'),
     db.from('presentes')
-      .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+      .select('id, link_hash, nome_criador, nome_destinatario, status_ativo, created_at')
       .order('created_at', { ascending: false })
       .limit(10),
     // Tendências
@@ -162,22 +162,16 @@ async function AdminDashboardData() {
         <AdminTable>
           <AdminTableHead>
             <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
             <AdminTableHeaderCell>Status</AdminTableHeaderCell>
             <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
             <AdminTableHeaderCell align="right" />
           </AdminTableHead>
           <AdminTableBody>
             {(latestPresentes ?? []).map((p) => {
-              const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-              const universo = (config.principal as string) ?? 'romantico'
               return (
                 <AdminTableRow key={p.id}>
                   <AdminTableCell className="text-[var(--color-text)] font-medium">
                     {p.nome_criador} → {p.nome_destinatario}
-                  </AdminTableCell>
-                  <AdminTableCell className="text-[var(--color-text-variant)] capitalize">
-                    {universo}
                   </AdminTableCell>
                   <AdminTableCell>
                     <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>

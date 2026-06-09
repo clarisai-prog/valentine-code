@@ -30,13 +30,11 @@ export const POST = withApi('wizard:sugestao-carta', async (req: NextRequest) =>
   if (!apiKey) return jsonOk({ sugestao: fallback })
 
   const textos = (presente.textos_abertos as Record<string, unknown>) ?? {}
-  const universo = (presente.config_universo as Record<string, unknown>) ?? {}
 
   const contexto = [
     `Criador: ${presente.nome_criador}`,
     `Destinatário: ${presente.nome_destinatario}`,
     presente.marco_zero_data ? `Juntos desde: ${presente.marco_zero_data}` : null,
-    universo.universo_principal ? `Universo: ${universo.universo_principal}` : null,
     textos.como_conheceram ? `Como se conheceram: ${textos.como_conheceram}` : null,
     textos.momento_marcante ? `Momento marcante: ${textos.momento_marcante}` : null,
     textos.ama_na_pessoa ? `O que ama na pessoa: ${textos.ama_na_pessoa}` : null,

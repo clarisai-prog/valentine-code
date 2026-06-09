@@ -8,7 +8,6 @@ export interface PresenteSummary {
   hash: string
   nomeCriador: string
   nomeDestinatario: string
-  universoPrincipal: string
   createdAt: string
   media: { photos: string[]; songs: { title: string; artist?: string; url: string }[] }
   accepted: boolean
@@ -39,7 +38,6 @@ interface DashboardResponse {
       slug: string
       sender_name: string
       recipient_name: string
-      theme: string
       media: PresenteSummary['media']
       created_at: string
     }
@@ -91,7 +89,6 @@ export function usePresentes() {
         hash: entry.project.slug,
         nomeCriador: entry.project.sender_name,
         nomeDestinatario: entry.project.recipient_name,
-        universoPrincipal: entry.project.theme,
         createdAt: entry.project.created_at,
         media: entry.project.media ?? { photos: [], songs: [] },
         accepted: entry.accepted,

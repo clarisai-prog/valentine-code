@@ -18,7 +18,7 @@ export const GET = withApi('admin.projetos.list', async (req, { log }) => {
 
   let query = db
     .from('presentes')
-    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at, usuario_id', { count: 'exact' })
+    .select('id, link_hash, nome_criador, nome_destinatario, status_ativo, created_at, usuario_id', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 

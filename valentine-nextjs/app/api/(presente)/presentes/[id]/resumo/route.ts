@@ -15,7 +15,7 @@ export const GET = withApi('presentes:resumo', async (_req: NextRequest, ctx) =>
 
   const { data: presente, error } = await db
     .from('presentes')
-    .select('id, usuario_id, nome_criador, nome_destinatario, apelido_destinatario, plano_tipo, schema_version, status_ativo, status_pagamento, expira_em, created_at, config_universo, modulos_ativos, momento_tipo, data_entrega')
+    .select('id, usuario_id, nome_criador, nome_destinatario, apelido_destinatario, plano_tipo, schema_version, status_ativo, status_pagamento, expira_em, created_at, modulos_ativos, momento_tipo, data_entrega')
     .eq('id', id)
     .single()
 

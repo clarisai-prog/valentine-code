@@ -6,7 +6,7 @@ import { getClientIp } from '@/lib/http'
 import { enforceRateLimit } from '@/lib/helpers/rateLimit'
 import { renderSkySvg } from '@/lib/astro/renderSkySvg'
 import { signoToConstelacao } from '@/lib/astro/signos'
-import { getUniversoMapaConfig } from '@/lib/astro/universoMapaConfig'
+import { MAPA_CONFIG } from '@/lib/astro/mapaConfig'
 import { SKY_THEMES, type SkyThemeName } from '@/lib/astro/skyTheme'
 import { parseSkyCache, resolveCoords } from '@/lib/astro/skyData'
 import { PRINT_FORMATS, isPrintFormat } from '@/lib/astro/printFormats'
@@ -67,7 +67,7 @@ export const GET = withApi('mapa-estrelas-export', async (req: NextRequest) => {
   const db = supabaseAdmin()
   const { data: presente, error } = await db
     .from('presentes')
-    .select('id, usuario_id, nome_criador, nome_destinatario, mapa_estrelas_url, marco_zero_data, metadados_casal, cidade_encontro, signo_destinatario, config_universo, addon_ceu_estelar')
+    .select('id, usuario_id, nome_criador, nome_destinatario, mapa_estrelas_url, marco_zero_data, metadados_casal, cidade_encontro, signo_destinatario, addon_ceu_estelar')
     .eq('id', presenteId)
     .single()
 
@@ -78,10 +78,8 @@ export const GET = withApi('mapa-estrelas-export', async (req: NextRequest) => {
   const date = presente.marco_zero_data
   if (!date) return NextResponse.json({ error: 'marco_zero_data obrigatório' }, { status: 400 })
 
-  // Config do universo: tema + densidade de IMPRESSÃO (mais densa que o digital).
-  const universo =
-    ((presente.config_universo as Record<string, unknown> | null)?.universo_principal as string | undefined) ?? null
-  const cfg = await getUniversoMapaConfig(db, universo)
+  // Config neutra do mapa: tema + densidade de IMPRESSÃO (mais densa que o digital).
+  const cfg = MAPA_CONFIG
   const theme: SkyThemeName = themeOverride ?? cfg.tema
 
   const cache = parseSkyCache(presente.mapa_estrelas_url)

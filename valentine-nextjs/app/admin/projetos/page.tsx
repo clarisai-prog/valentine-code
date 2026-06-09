@@ -30,7 +30,7 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
 
   let query = db
     .from('presentes')
-    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at, usuario_id', { count: 'exact' })
+    .select('id, link_hash, nome_criador, nome_destinatario, status_ativo, created_at, usuario_id', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
@@ -95,7 +95,6 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
       <AdminTable>
         <AdminTableHead>
           <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
           <AdminTableHeaderCell>Status</AdminTableHeaderCell>
           <AdminTableHeaderCell>Criador</AdminTableHeaderCell>
           <AdminTableHeaderCell align="center">Aceito</AdminTableHeaderCell>
@@ -104,15 +103,10 @@ export default async function AdminProjetos({ searchParams }: SearchProps) {
         </AdminTableHead>
         <AdminTableBody>
           {(presentes ?? []).map((p) => {
-            const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-            const universo = (config.principal as string) ?? 'romantico'
             return (
               <AdminTableRow key={p.id}>
                 <AdminTableCell className="text-[var(--color-text)]">
                   {p.nome_criador} → {p.nome_destinatario}
-                </AdminTableCell>
-                <AdminTableCell className="text-[var(--color-text-variant)] capitalize">
-                  {universo}
                 </AdminTableCell>
                 <AdminTableCell>
                   <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>

@@ -9,7 +9,7 @@ import { renderSkySvg } from '@/lib/astro/renderSkySvg'
 import { renderConnectionSky } from '@/lib/astro/renderConnectionSky'
 import { svgToPng } from '@/lib/astro/skyExport'
 import { signoToConstelacao } from '@/lib/astro/signos'
-import { getUniversoMapaConfig } from '@/lib/astro/universoMapaConfig'
+import { MAPA_CONFIG } from '@/lib/astro/mapaConfig'
 import { SKY_THEMES, type SkyThemeName } from '@/lib/astro/skyTheme'
 import {
   SP_FALLBACK,
@@ -67,7 +67,7 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
 
   const { data: presente, error } = await db
     .from('presentes')
-    .select('id, usuario_id, mapa_estrelas_url, marco_zero_data, metadados_casal, cidade_encontro, signo_destinatario, signo_criador, config_universo, addon_ceu_estelar')
+    .select('id, usuario_id, mapa_estrelas_url, marco_zero_data, metadados_casal, cidade_encontro, signo_destinatario, signo_criador, addon_ceu_estelar')
     .eq('id', presenteId)
     .single()
 
@@ -86,10 +86,8 @@ export const GET = withApi('mapa-estrelas', async (req: NextRequest) => {
     return NextResponse.json({ error: 'marco_zero_data obrigatório' }, { status: 400 })
   }
 
-  // Config de mapa do universo (admin): tema, cores da Conexão, densidade.
-  const universo =
-    ((presente.config_universo as Record<string, unknown> | null)?.universo_principal as string | undefined) ?? null
-  const cfg = await getUniversoMapaConfig(db, universo)
+  // Config neutra do mapa (estado-0): tema, cores da Conexão, densidade.
+  const cfg = MAPA_CONFIG
   const theme: SkyThemeName = themeOverride ?? cfg.tema
 
   const cache = parseSkyCache(presente.mapa_estrelas_url)

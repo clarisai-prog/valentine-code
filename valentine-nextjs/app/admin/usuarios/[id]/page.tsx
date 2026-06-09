@@ -49,7 +49,7 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
     db.from('profiles').select('*').eq('id', id).single(),
     db
       .from('presentes')
-      .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+      .select('id, link_hash, nome_criador, nome_destinatario, status_ativo, created_at')
       .eq('usuario_id', id)
       .order('created_at', { ascending: false }),
     getAuthMeta([id]),
@@ -243,22 +243,16 @@ export default async function AdminUsuarioDetalhe({ params }: Props) {
         <AdminTable>
           <AdminTableHead>
             <AdminTableHeaderCell>De → Para</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Universo</AdminTableHeaderCell>
             <AdminTableHeaderCell>Status</AdminTableHeaderCell>
             <AdminTableHeaderCell>Criado em</AdminTableHeaderCell>
             <AdminTableHeaderCell align="right" />
           </AdminTableHead>
           <AdminTableBody>
             {presentes.map((p) => {
-              const config = (p.config_universo as Record<string, unknown> | null) ?? {}
-              const universo = (config.principal as string) ?? 'romantico'
               return (
                 <AdminTableRow key={p.id} className="hover:bg-[rgba(212,115,126,0.04)] transition-colors">
                   <AdminTableCell className="text-[var(--color-text)] text-sm">
                     {p.nome_criador} → {p.nome_destinatario}
-                  </AdminTableCell>
-                  <AdminTableCell className="text-[var(--color-text-variant)] capitalize text-sm">
-                    {universo}
                   </AdminTableCell>
                   <AdminTableCell>
                     <AdminBadge variant={p.status_ativo ? 'active' : 'inactive'}>

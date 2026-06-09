@@ -25,8 +25,6 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
 
   if (!presenteRes.data) notFound()
   const presente = presenteRes.data
-  const config = (presente.config_universo as Record<string, unknown> | null) ?? {}
-  const universo = (config.principal as string) ?? 'romantico'
 
   let owner = null
   if (presente.usuario_id) {
@@ -118,8 +116,6 @@ export default async function AdminProjetoDetalhe({ params }: Props) {
             {presente.nome_criador} → {presente.nome_destinatario}
           </h1>
           <p className="text-[var(--color-text-muted)] text-sm flex items-center gap-2 flex-wrap">
-            <span className="capitalize">{universo}</span>
-            <span>·</span>
             <span className="font-mono text-xs">{presente.link_hash ?? 'sem link'}</span>
             {presente.link_hash && (
               <AdminButton

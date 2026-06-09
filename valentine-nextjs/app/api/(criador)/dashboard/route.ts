@@ -13,7 +13,6 @@ interface DashboardEntry {
     slug: string
     sender_name: string
     recipient_name: string
-    theme: string
     media: unknown
     created_at: string
   }
@@ -53,7 +52,6 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
       link_hash,
       nome_criador,
       nome_destinatario,
-      config_universo,
       status_ativo,
       plano_tipo,
       expira_em,
@@ -105,7 +103,6 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
   for (const p of presenteRows) {
     const hash = p.link_hash ?? ''
     if (!hash) continue
-    const config = (p.config_universo as Record<string, unknown>) ?? {}
     const fotos = (p.fotos as unknown as { url_storage: string }[] | null) ?? []
     const playlist = (p.playlist_items as unknown as { id: string }[] | null) ?? []
 
@@ -115,7 +112,6 @@ export const GET = withApi('dashboard.read', async (_req, { log }) => {
         slug: hash,
         sender_name: p.nome_criador,
         recipient_name: p.nome_destinatario,
-        theme: (config.principal as string) ?? 'romantico',
         media: { photos: [], songs: [] },
         created_at: p.created_at,
       },

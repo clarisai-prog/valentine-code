@@ -14,18 +14,18 @@ export const GET = withApi('jogo.estado', async (req: NextRequest, { ip }) => {
 
   const { data: presente, error } = await db
     .from('presentes')
-    .select('id, progresso_jogo, config_universo, metadados_casal, nome_criador, nome_destinatario')
+    .select('id, progresso_jogo, metadados_casal, nome_criador, nome_destinatario')
     .eq('link_hash', linkHash)
     .single()
 
   if (error || !presente) throw errors.notFound('Presente não encontrado')
 
-  const config = (presente.config_universo as Record<string, string> | null) ?? {}
   const meta = (presente.metadados_casal as Record<string, string> | null) ?? {}
 
+  // Estado-0: sem `universo` no payload — o love-game resolve o tema pela query
+  // `?u=` do iframe e cai no fallback 'romantico' quando ausente (src/tema.ts).
   return jsonOk({
     progresso: presente.progresso_jogo ?? 0,
-    universo: config.universo_principal ?? 'historias',
     nome_criador: presente.nome_criador,
     nome_destinatario: presente.nome_destinatario,
     personalizacao: {

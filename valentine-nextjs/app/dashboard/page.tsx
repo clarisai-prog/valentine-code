@@ -161,7 +161,6 @@ export default function DashboardPage() {
                         hash: presente.hash,
                         nomeCriador: presente.nomeCriador,
                         nomeDestinatario: presente.nomeDestinatario,
-                        universoPrincipal: presente.universoPrincipal,
                         createdAt: presente.createdAt,
                         media: presente.media,
                         accepted: presente.accepted,

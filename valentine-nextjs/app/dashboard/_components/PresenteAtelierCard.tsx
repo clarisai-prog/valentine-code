@@ -19,7 +19,7 @@ import {
   Timer, CreditCard, History, ClipboardCheck, Download,
 } from 'lucide-react'
 
-// Tema/cores do mapa vêm do config por universo (admin) — sem seletor no card.
+// Tema/cores do mapa são a config neutra do código (lib/astro/mapaConfig) — sem seletor no card.
 const PRINT_FORMAT_OPTIONS: { key: string; label: string }[] = [
   { key: 'a4', label: 'A4' },
   { key: 'a3', label: 'A3' },
@@ -32,7 +32,6 @@ interface PresenteCardData {
   hash: string
   nomeCriador: string
   nomeDestinatario: string
-  universoPrincipal: string
   createdAt: string
   media: { photos: string[]; songs: { title: string; artist?: string; url: string }[] }
   accepted: boolean
@@ -57,21 +56,6 @@ interface PresenteCardData {
 interface Props {
   data: PresenteCardData
   onRefresh: () => void
-}
-
-const UNIVERSO_LABEL: Record<string, string> = {
-  cinema: 'Cinema', viagem: 'Viagem', gamer: 'Gamer', musica: 'Música',
-  futebol: 'Futebol', historias: 'Histórias', astros: 'Astros', pet: 'Pet',
-  anime: 'Anime', evolucao: 'Evolução', fe: 'Fé', motores: 'Motores',
-  agro: 'Agro', romantico: 'Romântico',
-}
-
-const UNIVERSO_CORES: Record<string, string> = {
-  romantico: '#C97A8E', cinema: '#E4A853', viagem: '#7BB8E4',
-  gamer: '#A67FE2', musica: '#E47BB8', futebol: '#7BE4A0',
-  historias: '#D4A853', astros: '#8B7BE4', pet: '#E4B07B',
-  anime: '#E47BA0', evolucao: '#7BE4C8', fe: '#E4D47B',
-  motores: '#A0B0C0', agro: '#A0C078',
 }
 
 function getTimeline(statusAtivo: boolean, accepted: boolean) {
@@ -167,7 +151,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
   }
 
   // Gera/atualiza o mapa do céu — salva no banco; a experiência lê de lá.
-  // Tema/cores/densidade vêm do config do universo (admin). force=1 regenera.
+  // Tema/cores/densidade vêm da config neutra do código (lib/astro/mapaConfig). force=1 regenera.
   async function gerarCeu(opts?: { force?: boolean }) {
     setCeuLoading(true)
     setCeuError(null)
@@ -225,8 +209,8 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
       : aviso === 'visualizar' ? 'Visualizar mesmo assim'
         : aviso === 'revisar' ? 'Revisar mesmo assim' : undefined
   const timeline = getTimeline(data.statusAtivo, data.accepted)
-  const temaColor = UNIVERSO_CORES[data.universoPrincipal] ?? '#C97A8E'
-  const temaLabel = UNIVERSO_LABEL[data.universoPrincipal] ?? data.universoPrincipal
+  // Acento do card (ex-cor por universo; a chave nunca era gravada e sempre caía aqui).
+  const temaColor = '#C97A8E'
 
   async function handleCopyLink() {
     try {
@@ -637,7 +621,7 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
             {showDownload && (
               <div className="mt-2 rounded-xl p-3 space-y-2" style={{ backgroundColor: 'var(--wiz-bg)', border: '1px solid var(--wiz-border)' }}>
                 <p className="text-[10px]" style={{ color: 'var(--wiz-muted)' }}>
-                  Alta resolução (300dpi) · tema/cores do universo
+                  Alta resolução (300dpi) · tema noite do céu
                 </p>
                 {PRINT_FORMAT_OPTIONS.map((f) => (
                   <div key={f.key} className="flex items-center justify-between gap-2">
@@ -734,18 +718,6 @@ export default function PresenteAtelierCard({ data, onRefresh }: Props) {
           </p>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {/* Tema */}
-            <div
-              className="rounded-xl px-3 py-2.5 flex items-center gap-2"
-              style={{ backgroundColor: `${temaColor}12`, border: `1px solid ${temaColor}25` }}
-            >
-              <div className="w-5 h-5 rounded-full flex-shrink-0" style={{ backgroundColor: temaColor }} />
-              <div className="min-w-0">
-                <p className="text-[10px]" style={{ color: 'var(--wiz-muted)' }}>Tema</p>
-                <p className="text-xs font-semibold truncate" style={{ color: 'var(--wiz-text)' }}>{temaLabel}</p>
-              </div>
-            </div>
-
             {/* Fotos */}
             <div
               className="rounded-xl px-3 py-2.5 flex items-center gap-2"

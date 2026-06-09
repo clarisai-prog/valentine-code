@@ -18,7 +18,6 @@ type PresenteUpdate = Database['public']['Tables']['presentes']['Update']
 // Cada campo é gravado no MESMO lugar que normalizePresente LÊ — evita o
 // flat-vs-jsonb e o v1-vs-v2 das rotas genéricas (senão a edição some):
 //   como_conheceram → textos_abertos (jsonb) · cidade → metadados_casal (jsonb)
-//   universo        → config_universo.universo_principal (jsonb)
 //   carta abertura  → carta_abertura_texto (v2) · proposta → propostas.pergunta
 const Schema = z
   .object({
@@ -32,7 +31,6 @@ const Schema = z
     marco_zero_data: z.string().max(40).nullable().optional(),
     como_conheceram: z.string().max(2000).nullable().optional(),
     cidade_encontro: z.string().max(100).nullable().optional(),
-    universo_principal: z.string().max(40).optional(),
     proposta_pergunta: z.string().max(300).optional(),
   })
   .strict()
@@ -68,9 +66,6 @@ export const PATCH = withApi('presentes:revisar', async (req: NextRequest, ctx) 
   }
   if (body.cidade_encontro !== undefined) {
     payload.metadados_casal = mergeJson(presente.metadados_casal, { cidade_encontro: body.cidade_encontro })
-  }
-  if (body.universo_principal !== undefined) {
-    payload.config_universo = mergeJson(presente.config_universo, { universo_principal: body.universo_principal })
   }
 
   if (Object.keys(payload).length > 0) {

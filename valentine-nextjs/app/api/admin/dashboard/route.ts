@@ -43,7 +43,7 @@ export const GET = withApi('admin.dashboard', async (_req, { log }) => {
   // últimos 10 presentes para tabela rápida
   const { data: latestPresentes } = await db
     .from('presentes')
-    .select('id, link_hash, nome_criador, nome_destinatario, config_universo, status_ativo, created_at')
+    .select('id, link_hash, nome_criador, nome_destinatario, status_ativo, created_at')
     .order('created_at', { ascending: false })
     .limit(10)
 
