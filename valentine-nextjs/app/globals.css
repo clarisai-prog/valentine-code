@@ -104,6 +104,38 @@
   color-scheme: light;
 }
 
+/* ─── ✦ Pele nova (criar-novo): caixas em vidro fosco sobre o fundo vivo ──────
+   Redefine só as SUPERFÍCIES como translúcidas → bolhas/inputs/pílulas herdam
+   automaticamente (os componentes usam var(--wiz-card)/input-bg/border inline).
+   Escopo isolado: o /criar vivo NÃO usa esta classe, então nada muda lá. */
+.pele-glass {
+  --wiz-card:     rgba(255, 252, 248, 0.55);
+  --wiz-input-bg: rgba(255, 252, 248, 0.42);
+  --wiz-ori-bg:   rgba(255, 252, 248, 0.62);
+  --wiz-border:   rgba(201, 122, 142, 0.22);
+}
+.pele-glass .rounded-2xl,
+.pele-glass .rounded-xl {
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
+  backdrop-filter: blur(10px) saturate(1.08);
+}
+
+/* Mobile (≤640px): o vidro vira translúcido SÓLIDO, SEM blur. backdrop-filter em
+   muitas caixas sobre o fundo animado re-borra a cada frame → trava Android mediano
+   (a maioria do mercado). Mais opaco pra manter a legibilidade sem o desfoque. */
+@media (max-width: 640px) {
+  .pele-glass {
+    --wiz-card:     rgba(255, 252, 248, 0.90);
+    --wiz-input-bg: rgba(255, 252, 248, 0.84);
+    --wiz-ori-bg:   rgba(255, 252, 248, 0.92);
+  }
+  .pele-glass .rounded-2xl,
+  .pele-glass .rounded-xl {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* ─── Reset ───────────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;

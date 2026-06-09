@@ -17,6 +17,7 @@ import { useWizardChat } from '@/app/criar/_hooks/useWizardChat'
 import type { ConversationStep } from '@/hooks/useConversationFlow'
 import type { WizardData, MomentoTipo } from '@/app/criar/_hooks/useWizard'
 import { OPCOES_PRINCIPAIS } from '@/app/criar/_data/momento'
+import Odometro from '@/app/criar-novo/_components/Odometro'
 
 interface Props {
   data: WizardData
@@ -70,7 +71,7 @@ export default function AtoMomento({ data, update, onNext, onBack, onSaveDraft, 
     {
       id: 'fim',
       oriMessage: dias != null
-        ? `Uau… ${dias.toLocaleString('pt-BR')} dias de história construída. O tempo voa.`
+        ? 'Olha quanta história vocês já construíram…'
         : 'Que começo lindo de história.',
     },
   ], [data.nome_destinatario, dias])
@@ -143,6 +144,8 @@ export default function AtoMomento({ data, update, onNext, onBack, onSaveDraft, 
             </button>
           </div>
         )
+      case 'fim':
+        return dias != null ? <Odometro dias={dias} /> : null
       default:
         return null
     }
@@ -161,7 +164,9 @@ export default function AtoMomento({ data, update, onNext, onBack, onSaveDraft, 
             if (idx >= 0) goToStep(idx)
           }}
         />
-        <ChatComposer onAdvance={onNext} canAdvance={valid}>
+        {/* O "Continuar" do rodapé só no fechamento — durante a conversa, cada
+            campo tem seu próprio botão (evita botão de avançar duplicado). */}
+        <ChatComposer onAdvance={(!currentStep || currentStep.id === 'fim') ? onNext : undefined} canAdvance={valid}>
           {renderInput()}
         </ChatComposer>
       </div>
