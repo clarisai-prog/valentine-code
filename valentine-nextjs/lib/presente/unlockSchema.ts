@@ -41,6 +41,8 @@ export const presenteUnlockSchema = z.object({
   cidade_encontro: z.string().nullable().optional(),
   // Universo escolhido pelo criador (ex: { universo_principal: 'viagem' }).
   config_universo: jsonRecord.optional(),
+  // Add-ons pagos (gates de recursos).
+  addon_jogo: z.boolean().nullable().optional(),
   // Momento Final (add-on pago = gate da proposta) + fallback da pergunta.
   addon_momento_final: z.boolean().nullable().optional(),
   momento_final_pergunta: z.string().nullable().optional(),

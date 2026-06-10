@@ -215,6 +215,19 @@ describe('normalizePresente — campos básicos e shape', () => {
     expect(ctx.extras.mapaEstrelas.ativo).toBe(false)
   })
 
+  it('universo.principal vem de config_universo.universo_principal', () => {
+    const { ctx } = normalizePresente(makeUnlockPayload())
+    expect(ctx.universo.principal).toBe('gamer')
+  })
+
+  it('universo.principal é null quando config_universo ausente ou inválido', () => {
+    const { ctx: noUni } = normalizePresente(makeUnlockPayload({ presente: { ...makeUnlockPayload().presente, config_universo: null } }))
+    expect(noUni.universo.principal).toBeNull()
+
+    const { ctx: arrUni } = normalizePresente(makeUnlockPayload({ presente: { ...makeUnlockPayload().presente, config_universo: [] } }))
+    expect(arrUni.universo.principal).toBeNull()
+  })
+
   it('é serializável (sem funções/undefined no topo) — segurança RSC', () => {
     const { ctx } = normalizePresente(makeUnlockPayload())
     expect(() => JSON.parse(JSON.stringify(ctx))).not.toThrow()
